@@ -59,7 +59,14 @@ a.card.blue{border-left-color:#2E7DE1}
 <div class="kicker">BOUNCE BASKETBALL NETWORK</div>
 <h1>BBA <span>NETWORK</span></h1>
 <div class="sub">The home of Bounce Prep and the Bounce Basketball Association.</div>
-<div class="preview"><iframe src="/channel" title="BBA TV preview" allow="autoplay"></iframe></div>
+<div class="preview"><iframe id="previewFrame" title="Channel preview" allow="autoplay"></iframe>
+<div id="previewIdle" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0b0d;text-align:center;padding:20px">
+<img src="/logos/bbn.png" style="width:110px;border-radius:50%">
+<div style="font-size:30px;font-weight:700;letter-spacing:2px;margin-top:12px">PICK A CHANNEL</div>
+<div style="color:#9a9aa2;font-size:15px;margin-top:6px">Choose from the guide below to start streaming</div></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 14px">
+<div id="nowWatching" style="color:#9a9aa2;font-weight:700;letter-spacing:1px">NOTHING STREAMING</div>
+<a id="fullScreen" href="/channel" style="display:none;color:#C6A227;font-weight:800;letter-spacing:1px;text-decoration:none">WATCH FULL SCREEN ›</a></div>
 <div class="guide"><h2>TV <span>GUIDE</span></h2>
 <div class="epg" id="epg"></div>
 <div id="guideRows" style="display:none"></div></div>
@@ -100,6 +107,17 @@ loadGuide(); setInterval(loadGuide,60000);
     h+='</tr>';
   });
   document.getElementById('epg').innerHTML=h+'</table>';
+  document.querySelectorAll('#epg a').forEach(a=>a.addEventListener('click',e=>{
+    e.preventDefault();
+    const href=a.getAttribute('href');
+    const frame=document.getElementById('previewFrame');
+    frame.src=href;
+    document.getElementById('previewIdle').style.display='none';
+    const name=href.includes('prep')?'CH 2 · BOUNCE PREP':href.includes('assoc')?'CH 3 · THE ASSOCIATION':'CH 1 · BBA TV LIVE';
+    document.getElementById('nowWatching').textContent='NOW STREAMING · '+name;
+    const fs=document.getElementById('fullScreen'); fs.href=href; fs.style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }));
 })();
 
 </script></body></html>
