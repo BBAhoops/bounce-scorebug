@@ -171,6 +171,26 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
+  if (url.pathname === '/api/upload' && req.method === 'POST') {
+    const name = (url.searchParams.get('name')||'video.mp4').replace(/[^a-zA-Z0-9._-]/g,'_');
+    const dir = '/tmp/bbn-media'; fs.mkdirSync(dir,{recursive:true});
+    const out = fs.createWriteStream(path.join(dir,name));
+    req.pipe(out); out.on('finish',()=>send(res,200,{ok:true,file:name})); return;
+  }
+  if (parts[0]==='media' && parts[1]) {
+    const f = path.join('/tmp/bbn-media', parts[1].replace(/[^a-zA-Z0-9._-]/g,'_'));
+    if (!fs.existsSync(f)) return send(res,404,{error:'not found'});
+    const size = fs.statSync(f).size;
+    const range = req.headers.range;
+    if (range) {
+      const [s,e] = range.replace('bytes=','').split('-');
+      const start = parseInt(s)||0, end = e?parseInt(e):size-1;
+      res.writeHead(206,{'Content-Type':'video/mp4','Content-Range':`bytes ${start}-${end}/${size}`,'Accept-Ranges':'bytes','Content-Length':end-start+1});
+      return fs.createReadStream(f,{start,end}).pipe(res);
+    }
+    res.writeHead(200,{'Content-Type':'video/mp4','Content-Length':size,'Accept-Ranges':'bytes'});
+    return fs.createReadStream(f).pipe(res);
+  }
   if (url.pathname === '/api/guide' && req.method === 'GET') return send(res, 200, { guide: global.__guide || [] });
   if (url.pathname === '/api/guide' && req.method === 'POST') {
     let b=''; req.on('data',c=>b+=c); req.on('end',()=>{ try{ global.__guide = (JSON.parse(b).guide||[]).slice(0,100); }catch(_){} send(res,200,{ok:true}); }); return;

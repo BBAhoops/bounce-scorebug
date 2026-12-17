@@ -61,6 +61,8 @@
         <option>1 HOUR</option><option selected>24-HOUR LINEUP</option>
       </select>
     </div>
+    <label class="slotBtn" style="display:block;margin-top:10px">UPLOAD PROGRAM VIDEO TO SERVER<input id="guideFile" type="file" accept="video/*" style="display:none"></label>
+    <div id="guideFileName" class="hint"></div>
     <button onclick="addGuide()" style="background:#C6A227;color:#0a0a0c;margin-top:10px">+ ADD TO GUIDE</button>
     <div id="guideList" style="margin-top:12px;color:#c9c9cf;font-size:15px;line-height:1.8"></div>
     <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBA TV shows it in the guide.</div>
@@ -412,7 +414,7 @@ function addGuide() {
   const title = $('guideTitle').value.trim();
   const t = $('guideTime').value;
   if (!title || !t) { setStatus('Guide needs a title and a time.'); return; }
-  guide.push({ title, time: new Date(t).getTime(), slot: $('guideSlot').value, aired: false });
+  guide.push({ title, time: new Date(t).getTime(), slot: $('guideSlot').value, file: window.__guideFile || '', aired: false });
   $('guideTitle').value = '';
   saveGuide();
   setStatus('Added to guide: ' + title);
@@ -428,6 +430,15 @@ setInterval(() => {
   });
 }, 15000);
 renderGuide(); saveGuide();
+document.getElementById('guideFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('guideFileName').textContent = 'Uploading ' + f.name + '...';
+  const r = await fetch('/api/upload?name=' + encodeURIComponent(f.name), { method:'POST', body: f });
+  const j = await r.json();
+  window.__guideFile = j.file;
+  $('guideFileName').textContent = 'On server: ' + j.file + ' — now add it to the guide.';
+  if (!$('guideTitle').value) $('guideTitle').value = f.name.replace(/\.[^.]+$/,'');
+});
 
 let lastDraw = 0;
 function draw(ts) {

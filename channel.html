@@ -176,6 +176,35 @@ async function loadGuide() {
 }
 loadGuide(); setInterval(loadGuide, 60000);
 
+
+// --- server playout: scheduled program plays phone-off ---
+let playoutEl = null, playoutFile = '';
+async function checkPlayout() {
+  try {
+    const { guide } = await (await fetch('/api/guide')).json();
+    const now = Date.now();
+    const active = (guide||[]).filter(g => g.file && g.time <= now).sort((a,b)=>b.time-a.time)[0];
+    const liveFeed = document.getElementById('liveVideo');
+    if (active && !(liveFeed && liveFeed.srcObject)) {
+      if (playoutFile !== active.file) {
+        playoutFile = active.file;
+        if (!playoutEl) {
+          playoutEl = document.createElement('video');
+          playoutEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000';
+          playoutEl.playsInline = true; playoutEl.loop = true;
+          document.querySelector('.stage,body').appendChild(playoutEl);
+        }
+        playoutEl.src = '/media/' + encodeURIComponent(active.file);
+        playoutEl.muted = true;
+        playoutEl.play().catch(()=>{});
+        const um = document.getElementById('unmute');
+        if (um) { um.style.display='block'; um.onclick = () => { playoutEl.muted=false; um.style.display='none'; }; }
+      }
+    } else if (playoutEl) { playoutEl.pause(); playoutEl.remove(); playoutEl=null; playoutFile=''; }
+  } catch (_) {}
+}
+checkPlayout(); setInterval(checkPlayout, 20000);
+
 // rotate programming
 const segs = document.querySelectorAll('.seg');
 let cur = 0;
