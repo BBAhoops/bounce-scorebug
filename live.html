@@ -55,8 +55,16 @@
       <button onclick="score('home',2)" style="background:#C00020;color:#fff">HOME +2</button>
       <button onclick="score('away',3)" style="background:#1d4e8a;color:#fff">AWAY +3</button>
       <button onclick="score('home',3)" style="background:#7d0015;color:#fff">HOME +3</button>
+      <button onclick="score('away',-1)" style="background:#141418;color:#7db8ff;border:1px solid #2E7DE1">AWAY −1</button>
+      <button onclick="score('home',-1)" style="background:#141418;color:#ff8a96;border:1px solid #C00020">HOME −1</button>
       <button onclick="clockToggle()" style="background:#2a2a30;color:#fff">CLOCK START / STOP</button>
       <button onclick="overlayToggle()" id="ovBtn" style="background:#2a2a30;color:#fff">OVERLAY: ON</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <button onclick="resetScore('away')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">RESET AWAY SCORE</button>
+      <button onclick="resetScore('home')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">RESET HOME SCORE</button>
+      <button onclick="resetBoard()" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">RESET SCOREBOARD</button>
+      <button onclick="act({type:'shotReset'})" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">SHOT CLOCK RESET</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
       <button onclick="graphic('pregame')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">PREGAME</button>
@@ -275,6 +283,8 @@ function pickTeam(side, sel) {
   if (t && gameId) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color, logo: t.logo || '' });
 }
 function score(side, pts) { act({ type: 'score', team: side, delta: pts }); }
+function resetScore(side) { if (S) act({ type: 'score', team: side, delta: -S[side].score }); }
+function resetBoard() { resetScore('away'); resetScore('home'); }
 function clockToggle() { act({ type: S && S.clock.running ? 'clockPause' : 'clockStart' }); }
 function graphic(g) { act({ type: 'mode', mode: g === 'none' ? 'live' : g }); }
 function overlayToggle() {
