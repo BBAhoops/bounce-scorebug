@@ -310,4 +310,19 @@ poll();
   }
   connect();
 })();
-</script></body></html>
+</script>
+<button id="swivelBtn" style="position:fixed;right:14px;bottom:64px;z-index:60;background:#C00020;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">⟳ SWIVEL</button>
+<script>
+let swiveled=false;
+document.getElementById('swivelBtn').onclick=async()=>{
+  swiveled=!swiveled;
+  try{
+    if(swiveled){ await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); }
+    else { screen.orientation.unlock(); if(document.fullscreenElement) await document.exitFullscreen(); }
+  }catch(_){
+    document.body.style.transform = swiveled ? 'rotate(90deg)' : '';
+    document.body.style.transformOrigin='center center';
+  }
+};
+</script>
+</body></html>
