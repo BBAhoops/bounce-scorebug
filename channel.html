@@ -7,13 +7,13 @@
 <style>
   * { box-sizing:border-box; margin:0; font-family:'Arial Narrow',Arial,sans-serif; }
   body { background:#050506; color:#fff; }
-  .stage { position:relative; width:100%; aspect-ratio:16/9; max-height:100vh; overflow:hidden;
+  .stage { position:relative; width:100%; height:100dvh; overflow:hidden;
     background:radial-gradient(ellipse at 50% 35%, #1a1a20 0%, #050506 70%); }
   .bug { position:absolute; top:18px; right:18px; display:flex; align-items:center; gap:10px; z-index:5; }
   .bug img { width:64px; height:64px; border-radius:50%; }
   .live { background:#C00020; font-weight:800; letter-spacing:2px; padding:6px 14px; border-radius:6px; display:none; }
   .seg { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
-    padding:4% 6% 90px; text-align:center; }
+    padding:70px 6% 120px; text-align:center; }
   .seg.on { display:flex; animation:fade .6s ease; }
   @keyframes fade { from { opacity:0; transform:translateY(10px);} to { opacity:1; transform:none;} }
   .kicker { color:#C6A227; letter-spacing:6px; font-weight:800; font-size:clamp(12px,2vw,20px); }
@@ -21,21 +21,21 @@
   h1 .red { color:#C00020; } h1 .gold { color:#C6A227; }
   .rows { width:min(860px,94%); margin-top:14px; }
   .row { display:flex; align-items:center; gap:14px; background:rgba(255,255,255,.05);
-    border-left:6px solid #2E7DE1; padding:10px 16px; margin:7px 0; text-align:left;
+    border-left:6px solid #2E7DE1; padding:8px 16px; margin:6px 0; text-align:left;
     transform:skewX(-8deg); }
   .row.red { border-left-color:#C00020; }
-  .row img { width:44px; height:44px; object-fit:contain; }
+  .row img { width:40px; height:40px; object-fit:contain; flex:none; }
   .row .name { font-size:clamp(17px,3vw,28px); font-weight:800; letter-spacing:1px; flex:1; }
   .row .meta { color:#9a9aa2; font-size:clamp(13px,2vw,18px); font-weight:700; }
   .row .rank { font-size:clamp(20px,3.4vw,34px); font-weight:800; color:#C6A227; width:44px; }
-  .ticker { position:absolute; left:0; right:0; bottom:0; height:52px; background:#C00020;
+  .ticker { position:absolute; left:0; right:0; bottom:0; height:52px; box-shadow:0 -4px 18px rgba(0,0,0,.6); background:#C00020;
     display:flex; align-items:center; overflow:hidden; z-index:5; }
   .ticker .tag { background:#0a0a0c; color:#C6A227; font-weight:800; letter-spacing:2px;
     padding:0 18px; height:100%; display:flex; align-items:center; z-index:2; }
   .ticker .scroll { white-space:nowrap; font-weight:800; letter-spacing:1px; font-size:19px;
     animation:scroll 40s linear infinite; padding-left:20px; }
   @keyframes scroll { from { transform:translateX(0);} to { transform:translateX(-50%);} }
-  .scorebar { position:absolute; left:24px; bottom:70px; z-index:5; display:none;
+  .scorebar { position:absolute; left:24px; bottom:64px; z-index:5; display:none;
     background:#101014; border-top:5px solid #C6A227; padding:12px 20px; font-weight:800;
     font-size:clamp(16px,2.6vw,26px); letter-spacing:1px; }
 </style></head><body>
