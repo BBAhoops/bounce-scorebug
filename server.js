@@ -249,6 +249,37 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(file).pipe(res);
   }
 
+
+  // Separate installable apps per channel
+  const APPS = {
+    '/app/bba-tv': { name:'BBA TV Live', short:'BBA TV', start:'/app/bba-tv', ch:'live' },
+    '/app/bounce-prep': { name:'Bounce Prep TV', short:'Bounce Prep', start:'/app/bounce-prep', ch:'prep' },
+    '/app/association': { name:'The Association TV', short:'Association', start:'/app/association', ch:'assoc' }
+  };
+  if (url.pathname.startsWith('/app/') && url.pathname.endsWith('/manifest.json')) {
+    const app = APPS[url.pathname.replace('/manifest.json','')];
+    if (app) return send(res, 200, JSON.stringify({
+      name: app.name, short_name: app.short, start_url: app.start, scope: '/app/',
+      display: 'standalone', background_color: '#070708', theme_color: '#070708',
+      icons: [{ src:'/logos/bbn-180.png', sizes:'180x180', type:'image/png' },
+              { src:'/logos/bbn.png', sizes:'512x512', type:'image/png' }]
+    }), 'application/manifest+json');
+  }
+  if (APPS[url.pathname]) {
+    const app = APPS[url.pathname];
+    const file = [path.join(__dirname,'public','channel.html'), path.join(__dirname,'channel.html')].find(f=>fs.existsSync(f));
+    return fs.readFile(file,'utf8',(err,html)=>{
+      if (err) return send(res,500,'missing page','text/plain');
+      html = html.replace('<title>', '<link rel="manifest" href="'+app.start+'/manifest.json">'
+        + '<meta name="apple-mobile-web-app-capable" content="yes">'
+        + '<meta name="apple-mobile-web-app-title" content="'+app.short+'">'
+        + '<link rel="apple-touch-icon" href="/logos/bbn-180.png"><title>')
+        .replace(/<title>[^<]*<\/title>/, '<title>'+app.name+'</title>')
+        .replace("new URLSearchParams(location.search).get('ch')", "'"+app.ch+"'");
+      send(res,200,html,'text/html; charset=utf-8');
+    });
+  }
+
   // Pages: /  /overlay/:id  /score/:id
   let page = null;
   if (url.pathname === '/') page = 'channels.html';
