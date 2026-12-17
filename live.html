@@ -157,6 +157,13 @@
 <button id="micBtn" onclick="toggleMic()" style="background:#1d7a3a;color:#fff">🎙 MIC ON</button>
 <input id="micVol" type="range" min="0" max="150" value="100" style="width:100%">
 </div>
+<div class="label">🎤 MICROPHONE INPUT — YOUR PORTABLE MIC</div>
+<select id="micPick" style="width:100%;padding:14px;border-radius:10px;background:#17171c;color:#fff;border:1px solid #333;margin-bottom:10px"><option value="">Phone microphone (default)</option></select>
+<div style="display:flex;gap:16px;color:#c9c9d1;font-size:15px;margin-bottom:12px">
+<label><input type="checkbox" id="nsOn" checked> Noise cancellation</label>
+<label><input type="checkbox" id="ecOn" checked> Echo cancel</label>
+</div>
+<div id="micStatus" style="color:#c9c9d1;font-size:15px;margin-bottom:12px">Pair or plug in your portable mic, then pick it here — it feeds BBA TV commentary, not just YouTube/Facebook.</div>
 <div class="label" style="margin-top:18px">ALSO STREAM TO YOUTUBE / FACEBOOK (OPTIONAL)</div>
     <select id="dest">
       <option value="youtube">YouTube</option>
@@ -164,12 +171,6 @@
     </select>
     <div class="label">STREAM KEY (PASTE ONCE — SAVED ON THIS PHONE)</div>
     <input id="key" type="password" autocomplete="off" placeholder="Paste your stream key">
-<div class="label">🎤 MICROPHONE INPUT</div>
-<select id="micPick" style="width:100%;padding:14px;border-radius:10px;background:#17171c;color:#fff;border:1px solid #333;margin-bottom:10px"><option value="">Phone microphone (default)</option></select>
-<div style="display:flex;gap:16px;color:#c9c9d1;font-size:15px;margin-bottom:12px">
-<label><input type="checkbox" id="nsOn" checked> Noise cancellation</label>
-<label><input type="checkbox" id="ecOn" checked> Echo cancel</label>
-</div>
 <button id="goBtn" onclick="toggleLive()">● GO LIVE ON YOUTUBE / FACEBOOK</button>
     <button id="endBtn" onclick="endLive()">END YOUTUBE / FACEBOOK STREAM</button>
     <div id="status"><span class="dot" id="dot"></span><span id="statusText">Camera starting…</span></div>
@@ -222,6 +223,7 @@ async function startCamera() {
     $('cam').srcObject = stream; $('cam').play().catch(()=>{});
     programVideo = $('cam');
     addTile('local', 'This Phone', stream, true);
+    if (typeof listMics === 'function') listMics(); if (audioCtx) { micMixed = false; getAudioMix(); }
     setStatus('Camera ready.'); document.getElementById('camStatus').textContent='● Camera ready — you are Angle 1.'; document.getElementById('camStartBtn').style.display='none';
   } catch (e) {
     setStatus('Camera blocked.'); document.getElementById('camStatus').textContent='Camera blocked — in Safari tap aA → Website Settings → Camera + Microphone → Allow, then tap START CAMERA again. (Camera does not work inside the Muse app browser — open bbanetwork.com/live in Safari.)';
@@ -368,7 +370,7 @@ function connectDirector() {
 }
 connectDirector();
 // --- audio mixer: mic + content sound in one track for BBA TV ---
-let audioCtx = null, audioDest = null, micMixed = false, micGain = null;
+let audioCtx = null, audioDest = null, micMixed = false, micGain = null, micSource = null;
 const mixedEls = new WeakSet();
 function getAudioMix() {
   try {
@@ -381,7 +383,8 @@ function getAudioMix() {
     if (localStream && !micMixed) {
       micGain = audioCtx.createGain();
       const mv = document.getElementById('micVol'); if (mv) micGain.gain.value = mv.value/100;
-      audioCtx.createMediaStreamSource(localStream).connect(micGain); micGain.connect(audioDest);
+      if (micSource) { try { micSource.disconnect(); } catch (_) {} }
+      micSource = audioCtx.createMediaStreamSource(localStream); micSource.connect(micGain); micGain.connect(audioDest);
       micMixed = true;
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -701,7 +704,13 @@ async function listMics(){
 }
 document.getElementById('micPick').addEventListener('change', async e=>{
   micDeviceId = e.target.value;
+  const name = e.target.options[e.target.selectedIndex]?.textContent || 'Phone microphone';
+  const ms = document.getElementById('micStatus'); if (ms) ms.textContent = 'Switching to: ' + name + '…';
   if (localStream) { localStream.getAudioTracks().forEach(t=>t.stop()); micMixed=false; await startCamera(); }
+  if (ms) ms.textContent = '🎤 On air mic: ' + name + ' — noise cancellation ' + (document.getElementById('nsOn')?.checked ? 'on' : 'off') + '.';
 });
+['nsOn','ecOn'].forEach(id=>document.getElementById(id)?.addEventListener('change', async ()=>{
+  if (localStream) { localStream.getAudioTracks().forEach(t=>t.stop()); micMixed=false; await startCamera(); }
+}));
 if (navigator.mediaDevices) { navigator.mediaDevices.addEventListener?.('devicechange', listMics); listMics(); }
 </script></body></html>
