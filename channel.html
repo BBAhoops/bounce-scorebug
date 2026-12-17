@@ -55,19 +55,19 @@
   <button id="unmute" style="display:none;position:absolute;right:18px;bottom:44px;z-index:9;background:#C00020;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
-  <section class="seg on">
+  <section class="seg on" data-ch="all">
     <img src="/logos/bbn.png" style="width:clamp(120px,22vw,230px);border-radius:50%">
     <h1>BBA <span class="red">TV</span></h1>
     <div class="kicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
   </section>
-  <section class="seg">
+  <section class="seg" data-ch="all">
     <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
     <div class="rows" id="guideRows"></div>
   </section>
 
 
 
-  <section class="seg">
+  <section class="seg" data-ch="assoc">
     <div class="kicker">THE HOME OF THE</div>
     <h1>BOUNCE BASKETBALL <span class="gold">ASSOCIATION</span></h1>
     <div class="rows">
@@ -78,7 +78,7 @@
     </div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="assoc">
     <div class="kicker">HOW THE BBA WORKS</div>
     <h1>THE <span class="red">LEAGUE</span></h1>
     <div class="rows">
@@ -90,27 +90,27 @@
     </div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="prep">
     <div class="kicker">PRESEASON</div><h1>THE <span class="gold">POWER FOUR</span></h1>
     <div class="rows" id="powerFour"></div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="prep">
     <div class="kicker" style="color:#2E7DE1">PACIFIC DIVISION</div><h1>STANDINGS</h1>
     <div class="rows" id="pacific"></div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="prep">
     <div class="kicker" style="color:#ff4d5e">MOUNTAIN DIVISION</div><h1>STANDINGS</h1>
     <div class="rows" id="mountain"></div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="prep">
     <div class="kicker">OPENING NIGHT</div><h1>GAME <span class="gold">1</span></h1>
     <div class="rows" id="game1"></div>
   </section>
 
-  <section class="seg">
+  <section class="seg" data-ch="prep">
     <div class="kicker">EVERY TEAM IN. ONE CHAMPION.</div>
     <h1>THE <span class="red">PLAYOFFS</span></h1>
     <div class="rows">
@@ -210,6 +210,8 @@ async function checkPlayout() {
 checkPlayout(); setInterval(checkPlayout, 20000);
 
 // rotate programming
+const chMode = new URLSearchParams(location.search).get('ch') || 'live';
+document.querySelectorAll('.seg').forEach(s => { if (chMode!=='live' && s.dataset.ch!=='all' && s.dataset.ch!==chMode) s.remove(); });
 const segs = document.querySelectorAll('.seg');
 let cur = 0;
 setInterval(() => {
