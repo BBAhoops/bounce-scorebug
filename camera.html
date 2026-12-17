@@ -27,6 +27,7 @@
 <div class="wrap">
   <h1>BOUNCE <span>CAMERA</span></h1>
   <div class="sub">This phone becomes a camera angle. The director switches between angles live.</div>
+  <div id="rotate" style="display:none;background:#C00020;border-radius:12px;padding:22px;text-align:center;font-weight:800;letter-spacing:1px;font-size:20px;margin-bottom:12px">TURN YOUR PHONE SIDEWAYS<br><span style="font-size:15px;font-weight:700">Camera angles broadcast in widescreen</span></div>
   <video id="cam" playsinline muted autoplay></video>
   <div id="tally">● ON AIR</div>
   <div class="card">
@@ -46,7 +47,7 @@ const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 16/9 } },
       audio: true
     });
     $('cam').srcObject = stream;
@@ -56,6 +57,14 @@ async function startCamera() {
   }
 }
 startCamera();
+function checkOrientation() {
+  const portrait = window.innerHeight > window.innerWidth;
+  $('rotate').style.display = portrait ? 'block' : 'none';
+}
+window.addEventListener('resize', checkOrientation);
+window.addEventListener('orientationchange', checkOrientation);
+checkOrientation();
+if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
 
 function join() {
   if (!stream) return;
