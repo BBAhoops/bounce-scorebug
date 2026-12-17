@@ -79,7 +79,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), ctx = canvas.getContext('2d');
 let S = null, offset = 0, logos = {};
-let stream = null, recorder = null, ws = null, live = false;
+let stream = null, recorder = null, ws = null, live = false, overlayOn = true;
 let programVideo = null;           // video element currently on air
 const camTiles = {};               // id -> {video, pc, name}
 document.getElementById('camLink').textContent = location.host + '/camera';
@@ -243,7 +243,7 @@ function draw() {
     const w = v.videoWidth * scale, h = v.videoHeight * scale;
     ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
   }
-  if (typeof overlayOn === 'undefined' || overlayOn) drawBug();
+  if (overlayOn) drawBug();
   requestAnimationFrame(draw);
 }
 draw();
@@ -251,7 +251,7 @@ draw();
 function setStatus(t) { $('statusText').textContent = t; }
 
 // --- build/run the game from the director ---
-let gameId = null, gamePin = null, overlayOn = true, TEAMS = [];
+let gameId = null, gamePin = null, TEAMS = [];
 fetch('/api/teams').then(r => r.json()).then(t => {
   TEAMS = t;
   for (const sel of [$('awaySel'), $('homeSel')])
