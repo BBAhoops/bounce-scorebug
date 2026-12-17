@@ -39,6 +39,12 @@
   <canvas id="stage" width="1280" height="720"></canvas>
   <div class="label" style="margin-top:14px">CAMERA ANGLES — TAP TO SWITCH</div>
   <div id="cams" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+  <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px">
+    <label style="background:#141418;color:#C6A227;border:1px solid #C6A227;border-radius:10px;padding:14px;text-align:center;font-weight:800;letter-spacing:1px;cursor:pointer">
+      ADD LOOP VIDEO — 24-HOUR CONTENT
+      <input id="loopFile" type="file" accept="video/*" multiple style="display:none">
+    </label>
+  </div>
   <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
   Each phone shows up here — tap a tile to put that angle on air.</div>
   <div class="card">
@@ -256,21 +262,31 @@ function connectDirector() {
       if (camTiles[m.id]) camTiles[m.id].pc = pc; else camTiles[m.id] = { pc, pending: true };
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
     } else if (m.type === 'viewer-joined') {
+      if (viewerPcs[m.id]) viewerPcs[m.id].close();
       const pc = new RTCPeerConnection(ICE);
+      pc._pendingIce = [];
       viewerPcs[m.id] = pc;
       const out = canvas.captureStream(30);
       out.getTracks().forEach(t => pc.addTrack(t, out));
-      if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, localStream));
+      // Audio must ride in the SAME stream as the canvas video. Sending it
+      // as its own stream makes the channel page swap its video element to
+      // an audio-only stream (black picture) when the audio track arrives.
+      if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
     } else if (m.type === 'viewer-answer') {
       const pc = viewerPcs[m.from];
-      if (pc) await pc.setRemoteDescription(m.sdp);
+      if (pc) {
+        await pc.setRemoteDescription(m.sdp);
+        for (const c of pc._pendingIce || []) { try { await pc.addIceCandidate(c); } catch (_) {} }
+        pc._pendingIce = [];
+      }
     } else if (m.type === 'viewer-ice' && m.candidate) {
       const pc = viewerPcs[m.from];
-      if (pc) { try { await pc.addIceCandidate(m.candidate); } catch (_) {} }
+      if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch (_) {} }
+      else if (pc) pc._pendingIce.push(m.candidate);
     } else if (m.type === 'viewer-left') {
       if (viewerPcs[m.id]) { viewerPcs[m.id].close(); delete viewerPcs[m.id]; }
     } else if (m.type === 'answer') {
@@ -287,6 +303,23 @@ function connectDirector() {
   signalWs.onclose = () => setTimeout(connectDirector, 3000);
 }
 connectDirector();
+// --- endless loop content: uploaded videos become a switchable angle ---
+$('loopFile').addEventListener('change', e => {
+  const files = [...e.target.files];
+  if (!files.length) return;
+  let idx = 0;
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = true; v.autoplay = true; v.loop = files.length === 1;
+  const play = i => { v.src = URL.createObjectURL(files[i]); v.play().catch(()=>{}); };
+  v.onended = () => { idx = (idx + 1) % files.length; play(idx); };
+  play(0);
+  const fake = { getTracks: () => [] };
+  addTile('loop', 'LOOP VIDEO', null, false);
+  camTiles['loop'].video.replaceWith(v);
+  v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover';
+  camTiles['loop'].video = v;
+  setStatus('Loop video loaded — tap the LOOP VIDEO tile to put it on air. It plays forever.');
+});
 let lastDraw = 0;
 function draw(ts) {
   requestAnimationFrame(draw);
