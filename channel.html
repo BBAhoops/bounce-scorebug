@@ -128,7 +128,8 @@ setInterval(() => {
 async function poll() {
   try {
     const r = await (await fetch('/api/onair')).json();
-    document.getElementById('liveTag').style.display = r.onAir ? 'block' : 'none';
+    const feedLive = document.getElementById('liveVideo').style.display === 'block';
+    document.getElementById('liveTag').style.display = (r.onAir || feedLive) ? 'block' : 'none';
     document.getElementById('scorebar').style.display = 'none';
   } catch (_) {}
   setTimeout(poll, 4000);
@@ -141,7 +142,7 @@ poll();
   const unmute = document.getElementById('unmute');
   unmute.onclick = () => { vid.muted = false; unmute.style.display = 'none'; };
   const id = 'viewer-' + Math.random().toString(36).slice(2, 9);
-  let pc = null;
+  let pc = null, remoteStream = null, pendingIce = [];
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host + '/signal');
@@ -149,11 +150,20 @@ poll();
     ws.onmessage = async e => {
       const m = JSON.parse(e.data);
       if (m.type === 'offer') {
+        if (pc) pc.close();
+        remoteStream = new MediaStream();
+        pendingIce = [];
         pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
         pc.ontrack = ev => {
-          vid.srcObject = ev.streams[0];
-          vid.style.display = 'block';
-          unmute.style.display = 'block';
+          // Collect every track into ONE stream. Assigning ev.streams[0]
+          // per track lets a later audio-only stream replace the video.
+          if (!remoteStream.getTracks().includes(ev.track)) remoteStream.addTrack(ev.track);
+          vid.srcObject = remoteStream;
+          if (ev.track.kind === 'video') {
+            vid.style.display = 'block';
+            unmute.style.display = 'block';
+            document.getElementById('liveTag').style.display = 'block';
+          }
           vid.play().catch(()=>{});
         };
         pc.onicecandidate = ev => { if (ev.candidate) ws.send(JSON.stringify({ type: 'viewer-ice', to: 'director', from: id, candidate: ev.candidate })); };
@@ -163,11 +173,14 @@ poll();
           }
         };
         await pc.setRemoteDescription(m.sdp);
+        for (const c of pendingIce) { try { await pc.addIceCandidate(c); } catch (_) {} }
+        pendingIce = [];
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
         ws.send(JSON.stringify({ type: 'viewer-answer', to: 'director', from: id, sdp: pc.localDescription }));
       } else if (m.type === 'ice' && m.candidate && pc) {
-        try { await pc.addIceCandidate(m.candidate); } catch (_) {}
+        if (pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch (_) {} }
+        else pendingIce.push(m.candidate);
       }
     };
     ws.onclose = () => setTimeout(connect, 3000);
