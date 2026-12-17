@@ -164,6 +164,12 @@
     </select>
     <div class="label">STREAM KEY (PASTE ONCE — SAVED ON THIS PHONE)</div>
     <input id="key" type="password" autocomplete="off" placeholder="Paste your stream key">
+<div class="label">🎤 MICROPHONE INPUT</div>
+<select id="micPick" style="width:100%;padding:14px;border-radius:10px;background:#17171c;color:#fff;border:1px solid #333;margin-bottom:10px"><option value="">Phone microphone (default)</option></select>
+<div style="display:flex;gap:16px;color:#c9c9d1;font-size:15px;margin-bottom:12px">
+<label><input type="checkbox" id="nsOn" checked> Noise cancellation</label>
+<label><input type="checkbox" id="ecOn" checked> Echo cancel</label>
+</div>
 <button id="goBtn" onclick="toggleLive()">● GO LIVE ON YOUTUBE / FACEBOOK</button>
     <button id="endBtn" onclick="endLive()">END YOUTUBE / FACEBOOK STREAM</button>
     <div id="status"><span class="dot" id="dot"></span><span id="statusText">Camera starting…</span></div>
@@ -209,7 +215,7 @@ async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: true
+      audio: { deviceId: micDeviceId ? { exact: micDeviceId } : undefined, noiseSuppression: document.getElementById('nsOn')?.checked !== false, echoCancellation: document.getElementById('ecOn')?.checked !== false, autoGainControl: true }
     });
     localStream = stream;
     if (typeof micOn !== 'undefined') stream.getAudioTracks().forEach(t => t.enabled = micOn);
@@ -678,4 +684,24 @@ function toggleMic(){
 document.getElementById('micVol').addEventListener('input', e=>{
   if (micGain) micGain.gain.value = e.target.value/100;
 });
+
+let micDeviceId = '';
+async function listMics(){
+  try{
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const sel = document.getElementById('micPick');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Phone microphone (default)</option>';
+    devs.filter(d=>d.kind==='audioinput').forEach((d,i)=>{
+      const o=document.createElement('option'); o.value=d.deviceId;
+      o.textContent = d.label || ('Microphone '+(i+1)); sel.appendChild(o);
+    });
+    sel.value = cur;
+  }catch(_){}
+}
+document.getElementById('micPick').addEventListener('change', async e=>{
+  micDeviceId = e.target.value;
+  if (localStream) { localStream.getAudioTracks().forEach(t=>t.stop()); micMixed=false; await startCamera(); }
+});
+if (navigator.mediaDevices) { navigator.mediaDevices.addEventListener?.('devicechange', listMics); listMics(); }
 </script></body></html>
