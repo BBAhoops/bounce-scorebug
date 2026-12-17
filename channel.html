@@ -60,6 +60,11 @@
     <h1>BBA <span class="red">TV</span></h1>
     <div class="kicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
   </section>
+  <section class="seg">
+    <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
+    <div class="rows" id="guideRows"></div>
+  </section>
+
 
 
   <section class="seg">
@@ -117,10 +122,6 @@
   </section>
 
   
-  <section class="seg">
-    <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
-    <div class="rows" id="guideRows"></div>
-  </section>
 
   <div class="scorebar" id="scorebar"></div>
   <div class="ticker"><div class="tag">BBA TV</div><div class="scroll" id="ticker"></div></div>
@@ -171,7 +172,10 @@ async function loadGuide() {
     document.getElementById('guideRows').innerHTML = up.length ? up.map(g =>
       '<div class="row"><div class="name">' + g.title.toUpperCase() + '</div><div class="meta">' +
       new Date(g.time).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) + '</div></div>').join('')
-      : '<div class="row"><div class="name">LIVE GAMES ALL SEASON</div><div class="meta">Schedule coming soon</div></div>';
+      : '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
+      '<div class="row"><div class="name">MACK ATTACK AT ARIZONE</div><div class="meta">Scottsdale, AZ · 7:00 PM</div></div>' +
+      '<div class="row"><div class="name">HILLCREST AT PERAZEN ELITE</div><div class="meta">Las Vegas, NV · 7:30 PM</div></div>' +
+      '<div class="row red"><div class="name">IMPACT AT LAYTON CHRISTIAN</div><div class="meta">Layton, UT · 7:30 PM</div></div>';
   } catch (_) {}
 }
 loadGuide(); setInterval(loadGuide, 60000);
