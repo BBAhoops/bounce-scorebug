@@ -240,7 +240,7 @@ function switchTo(id) {
   if (!t) return;
   programVideo = t.video;
   for (const tile of Object.values(camTiles)) if (tile.isContent && tile.video !== t.video) tile.video.muted = true;
-  if (t.isContent) { t.video.muted = false; t.video.play().catch(()=>{}); }
+  if (t.isContent) { t.video.muted = false; t.video.play().catch(()=>{}); getAudioMix(); }
   for (const [cid, tile] of Object.entries(camTiles))
     tile.box.style.borderColor = cid === id ? '#ff2a3c' : '#2a2a30';
   if (signalWs && signalWs.readyState === 1)
@@ -278,11 +278,9 @@ function connectDirector() {
       // Audio must ride in the SAME stream as the canvas video. Sending it
       // as its own stream makes the channel page swap its video element to
       // an audio-only stream (black picture) when the audio track arrives.
-      if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
-      try {
-        const pv = programVideo;
-        if (pv && pv.captureStream) pv.captureStream().getAudioTracks().forEach(t => pc.addTrack(t, out));
-      } catch (_) {}
+      const mix = getAudioMix();
+      if (mix) pc.addTrack(mix, out);
+      else if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -314,6 +312,28 @@ function connectDirector() {
   signalWs.onclose = () => setTimeout(connectDirector, 3000);
 }
 connectDirector();
+// --- audio mixer: mic + content sound in one track for BBA TV ---
+let audioCtx = null, audioDest = null;
+const mixedEls = new WeakSet();
+function getAudioMix() {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioDest = audioCtx.createMediaStreamDestination();
+      if (localStream) audioCtx.createMediaStreamSource(localStream).connect(audioDest);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    for (const tile of Object.values(camTiles)) {
+      if (tile.isContent && !mixedEls.has(tile.video)) {
+        mixedEls.add(tile.video);
+        const s = audioCtx.createMediaElementSource(tile.video);
+        s.connect(audioDest);
+        s.connect(audioCtx.destination);
+      }
+    }
+    return audioDest.stream.getAudioTracks()[0];
+  } catch (_) { return null; }
+}
 // --- content slots: each slot loops its videos forever ---
 document.querySelectorAll('input[data-slot]').forEach(inp => {
   inp.addEventListener('change', e => {
