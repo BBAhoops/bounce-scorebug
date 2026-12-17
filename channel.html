@@ -38,6 +38,16 @@
   .scorebar { position:absolute; left:24px; bottom:64px; z-index:5; display:none;
     background:#101014; border-top:5px solid #C6A227; padding:12px 20px; font-weight:800;
     font-size:clamp(16px,2.6vw,26px); letter-spacing:1px; }
+
+  .match { display:flex; align-items:center; justify-content:center; gap:18px; background:rgba(20,20,24,.88);
+    border-left:6px solid #2E7DE1; padding:10px 18px; margin:8px auto; width:min(920px,94vw); }
+  .match.red { border-left-color:#C00020; }
+  .match .side { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }
+  .match .side img { width:52px; height:52px; object-fit:contain; }
+  .match .mname { font-size:clamp(14px,2.4vw,22px); font-weight:800; letter-spacing:1px; }
+  .match .mid { text-align:center; min-width:150px; }
+  .match .at { color:#C6A227; font-weight:800; letter-spacing:3px; font-size:clamp(13px,2vw,18px); }
+  .match .mmeta { color:#9a9aa2; font-size:clamp(11px,1.7vw,15px); font-weight:700; margin-top:3px; }
 </style></head><body>
 <div class="stage">
   <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></video>
@@ -130,12 +140,18 @@ document.getElementById('pacific').innerHTML =
   TEAMS.pacific.map(([n,s,c],i)=>row(n,s,'0–0 · '+c,'',i+1)).join('');
 document.getElementById('mountain').innerHTML =
   TEAMS.mountain.map(([n,s,c],i)=>row(n,s,'0–0 · '+c,'red',i+1)).join('');
+const matchup = (aName,aSlug,hName,hSlug,meta,cls='') =>
+  `<div class="match ${cls}">
+     <div class="side"><img src="/logos/${aSlug}.png"><div class="mname">${aName.toUpperCase()}</div></div>
+     <div class="mid"><div class="at">AT</div><div class="mmeta">${meta}</div></div>
+     <div class="side"><img src="/logos/${hSlug}.png"><div class="mname">${hName.toUpperCase()}</div></div>
+   </div>`;
 document.getElementById('game1').innerHTML =
-  row('Mack Attack Prep at Arizone Academy','arizone','Scottsdale, AZ · 7:00 PM') +
-  row('Elite Prep at CSA Basketball','csa','California · 7:00 PM') +
-  row('Ascending Life at Da Trap Prep','da-trap-prep','California · 7:00 PM') +
-  row('Hillcrest Prep at Perazen Elite','perazen-elite','Las Vegas, NV · 7:30 PM','red') +
-  row('IMPACT at Layton Christian','layton-christian','Layton, UT · 7:30 PM','red');
+  matchup('Mack Attack Prep','mack-attack-prep','Arizone Academy','arizone','Scottsdale, AZ · 7:00 PM') +
+  matchup('Elite Prep','elite-prep','CSA Basketball','csa','California · 7:00 PM') +
+  matchup('Ascending Life','ascending-life','Da Trap Prep','da-trap-prep','California · 7:00 PM') +
+  matchup('Hillcrest Prep','hillcrest-prep','Perazen Elite','perazen-elite','Las Vegas, NV · 7:30 PM','red') +
+  matchup('IMPACT','impact','Layton Christian','layton-christian','Layton, UT · 7:30 PM','red');
 const tick = 'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS +++ LIVE GAMES ON BBN ALL SEASON +++ ';
 document.getElementById('ticker').textContent = tick + tick;
 
