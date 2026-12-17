@@ -12,7 +12,13 @@
   .wrap { max-width:960px; margin:0 auto; padding:16px; }
   h1 { font-size:26px; letter-spacing:2px; } h1 span { color:#C6A227; }
   .sub { color:#9a9aa2; font-size:14px; margin:4px 0 14px; }
-  canvas { width:100%; aspect-ratio:16/9; background:#000; border:1px solid #2a2a30; border-radius:10px; }
+  canvas { width:100%; aspect-ratio:16/9; background:#000; border:1px solid #2a2a30; border-radius:10px;
+    position:sticky; top:8px; z-index:20; box-shadow:0 8px 30px rgba(0,0,0,.7); }
+  .wrap { padding:10px 12px 30px; }
+  h1 { font-size:20px; } .sub { display:none; }
+  .card { padding:12px; margin-top:10px; }
+  button { padding:13px; font-size:16px; }
+  select, input { padding:10px; margin-bottom:8px; }
   .card { background:#141418; border:1px solid #2a2a30; border-radius:12px; padding:16px; margin-top:14px; }
   .label { font-size:12px; letter-spacing:2px; color:#9a9aa2; margin-bottom:6px; }
   select, input { width:100%; padding:13px; font-size:16px; background:#0d0d10; color:#fff;
@@ -43,6 +49,8 @@
     <div class="label">HOME TEAM</div>
     <select id="homeSel" onchange="pickTeam('home',this)"></select>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button onclick="score('away',1)" style="background:#2E7DE1;color:#fff">AWAY +1</button>
+      <button onclick="score('home',1)" style="background:#C00020;color:#fff">HOME +1</button>
       <button onclick="score('away',2)" style="background:#2E7DE1;color:#fff">AWAY +2</button>
       <button onclick="score('home',2)" style="background:#C00020;color:#fff">HOME +2</button>
       <button onclick="score('away',3)" style="background:#1d4e8a;color:#fff">AWAY +3</button>
