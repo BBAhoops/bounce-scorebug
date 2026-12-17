@@ -137,7 +137,8 @@
       <button onclick="graphic('final')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">FINAL</button>
       <button onclick="graphic('none')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">GAME</button>
     </div>
-    <div class="hint" id="gameHint">Create a game, pick the teams — the scorebug overlay appears in your picture automatically. Your scorekeeper can also run it from the score link.</div>
+    <button id="shareScoreBtn" onclick="shareScorekeeper()" style="display:none;background:#1d7a3a;color:#fff;margin-top:10px">SEND SCOREKEEPER LINK + PIN</button>
+    <div class="hint" id="gameHint">Create a game, pick the teams — the score graphic appears in your picture automatically. Send the scorekeeper link + PIN to your score person.</div>
   </div>
 </div><div class="tabsec" data-sec="golive">  <div class="card">
     <div class="label">STREAM TO</div>
@@ -168,7 +169,7 @@
     <div id="status"><span class="dot" id="dot"></span><span id="statusText">Camera starting…</span></div>
     <div class="hint">Where's my stream key? YouTube: YouTube Studio → Go Live → Stream key.
     Facebook: facebook.com/live/producer → Stream key. Paste it here once — it stays on your phone,
-    and the scorebug from your live game is already in the picture.</div>
+    and the score graphic from your live game is already in the picture.</div>
   </div></div>
 </div>
 <video id="cam" playsinline muted autoplay style="position:absolute;width:2px;height:2px;opacity:0.01;pointer-events:none"></video>
@@ -497,14 +498,43 @@ fetch('/api/teams').then(r => r.json()).then(t => {
     sel.innerHTML = t.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
   $('awaySel').value = 6; $('homeSel').value = 4;
 });
+function showGame() {
+  $('gameHint').innerHTML = 'Game ready. Scorekeeper link: <b>' + location.host + '/score/' + gameId +
+    '</b> · PIN <b>' + gamePin + '</b>';
+  $('shareScoreBtn').style.display = 'block';
+  $('newGameBtn').textContent = '+ CREATE NEW GAME (REPLACES THIS ONE)';
+}
+async function shareScorekeeper() {
+  if (!gameId) return;
+  const text = 'Run the score for this BBA game: https://' + location.host + '/score/' + gameId + '  PIN: ' + gamePin;
+  if (navigator.share) { try { await navigator.share({ title: 'BBA Scorekeeper', text }); return; } catch (_) {} }
+  try { await navigator.clipboard.writeText(text); setStatus('Scorekeeper link + PIN copied — paste it to your score person.'); }
+  catch (_) { setStatus(text); }
+}
 async function newGame() {
+  if (gameId && S && (S.away.score + S.home.score) > 0 &&
+      !confirm('Start a NEW game? The scorekeeper link you already sent will stop matching the picture.')) return;
   const g = await (await fetch('/api/games', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' })).json();
   gameId = g.id; gamePin = g.pin;
+  localStorage.setItem('bbn_game', JSON.stringify({ id: gameId, pin: gamePin }));
   pickTeam('away', $('awaySel')); pickTeam('home', $('homeSel'));
-  $('gameHint').innerHTML = 'Game live. Scorekeeper link: <b>' + location.host + '/score/' + g.id +
-    '</b> · PIN <b>' + g.pin + '</b> · Overlay link: <b>' + location.host + '/overlay/live</b>';
-  setStatus('Game created — overlay is in your picture.');
+  showGame();
+  setStatus('Game created — score graphic is in your picture. Send the scorekeeper link + PIN.');
 }
+// Reload / tab discarded mid-game: reconnect to the SAME game instead of
+// silently creating a new one that orphans the scorekeeper's link.
+async function restoreGame() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('bbn_game') || 'null');
+    if (!saved || !saved.id) return;
+    const r = await fetch('/api/games/' + saved.id + '/state');
+    if (!r.ok) { localStorage.removeItem('bbn_game'); return; }
+    gameId = saved.id; gamePin = saved.pin;
+    showGame();
+    setStatus('Reconnected to your game — same scorekeeper link + PIN.');
+  } catch (_) {}
+}
+restoreGame();
 async function act(a) {
   if (!gameId) { await newGame(); }
   await fetch('/api/games/' + gameId + '/action', { method: 'POST',

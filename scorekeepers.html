@@ -25,23 +25,14 @@
   <div class="kicker">BACK OFFICE</div>
   <h1>SCORE<span>KEEPERS</span></h1>
   <p>Run the game from your phone — score, clock, cameras, and Go Live, all inside BBA Network. No pasting links, no extra app.</p>
-  <button onclick="create()">CREATE A GAME</button>
-    <button style="background:#C00020;color:#fff;margin-top:10px" onclick="location.href='/live'">● GO LIVE — DIRECTOR</button>
+  <button onclick="location.href='/live'">CREATE A GAME IN BBA STUDIO</button>
+    <button style="background:#C00020;color:#fff;margin-top:10px" onclick="location.href='/live'">● BBA STUDIO — GO LIVE</button>
     <button style="background:#141418;color:#fff;border:1px solid #333;margin-top:10px" onclick="location.href='/camera'">CAMERA ANGLE</button>
-    <button style="background:#141418;color:#fff;border:1px solid #333;margin-top:10px" onclick="location.href='/overlay/live'">PERMANENT OVERLAY</button>
   <div class="steps">
-    <div><b>1.</b> Create a game — you get a scorekeeper link and a PIN.</div>
+    <div><b>1.</b> Create the game in BBA Studio — one game, one scorekeeper link and PIN.</div>
     <div><b>2.</b> Send that link + PIN to whoever's running the score. No app, no account.</div>
-    <div><b>3.</b> Open GO LIVE — DIRECTOR, add your camera angles, tap Go Live. It airs on BBA TV Live, CH 1.</div>
+    <div><b>3.</b> In BBA Studio, add your camera angles, pick your channel, tap GO LIVE ON BBA TV.</div>
     <div><b>4.</b> Every tap shows on the broadcast instantly — clock, shot clock, fouls, bonus, all of it.</div>
   </div>
 </div>
-<script>
-async function create() {
-  const r = await fetch('/api/games', { method: 'POST' });
-  const g = await r.json();
-  sessionStorage.setItem('pin-' + g.id, g.pin);
-  alert('Your game PIN is ' + g.pin + ' — share it only with your scorekeeper.');
-  location.href = '/score/' + g.id;
-}
-</script></body></html>
+</body></html>
