@@ -36,6 +36,29 @@
   <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
   Each phone shows up here — tap a tile to put that angle on air.</div>
   <div class="card">
+    <div class="label">BUILD YOUR GAME</div>
+    <button id="newGameBtn" onclick="newGame()" style="background:#C6A227;color:#0a0a0c;margin-bottom:12px">+ CREATE GAME</button>
+    <div class="label">AWAY TEAM</div>
+    <select id="awaySel" onchange="pickTeam('away',this)"></select>
+    <div class="label">HOME TEAM</div>
+    <select id="homeSel" onchange="pickTeam('home',this)"></select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button onclick="score('away',2)" style="background:#2E7DE1;color:#fff">AWAY +2</button>
+      <button onclick="score('home',2)" style="background:#C00020;color:#fff">HOME +2</button>
+      <button onclick="score('away',3)" style="background:#1d4e8a;color:#fff">AWAY +3</button>
+      <button onclick="score('home',3)" style="background:#7d0015;color:#fff">HOME +3</button>
+      <button onclick="clockToggle()" style="background:#2a2a30;color:#fff">CLOCK START / STOP</button>
+      <button onclick="overlayToggle()" id="ovBtn" style="background:#2a2a30;color:#fff">OVERLAY: ON</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
+      <button onclick="graphic('pregame')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">PREGAME</button>
+      <button onclick="graphic('halftime')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">HALFTIME</button>
+      <button onclick="graphic('final')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">FINAL</button>
+      <button onclick="graphic('none')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">GAME</button>
+    </div>
+    <div class="hint" id="gameHint">Create a game, pick the teams — the scorebug overlay appears in your picture automatically. Your scorekeeper can also run it from the score link.</div>
+  </div>
+  <div class="card">
     <div class="label">STREAM TO</div>
     <select id="dest">
       <option value="youtube">YouTube</option>
@@ -114,8 +137,8 @@ function fmt(ms) {
 function drawBug() {
   if (!S) return;
   const now = Date.now() + offset;
-  const clock = S.clockRunning ? S.clockMs - (now - S.clockStamp) : S.clockMs;
-  const shot = S.shotRunning ? S.shotMs - (now - S.shotStamp) : S.shotMs;
+  const clock = S.clock.running ? Math.max(0, S.clock.endsAt - now) : S.clock.remainingMs;
+  const shot = S.clock.running && S.shot.endsAt ? Math.max(0, S.shot.endsAt - now) : S.shot.remainingMs;
   const period = S.format === 'halves'
     ? (S.period === 1 ? '1ST HALF' : S.period === 2 ? '2ND HALF' : 'FINAL')
     : (S.period <= 4 ? 'Q' + S.period : 'FINAL');
@@ -143,10 +166,10 @@ function drawBug() {
   seg(cx + 196, 92, '#C6A227');
   ctx.fillStyle = '#0a0a0c'; ctx.font = '800 44px Arial'; ctx.textAlign = 'center';
   ctx.fillText(Math.max(0, Math.ceil(shot / 1000)), cx + 242, y + 42); ctx.textAlign = 'left';
-  if (S.graphic && S.graphic !== 'none') {
+  if (S.mode && S.mode !== 'live') {
     ctx.fillStyle = 'rgba(5,5,8,.72)'; ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = '#fff'; ctx.font = '800 64px Arial'; ctx.textAlign = 'center';
-    const label = { pregame: 'BOUNCE PREP', halftime: 'HALFTIME', final: 'FINAL', sponsor: S.sponsor || 'BOUNCE PREP' }[S.graphic];
+    const label = { pregame: 'BOUNCE PREP', halftime: 'HALFTIME', final: 'FINAL', sponsor: S.sponsorText || 'BOUNCE PREP' }[S.mode] || 'BOUNCE PREP';
     ctx.fillText(label, 640, 330);
     ctx.font = '800 40px Arial';
     ctx.fillText(S.away.abbr + ' ' + S.away.score + ' — ' + S.home.score + ' ' + S.home.abbr, 640, 400);
@@ -220,12 +243,45 @@ function draw() {
     const w = v.videoWidth * scale, h = v.videoHeight * scale;
     ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
   }
-  drawBug();
+  if (typeof overlayOn === 'undefined' || overlayOn) drawBug();
   requestAnimationFrame(draw);
 }
 draw();
 
 function setStatus(t) { $('statusText').textContent = t; }
+
+// --- build/run the game from the director ---
+let gameId = null, gamePin = null, overlayOn = true, TEAMS = [];
+fetch('/api/teams').then(r => r.json()).then(t => {
+  TEAMS = t;
+  for (const sel of [$('awaySel'), $('homeSel')])
+    sel.innerHTML = t.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
+  $('awaySel').value = 6; $('homeSel').value = 4;
+});
+async function newGame() {
+  const g = await (await fetch('/api/games', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' })).json();
+  gameId = g.id; gamePin = g.pin;
+  pickTeam('away', $('awaySel')); pickTeam('home', $('homeSel'));
+  $('gameHint').innerHTML = 'Game live. Scorekeeper link: <b>' + location.host + '/score/' + g.id +
+    '</b> · PIN <b>' + g.pin + '</b> · Overlay link: <b>' + location.host + '/overlay/live</b>';
+  setStatus('Game created — overlay is in your picture.');
+}
+async function act(a) {
+  if (!gameId) { await newGame(); }
+  await fetch('/api/games/' + gameId + '/action', { method: 'POST',
+    headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: gamePin, ...a }) });
+}
+function pickTeam(side, sel) {
+  const t = TEAMS[sel.value];
+  if (t && gameId) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color, logo: t.logo || '' });
+}
+function score(side, pts) { act({ type: 'score', team: side, delta: pts }); }
+function clockToggle() { act({ type: S && S.clock.running ? 'clockPause' : 'clockStart' }); }
+function graphic(g) { act({ type: 'mode', mode: g === 'none' ? 'live' : g }); }
+function overlayToggle() {
+  overlayOn = !overlayOn;
+  $('ovBtn').textContent = 'OVERLAY: ' + (overlayOn ? 'ON' : 'OFF');
+}
 
 function toggleLive() { live ? endLive() : goLive(); }
 

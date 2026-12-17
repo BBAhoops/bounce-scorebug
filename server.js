@@ -13,7 +13,8 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const games = new Map(); // id -> {state, clients:Set<res>}
-let liveGameId = null;    // permanent /overlay/live follows this game
+let liveGameId = null;
+let ingestActive = false;   // director currently streaming to FB/YT    // permanent /overlay/live follows this game
 
 const TEAMS = [
   { name: 'Mack Attack Prep', logo: '/logos/mack-attack-prep.png', abbr: 'MACK', color: '#C8102E', division: 'Pacific' },
@@ -170,6 +171,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
+  if (url.pathname === '/api/onair') {
+    const g = liveGameId && games.get(liveGameId);
+    return send(res, 200, { onAir: ingestActive, game: g ? { away: g.state.away, home: g.state.home } : null });
+  }
 
   if (parts[0] === 'api' && parts[1] === 'games' && parts[2]) {
     const g = games.get(parts[2]);
@@ -212,6 +217,7 @@ const server = http.createServer(async (req, res) => {
   else if (url.pathname === '/live') page = 'live.html';
   else if (url.pathname === '/camera') page = 'camera.html';
   else if (url.pathname === '/manifest.json') page = 'manifest.json';
+  else if (url.pathname === '/channel') page = 'channel.html';
   else if (parts[0] === 'overlay' && parts[1]) page = 'overlay.html';
   else if (parts[0] === 'score' && parts[1]) page = 'score.html';
   if (page) {
@@ -295,7 +301,8 @@ function ingest(ws, url) {
     ws.close();
   });
   ws.on('message', data => { if (ff.stdin.writable) ff.stdin.write(data); });
-  ws.on('close', () => { try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000); });
+  ws.on('close', () => { ingestActive = false; try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000); });
+  ingestActive = true;
   console.log('ingest start', dest, isMp4 ? 'mp4-copy' : 'webm-transcode');
 }
 
