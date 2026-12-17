@@ -5,6 +5,8 @@
    Scorekeeper: /score/:id       (PIN-protected phone remote)
    Create:   POST /api/games     -> {id, pin, overlayUrl, scoreUrl} */
 const http = require('http');
+const { spawn } = require('child_process');
+const { WebSocketServer } = require('ws');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -219,5 +221,79 @@ const server = http.createServer(async (req, res) => {
   }
   send(res, 404, { error: 'not found' });
 });
+
+
+// ---- BBN Go Live: multi-camera director + ingest to Facebook/YouTube ----
+const FFMPEG = (() => { try { return require('ffmpeg-static'); } catch (_) { return 'ffmpeg'; } })();
+const RTMP = {
+  youtube: key => process.env.RTMP_YOUTUBE || ('rtmp://a.rtmp.youtube.com/live2/' + key),
+  facebook: key => process.env.RTMP_FACEBOOK || ('rtmps://live-api-s.facebook.com:443/rtmp/' + key)
+};
+const wss = new WebSocketServer({ noServer: true });
+let director = null;              // director WebSocket
+const cameras = new Map();        // id -> {ws, name}
+server.on('upgrade', (req, socket, head) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname !== '/ingest' && url.pathname !== '/signal') return socket.destroy();
+  wss.handleUpgrade(req, socket, head, ws =>
+    url.pathname === '/ingest' ? ingest(ws, url) : signal(ws));
+});
+function signal(ws) {
+  let me = null;
+  ws.on('message', raw => {
+    let m; try { m = JSON.parse(raw); } catch (_) { return; }
+    if (m.type === 'hello' && m.role === 'director') {
+      director = ws; me = { role: 'director' };
+      for (const [id, c] of cameras) ws.send(JSON.stringify({ type: 'camera-joined', id, name: c.name }));
+    } else if (m.type === 'hello' && m.role === 'camera') {
+      me = { role: 'camera', id: m.id };
+      cameras.set(m.id, { ws, name: m.name || 'Camera' });
+      if (director && director.readyState === 1)
+        director.send(JSON.stringify({ type: 'camera-joined', id: m.id, name: m.name || 'Camera' }));
+    } else if (m.to === 'director') {
+      if (director && director.readyState === 1) director.send(JSON.stringify(m));
+    } else if (m.to && cameras.has(m.to)) {
+      const c = cameras.get(m.to);
+      if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m));
+    } else if (m.type === 'tally') {
+      for (const c of cameras.values()) if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m));
+    }
+  });
+  ws.on('close', () => {
+    if (!me) return;
+    if (me.role === 'director' && director === ws) director = null;
+    if (me.role === 'camera') {
+      cameras.delete(me.id);
+      if (director && director.readyState === 1)
+        director.send(JSON.stringify({ type: 'camera-left', id: me.id }));
+    }
+  });
+}
+function ingest(ws, url) {
+  const dest = url.searchParams.get('dest');
+  const key = (url.searchParams.get('key') || '').trim();
+  const mime = url.searchParams.get('mime') || '';
+  if (!RTMP[dest] || !key) { ws.send(JSON.stringify({ error: 'Missing destination or stream key.' })); return ws.close(); }
+  const isMp4 = mime.includes('mp4');
+  const args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
+    ...(isMp4 ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-pix_fmt', 'yuv420p']),
+    '-c:a', 'aac', '-b:a', '128k', '-f', 'flv', RTMP[dest](key)];
+  const ff = spawn(FFMPEG, args);
+  let err = '';
+  ff.stderr.on('data', d => { err = (err + d).slice(-500); });
+  ff.on('error', () => { try { ws.send(JSON.stringify({ error: 'Streaming engine unavailable on server.' })); } catch (_) {} ws.close(); });
+  ff.on('close', code => {
+    if (code && ws.readyState === 1) {
+      const bad = /403|404|invalid|denied|auth/i.test(err);
+      try { ws.send(JSON.stringify({ error: bad
+        ? 'Platform rejected the stream - check your stream key and that live is enabled.'
+        : 'Stream ended on the server. Tap GO LIVE to restart.' })); } catch (_) {}
+    }
+    ws.close();
+  });
+  ws.on('message', data => { if (ff.stdin.writable) ff.stdin.write(data); });
+  ws.on('close', () => { try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000); });
+  console.log('ingest start', dest, isMp4 ? 'mp4-copy' : 'webm-transcode');
+}
 
 server.listen(PORT, () => console.log(`Bounce Scorebug on :${PORT}`));

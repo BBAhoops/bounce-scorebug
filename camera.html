@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bounce Scorebug — Camera</title>
+<style>
+  * { box-sizing:border-box; margin:0; font-family:'Arial Narrow',Arial,sans-serif; }
+  body { background:#0a0a0c; color:#fff; }
+  .wrap { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:24px; letter-spacing:2px; } h1 span { color:#C6A227; }
+  .sub { color:#9a9aa2; font-size:14px; margin:4px 0 14px; }
+  video { width:100%; aspect-ratio:16/9; background:#000; border:3px solid #2a2a30; border-radius:10px; }
+  video.onair { border-color:#ff2a3c; box-shadow:0 0 18px rgba(255,42,60,.55); }
+  .card { background:#141418; border:1px solid #2a2a30; border-radius:12px; padding:16px; margin-top:14px; }
+  .label { font-size:12px; letter-spacing:2px; color:#9a9aa2; margin-bottom:6px; }
+  input { width:100%; padding:13px; font-size:16px; background:#0d0d10; color:#fff;
+    border:1px solid #33333a; border-radius:8px; margin-bottom:12px; }
+  button { width:100%; padding:16px; font-size:18px; font-weight:800; letter-spacing:2px;
+    border:0; border-radius:10px; background:#C6A227; color:#0a0a0c; cursor:pointer; }
+  #status { margin-top:12px; font-size:15px; color:#c9c9d1; }
+  #tally { display:none; margin-top:10px; text-align:center; font-weight:800; letter-spacing:3px;
+    color:#ff2a3c; font-size:20px; }
+</style></head><body>
+<div class="wrap">
+  <h1>BOUNCE <span>CAMERA</span></h1>
+  <div class="sub">This phone becomes a camera angle. The director switches between angles live.</div>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="tally">● ON AIR</div>
+  <div class="card">
+    <div class="label">CAMERA NAME</div>
+    <input id="name" placeholder="e.g. Angle 2 — Baseline">
+    <button id="joinBtn" onclick="join()">JOIN AS CAMERA</button>
+    <div id="status">Camera starting…</div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+$('name').value = localStorage.getItem('sb_cam_name') || '';
+let stream = null, ws = null, pc = null;
+const myId = 'cam-' + Math.random().toString(36).slice(2, 9);
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    });
+    $('cam').srcObject = stream;
+    $('status').textContent = 'Camera ready. Name your angle and tap JOIN.';
+  } catch (e) {
+    $('status').textContent = 'Camera blocked — allow camera + microphone for this site, then reload.';
+  }
+}
+startCamera();
+
+function join() {
+  if (!stream) return;
+  const name = $('name').value.trim() || 'Camera';
+  localStorage.setItem('sb_cam_name', name);
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(proto + '//' + location.host + '/signal');
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'hello', role: 'camera', id: myId, name }));
+    $('status').textContent = 'Connected as "' + name + '". Waiting for the director…';
+    $('joinBtn').textContent = 'CONNECTED';
+  };
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'offer') {
+      pc = new RTCPeerConnection(ICE);
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      pc.onicecandidate = ev => { if (ev.candidate) ws.send(JSON.stringify({ type: 'ice', to: 'director', from: myId, candidate: ev.candidate })); };
+      await pc.setRemoteDescription(m.sdp);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      ws.send(JSON.stringify({ type: 'answer', to: 'director', from: myId, sdp: pc.localDescription }));
+      $('status').textContent = 'Live to the director as "' + name + '". Keep this page open, phone plugged in.';
+    } else if (m.type === 'ice' && pc && m.candidate) {
+      try { await pc.addIceCandidate(m.candidate); } catch (_) {}
+    } else if (m.type === 'tally') {
+      const on = m.onAir === myId;
+      $('cam').classList.toggle('onair', on);
+      $('tally').style.display = on ? 'block' : 'none';
+    }
+  };
+  ws.onclose = () => { $('status').textContent = 'Disconnected. Tap JOIN to reconnect.'; $('joinBtn').textContent = 'JOIN AS CAMERA'; };
+}
+</script></body></html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bounce Scorebug — Go Live</title>
+<style>
+  * { box-sizing:border-box; margin:0; font-family:'Arial Narrow',Arial,sans-serif; }
+  body { background:#0a0a0c; color:#fff; }
+  .wrap { max-width:960px; margin:0 auto; padding:16px; }
+  h1 { font-size:26px; letter-spacing:2px; } h1 span { color:#C6A227; }
+  .sub { color:#9a9aa2; font-size:14px; margin:4px 0 14px; }
+  canvas { width:100%; aspect-ratio:16/9; background:#000; border:1px solid #2a2a30; border-radius:10px; }
+  .card { background:#141418; border:1px solid #2a2a30; border-radius:12px; padding:16px; margin-top:14px; }
+  .label { font-size:12px; letter-spacing:2px; color:#9a9aa2; margin-bottom:6px; }
+  select, input { width:100%; padding:13px; font-size:16px; background:#0d0d10; color:#fff;
+    border:1px solid #33333a; border-radius:8px; margin-bottom:12px; }
+  button { width:100%; padding:17px; font-size:19px; font-weight:800; letter-spacing:2px;
+    border:0; border-radius:10px; cursor:pointer; }
+  #goBtn { background:#C00020; color:#fff; }
+  #goBtn.live { background:#1d7a3a; }
+  #endBtn { background:#2a2a30; color:#fff; margin-top:10px; display:none; }
+  #status { margin-top:12px; font-size:15px; color:#c9c9d1; min-height:20px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#555; margin-right:7px; }
+  .dot.on { background:#ff2a3c; box-shadow:0 0 8px #ff2a3c; }
+  .hint { color:#77777f; font-size:13px; line-height:1.5; margin-top:10px; }
+</style></head><body>
+<div class="wrap">
+  <h1>BOUNCE <span>SCOREBUG</span> — GO LIVE</h1>
+  <div class="sub">Your camera, your scorebug burned in, straight to Facebook or YouTube. No other app.</div>
+  <canvas id="stage" width="1280" height="720"></canvas>
+  <div class="label" style="margin-top:14px">CAMERA ANGLES — TAP TO SWITCH</div>
+  <div id="cams" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+  <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
+  Each phone shows up here — tap a tile to put that angle on air.</div>
+  <div class="card">
+    <div class="label">STREAM TO</div>
+    <select id="dest">
+      <option value="youtube">YouTube</option>
+      <option value="facebook">Facebook</option>
+    </select>
+    <div class="label">STREAM KEY (PASTE ONCE — SAVED ON THIS PHONE)</div>
+    <input id="key" type="password" autocomplete="off" placeholder="Paste your stream key">
+    <button id="goBtn" onclick="toggleLive()">● GO LIVE</button>
+    <button id="endBtn" onclick="endLive()">END STREAM</button>
+    <div id="status"><span class="dot" id="dot"></span><span id="statusText">Camera starting…</span></div>
+    <div class="hint">Where's my stream key? YouTube: YouTube Studio → Go Live → Stream key.
+    Facebook: facebook.com/live/producer → Stream key. Paste it here once — it stays on your phone,
+    and the scorebug from your live game is already in the picture.</div>
+  </div>
+</div>
+<video id="cam" playsinline muted autoplay style="display:none"></video>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('stage'), ctx = canvas.getContext('2d');
+let S = null, offset = 0, logos = {};
+let stream = null, recorder = null, ws = null, live = false;
+let programVideo = null;           // video element currently on air
+const camTiles = {};               // id -> {video, pc, name}
+document.getElementById('camLink').textContent = location.host + '/camera';
+
+// saved key per destination, on this phone only
+$('dest').value = localStorage.getItem('sb_dest') || 'youtube';
+const loadKey = () => { $('key').value = localStorage.getItem('sb_key_' + $('dest').value) || ''; };
+$('dest').onchange = () => { localStorage.setItem('sb_dest', $('dest').value); loadKey(); };
+$('key').oninput = () => localStorage.setItem('sb_key_' + $('dest').value, $('key').value.trim());
+loadKey();
+
+// follow the live game for the bug
+let currentId = null, es = null;
+async function follow() {
+  try {
+    const { gameId } = await (await fetch('/api/channel')).json();
+    if (gameId && gameId !== currentId) {
+      currentId = gameId;
+      if (es) es.close();
+      es = new EventSource('/api/games/' + gameId + '/events');
+      es.onmessage = e => { S = JSON.parse(e.data); offset = S.serverNow - Date.now(); };
+    }
+  } catch (_) {}
+  setTimeout(follow, 3000);
+}
+follow();
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    });
+    $('cam').srcObject = stream;
+    programVideo = $('cam');
+    addTile('local', 'This Phone', stream, true);
+    setStatus('Camera ready. Add more angles from other phones, tap a tile to switch.');
+  } catch (e) {
+    setStatus('Camera blocked — allow camera + microphone for this site, then reload.');
+  }
+}
+startCamera();
+
+function logoImg(src) {
+  if (!src) return null;
+  if (!logos[src]) { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = src; logos[src] = i; }
+  const i = logos[src];
+  return i.complete && i.naturalWidth ? i : null;
+}
+function fmt(ms) {
+  ms = Math.max(0, ms);
+  const s = Math.ceil(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function drawBug() {
+  if (!S) return;
+  const now = Date.now() + offset;
+  const clock = S.clockRunning ? S.clockMs - (now - S.clockStamp) : S.clockMs;
+  const shot = S.shotRunning ? S.shotMs - (now - S.shotStamp) : S.shotMs;
+  const period = S.format === 'halves'
+    ? (S.period === 1 ? '1ST HALF' : S.period === 2 ? '2ND HALF' : 'FINAL')
+    : (S.period <= 4 ? 'Q' + S.period : 'FINAL');
+  const y = 720 - 118, x = 36;
+  const seg = (sx, w, color) => { ctx.fillStyle = color; ctx.beginPath();
+    ctx.moveTo(sx + 14, y); ctx.lineTo(sx + w, y); ctx.lineTo(sx + w - 14, y + 82); ctx.lineTo(sx, y + 82);
+    ctx.closePath(); ctx.fill(); };
+  let cx = x;
+  for (const t of [S.away, S.home]) {
+    seg(cx, 300, '#101014');
+    ctx.fillStyle = t.color; ctx.fillRect(cx + 14, y, 300 - 14, 6);
+    const img = logoImg(t.logo);
+    if (img) ctx.drawImage(img, cx + 22, y + 14, 56, 56);
+    ctx.fillStyle = '#fff'; ctx.font = '800 34px Arial'; ctx.textBaseline = 'middle';
+    ctx.fillText(t.abbr, cx + (img ? 88 : 26), y + 42);
+    ctx.font = '800 52px Arial'; ctx.textAlign = 'right';
+    ctx.fillText(t.score, cx + 282, y + 42); ctx.textAlign = 'left';
+    cx += 306;
+  }
+  seg(cx, 190, '#C00020');
+  ctx.fillStyle = '#fff'; ctx.font = '800 22px Arial';
+  ctx.fillText(period, cx + 24, y + 26);
+  ctx.font = '800 40px Arial';
+  ctx.fillText(fmt(clock), cx + 24, y + 60);
+  seg(cx + 196, 92, '#C6A227');
+  ctx.fillStyle = '#0a0a0c'; ctx.font = '800 44px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(Math.max(0, Math.ceil(shot / 1000)), cx + 242, y + 42); ctx.textAlign = 'left';
+  if (S.graphic && S.graphic !== 'none') {
+    ctx.fillStyle = 'rgba(5,5,8,.72)'; ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = '#fff'; ctx.font = '800 64px Arial'; ctx.textAlign = 'center';
+    const label = { pregame: 'BOUNCE PREP', halftime: 'HALFTIME', final: 'FINAL', sponsor: S.sponsor || 'BOUNCE PREP' }[S.graphic];
+    ctx.fillText(label, 640, 330);
+    ctx.font = '800 40px Arial';
+    ctx.fillText(S.away.abbr + ' ' + S.away.score + ' — ' + S.home.score + ' ' + S.home.abbr, 640, 400);
+    ctx.textAlign = 'left';
+  }
+}
+function addTile(id, name, mediaStream, isLocal) {
+  if (camTiles[id]) return;
+  const box = document.createElement('div');
+  box.style.cssText = 'position:relative;cursor:pointer;border:3px solid #2a2a30;border-radius:10px;overflow:hidden;background:#000';
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = true; v.autoplay = true; v.srcObject = mediaStream;
+  v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover';
+  const tag = document.createElement('div');
+  tag.textContent = name;
+  tag.style.cssText = 'position:absolute;left:0;bottom:0;background:rgba(0,0,0,.75);padding:3px 9px;font-size:13px;font-weight:800;letter-spacing:1px';
+  box.append(v, tag);
+  box.onclick = () => switchTo(id);
+  $('cams').appendChild(box);
+  camTiles[id] = { video: v, box, name, stream: mediaStream };
+  if (!programVideo) switchTo(id);
+}
+function switchTo(id) {
+  const t = camTiles[id];
+  if (!t) return;
+  programVideo = t.video;
+  for (const [cid, tile] of Object.entries(camTiles))
+    tile.box.style.borderColor = cid === id ? '#ff2a3c' : '#2a2a30';
+  if (signalWs && signalWs.readyState === 1)
+    signalWs.send(JSON.stringify({ type: 'tally', onAir: id }));
+  setStatus('On air: ' + t.name);
+}
+// --- director signaling: receive camera phones over WebRTC ---
+let signalWs = null;
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+function connectDirector() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  signalWs = new WebSocket(proto + '//' + location.host + '/signal');
+  signalWs.onopen = () => signalWs.send(JSON.stringify({ type: 'hello', role: 'director' }));
+  signalWs.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'camera-joined') {
+      const pc = new RTCPeerConnection(ICE);
+      pc.ontrack = ev => addTile(m.id, m.name, ev.streams[0]);
+      pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      if (camTiles[m.id]) camTiles[m.id].pc = pc; else camTiles[m.id] = { pc, pending: true };
+      signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
+    } else if (m.type === 'answer') {
+      const t = camTiles[m.from];
+      if (t && t.pc) await t.pc.setRemoteDescription(m.sdp);
+    } else if (m.type === 'ice' && m.candidate) {
+      const t = camTiles[m.from];
+      if (t && t.pc) { try { await t.pc.addIceCandidate(m.candidate); } catch (_) {} }
+    } else if (m.type === 'camera-left') {
+      const t = camTiles[m.id];
+      if (t) { if (t.box) t.box.remove(); if (programVideo === t.video) programVideo = $('cam'); delete camTiles[m.id]; }
+    }
+  };
+  signalWs.onclose = () => setTimeout(connectDirector, 3000);
+}
+connectDirector();
+function draw() {
+  const v = programVideo || $('cam');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720);
+  if (v.videoWidth) {
+    const scale = Math.max(1280 / v.videoWidth, 720 / v.videoHeight);
+    const w = v.videoWidth * scale, h = v.videoHeight * scale;
+    ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
+  }
+  drawBug();
+  requestAnimationFrame(draw);
+}
+draw();
+
+function setStatus(t) { $('statusText').textContent = t; }
+
+function toggleLive() { live ? endLive() : goLive(); }
+
+function goLive() {
+  const key = $('key').value.trim();
+  if (!key) return setStatus('Paste your stream key first — one time, it stays saved on this phone.');
+  if (!stream) return setStatus('Camera is not ready yet.');
+  const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime) return setStatus('This browser cannot stream. Try Safari or Chrome, updated.');
+  const canvasStream = canvas.captureStream(30);
+  const progStream = programVideo && programVideo.srcObject;
+  const audio = (progStream && progStream.getAudioTracks()[0]) || stream.getAudioTracks()[0];
+  if (audio) canvasStream.addTrack(audio);
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(proto + '//' + location.host + '/ingest?dest=' + $('dest').value +
+    '&key=' + encodeURIComponent(key) + '&mime=' + encodeURIComponent(mime));
+  ws.binaryType = 'arraybuffer';
+  setStatus('Connecting to ' + ($('dest').value === 'youtube' ? 'YouTube' : 'Facebook') + '…');
+  ws.onopen = () => {
+    recorder = new MediaRecorder(canvasStream, { mimeType: mime, videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000 });
+    recorder.ondataavailable = async e => { if (e.data.size && ws.readyState === 1) ws.send(await e.data.arrayBuffer()); };
+    recorder.start(1000);
+    live = true;
+    $('goBtn').textContent = '● LIVE'; $('goBtn').classList.add('live');
+    $('endBtn').style.display = 'block'; $('dot').classList.add('on');
+    setStatus('You are live. Keep this page open and the phone plugged in.');
+  };
+  ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.error) { setStatus(m.error); endLive(); } } catch (_) {} };
+  ws.onclose = () => { if (live) { setStatus('Stream connection closed. Tap GO LIVE to restart.'); endLive(true); } };
+  ws.onerror = () => setStatus('Could not connect. Check your signal and tap GO LIVE again.');
+}
+function endLive(silent) {
+  live = false;
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  if (ws && ws.readyState <= 1) ws.close();
+  recorder = null; ws = null;
+  $('goBtn').textContent = '● GO LIVE'; $('goBtn').classList.remove('live');
+  $('endBtn').style.display = 'none'; $('dot').classList.remove('on');
+  if (!silent) setStatus('Stream ended.');
+}
+</script></body></html>
