@@ -11,26 +11,27 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const games = new Map(); // id -> {state, clients:Set<res>}
+let liveGameId = null;    // permanent /overlay/live follows this game
 
 const TEAMS = [
-  { name: 'Mack Attack Prep', abbr: 'MACK', color: '#C8102E', division: 'Pacific' },
-  { name: 'CSA Basketball Academy', abbr: 'CSA', color: '#F5C400', division: 'Pacific' },
-  { name: 'Da Trap Prep', abbr: 'TRAP', color: '#1B3A8C', division: 'Pacific' },
-  { name: 'Perazen Elite', abbr: 'PERA', color: '#6C2BD9', division: 'Pacific' },
-  { name: 'IMPACT Basketball', abbr: 'IMP', color: '#111111', division: 'Pacific' },
-  { name: 'The Grind Academy', abbr: 'GRND', color: '#A6E22E', division: 'Pacific' },
-  { name: 'Utah Prep Academy', abbr: 'UTAH', color: '#C6A227', division: 'Mountain' },
-  { name: 'Layton Christian Academy', abbr: 'LCA', color: '#8C1D2F', division: 'Mountain' },
-  { name: 'Hillcrest Prep', abbr: 'HILL', color: '#2E7DE1', division: 'Mountain' },
-  { name: 'Ascending Life', abbr: 'ALC', color: '#C6A227', division: 'Mountain' },
-  { name: 'Elite Prep Panthers', abbr: 'ELP', color: '#C6A227', division: 'Mountain' },
-  { name: 'Arizone Academy', abbr: 'ARIZ', color: '#16365C', division: 'Mountain' },
+  { name: 'Mack Attack Prep', logo: '/logos/mack-attack-prep.png', abbr: 'MACK', color: '#C8102E', division: 'Pacific' },
+  { name: 'CSA Basketball Academy', logo: '/logos/csa.png', abbr: 'CSA', color: '#F5C400', division: 'Pacific' },
+  { name: 'Da Trap Prep', logo: '/logos/da-trap-prep.png', abbr: 'TRAP', color: '#1B3A8C', division: 'Pacific' },
+  { name: 'Perazen Elite', logo: '/logos/perazen-elite.png', abbr: 'PERA', color: '#6C2BD9', division: 'Pacific' },
+  { name: 'IMPACT Basketball', logo: '/logos/impact.png', abbr: 'IMP', color: '#111111', division: 'Pacific' },
+  { name: 'The Grind Academy', logo: '/logos/grind-academy.png', abbr: 'GRND', color: '#A6E22E', division: 'Pacific' },
+  { name: 'Utah Prep Academy', logo: '/logos/utah-prep.png', abbr: 'UTAH', color: '#C6A227', division: 'Mountain' },
+  { name: 'Layton Christian Academy', logo: '/logos/layton-christian.png', abbr: 'LCA', color: '#8C1D2F', division: 'Mountain' },
+  { name: 'Hillcrest Prep', logo: '/logos/hillcrest-prep.png', abbr: 'HILL', color: '#2E7DE1', division: 'Mountain' },
+  { name: 'Ascending Life', logo: '/logos/ascending-life.png', abbr: 'ALC', color: '#C6A227', division: 'Mountain' },
+  { name: 'Elite Prep Panthers', logo: '/logos/elite-prep.png', abbr: 'ELP', color: '#C6A227', division: 'Mountain' },
+  { name: 'Arizone Academy', logo: '/logos/arizone.png', abbr: 'ARIZ', color: '#16365C', division: 'Mountain' },
 ];
 
 function newGame() {
   const id = crypto.randomBytes(4).toString('hex');
   const pin = String(crypto.randomInt(1000, 10000));
-  const team = t => ({ name: t.name, abbr: t.abbr, color: t.color, logo: '', score: 0, fouls: 0, timeouts: 4 });
+  const team = t => ({ name: t.name, abbr: t.abbr, color: t.color, logo: t.logo || '', score: 0, fouls: 0, timeouts: 4 });
   const state = {
     id, pin,
     home: team(TEAMS[4]), away: team(TEAMS[6]),
@@ -45,6 +46,7 @@ function newGame() {
     history: [],
   };
   games.set(id, { state, clients: new Set() });
+  liveGameId = id;
   return state;
 }
 
@@ -118,7 +120,7 @@ function applyAction(s, a) {
     case 'team': {
       const t = a.team === 'away' ? s.away : s.home;
       for (const k of ['name', 'abbr', 'color', 'logo'])
-        if (typeof a[k] === 'string') t[k] = a[k].slice(0, k === 'logo' ? 500 : 40);
+        if (typeof a[k] === 'string') t[k] = a[k].slice(0, k === 'logo' ? 300000 : 40);
     } break;
     case 'undo': {
       const prev = s.history.pop();
@@ -165,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
+  if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
 
   if (parts[0] === 'api' && parts[1] === 'games' && parts[2]) {
     const g = games.get(parts[2]);
@@ -191,6 +194,14 @@ const server = http.createServer(async (req, res) => {
       broadcast(g);
       return send(res, 200, publicState(g.state));
     }
+  }
+
+  if (parts[0] === 'logos' && parts[1] && /^[a-z0-9-]+\.png$/.test(parts[1])) {
+    const candidates = [path.join(__dirname, 'logos', parts[1]), path.join(__dirname, parts[1])];
+    const file = candidates.find(f => fs.existsSync(f));
+    if (!file) return send(res, 404, { error: 'logo not found' });
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    return fs.createReadStream(file).pipe(res);
   }
 
   // Pages: /  /overlay/:id  /score/:id

@@ -109,8 +109,20 @@
 
   <div class="card">
     <div class="label">TEAMS</div>
+    <div class="label" style="text-align:left">AWAY TEAM</div>
     <select id="awaySel" onchange="pickTeam('away',this)"></select>
+    <div class="row">
+      <button class="small" onclick="document.getElementById('awayLogoFile').click()">UPLOAD AWAY LOGO</button>
+      <button class="small" onclick="editTeam('away')">EDIT NAME / COLOR</button>
+    </div>
+    <input type="file" id="awayLogoFile" accept="image/*" class="hidden" onchange="uploadLogo('away',this)">
+    <div class="label" style="text-align:left;margin-top:12px">HOME TEAM</div>
     <select id="homeSel" onchange="pickTeam('home',this)"></select>
+    <div class="row">
+      <button class="small" onclick="document.getElementById('homeLogoFile').click()">UPLOAD HOME LOGO</button>
+      <button class="small" onclick="editTeam('home')">EDIT NAME / COLOR</button>
+    </div>
+    <input type="file" id="homeLogoFile" accept="image/*" class="hidden" onchange="uploadLogo('home',this)">
     <div class="row">
       <button class="small" onclick="act({type:'format',format:'halves'})">2 × 20 HALVES</button>
       <button class="small" onclick="act({type:'format',format:'quarters'})">4 × 10 QUARTERS</button>
@@ -191,7 +203,30 @@ function sponsorMode() {
 }
 function pickTeam(side, sel) {
   const t = TEAMS[sel.selectedIndex];
-  if (t) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color });
+  if (t) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color, logo: t.logo || '' });
+}
+function uploadLogo(side, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 256 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    act({ type: 'team', team: side, logo: c.toDataURL('image/png') });
+  };
+  img.src = URL.createObjectURL(file);
+}
+function editTeam(side) {
+  const t = S ? S[side] : null;
+  const name = prompt('Team name:', t ? t.name : '');
+  if (name === null) return;
+  const abbr = prompt('Short name for the bug (max 5 letters):', t ? t.abbr : '');
+  if (abbr === null) return;
+  const color = prompt('Team color (hex, e.g. #C00020):', t ? t.color : '#C6A227');
+  if (color === null) return;
+  act({ type: 'team', team: side, name, abbr: abbr.toUpperCase().slice(0, 5), color });
 }
 function copyText(el) { navigator.clipboard.writeText($(el).textContent); }
 

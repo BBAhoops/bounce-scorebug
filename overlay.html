@@ -15,6 +15,7 @@
   .tname { color:#f5f5f7; font-weight:700; font-size:44px; letter-spacing:2px; padding:14px 18px 14px 22px; }
   .tscore { color:#fff; font-weight:700; font-size:56px; padding:8px 22px; min-width:104px; text-align:center;
             background:linear-gradient(180deg,#2a2a30,#141417); }
+  .tlogo { height:64px; width:auto; max-width:96px; object-fit:contain; margin-left:14px; }
   .poss { width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent;
           border-top:18px solid #C6A227; margin:auto 6px; opacity:0; }
   .poss.on { opacity:1; }
@@ -41,10 +42,10 @@
 <div class="sub" id="sub"></div>
 <div id="bug">
   <div class="team slant"><div class="colorbar" id="awayColor"></div>
-    <div class="unslant"><div class="tname" id="awayName">AWAY</div><div class="poss" id="awayPoss"></div></div>
+    <div class="unslant"><img class="tlogo" id="awayLogo" alt=""><div class="tname" id="awayName">AWAY</div><div class="poss" id="awayPoss"></div></div>
     <div class="tscore unslant" id="awayScore">0</div></div>
   <div class="team slant"><div class="colorbar" id="homeColor"></div>
-    <div class="unslant"><div class="tname" id="homeName">HOME</div><div class="poss" id="homePoss"></div></div>
+    <div class="unslant"><img class="tlogo" id="homeLogo" alt=""><div class="tname" id="homeName">HOME</div><div class="poss" id="homePoss"></div></div>
     <div class="tscore unslant" id="homeScore">0</div></div>
   <div class="meta slant"><div class="unslant" style="flex-direction:column">
     <div class="period" id="period">1ST HALF</div><div class="clock" id="clock">20:00</div></div></div>
@@ -73,6 +74,9 @@ function render() {
   $('awayName').textContent = S.away.abbr; $('homeName').textContent = S.home.abbr;
   $('awayScore').textContent = S.away.score; $('homeScore').textContent = S.home.score;
   $('awayColor').style.background = S.away.color; $('homeColor').style.background = S.home.color;
+  for (const [el, t] of [[$('awayLogo'), S.away], [$('homeLogo'), S.home]]) {
+    el.src = t.logo || ''; el.style.display = t.logo ? 'block' : 'none';
+  }
   $('awayPoss').className = 'poss' + (S.possession === 'away' ? ' on' : '');
   $('homePoss').className = 'poss' + (S.possession === 'home' ? ' on' : '');
   $('period').textContent = periodLabel(S);
@@ -103,7 +107,23 @@ function tick() {
   }
   requestAnimationFrame(tick);
 }
-const es = new EventSource('/api/games/' + id + '/events');
-es.onmessage = e => { S = JSON.parse(e.data); offset = S.serverNow - Date.now(); render(); };
+let es = null, currentId = null;
+function connect(gid) {
+  if (es) es.close();
+  currentId = gid;
+  es = new EventSource('/api/games/' + gid + '/events');
+  es.onmessage = e => { S = JSON.parse(e.data); offset = S.serverNow - Date.now(); render(); };
+}
+if (id === 'live') {
+  // Permanent overlay: follows whichever game is live. Paste once, forever.
+  const follow = async () => {
+    try {
+      const { gameId } = await (await fetch('/api/channel')).json();
+      if (gameId && gameId !== currentId) connect(gameId);
+    } catch (_) {}
+    setTimeout(follow, 3000);
+  };
+  follow();
+} else connect(id);
 tick();
 </script></body></html>
