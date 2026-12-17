@@ -37,6 +37,8 @@
   <h1>BOUNCE <span>SCOREBUG</span> — GO LIVE</h1>
   <div class="sub">Your camera, your scorebug burned in, straight to Facebook or YouTube. No other app.</div>
   <canvas id="stage" width="1280" height="720"></canvas>
+<button id="camStartBtn" onclick="startCamera()" style="width:100%;margin-top:10px;background:#C00020;color:#fff;padding:16px;border:0;border-radius:12px;font-weight:800;letter-spacing:1px;font-size:17px">📷 START CAMERA</button>
+<div id="camStatus" style="color:#c9c9d1;font-size:15px;margin-top:8px">Tap START CAMERA and allow camera + microphone.</div>
 <div id="tabbar" style="display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;position:sticky;top:0;background:#0b0b0d;z-index:20">
 <button data-tab="game" class="tabBtn">GAME</button>
 <button data-tab="cameras" class="tabBtn">CAMERAS</button>
@@ -204,9 +206,9 @@ async function startCamera() {
     $('cam').srcObject = stream;
     programVideo = $('cam');
     addTile('local', 'This Phone', stream, true);
-    setStatus('Camera ready. Add more angles from other phones, tap a tile to switch.');
+    setStatus('Camera ready.'); document.getElementById('camStatus').textContent='● Camera ready — you are Angle 1.'; document.getElementById('camStartBtn').style.display='none';
   } catch (e) {
-    setStatus('Camera blocked — allow camera + microphone for this site, then reload.');
+    setStatus('Camera blocked.'); document.getElementById('camStatus').textContent='Camera blocked — in Safari tap aA → Website Settings → Camera + Microphone → Allow, then tap START CAMERA again. (Camera does not work inside the Muse app browser — open bbanetwork.com/live in Safari.)';
   }
 }
 startCamera();
