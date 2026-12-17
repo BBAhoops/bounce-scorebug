@@ -236,6 +236,19 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(file).pipe(res);
   }
 
+  // Store product photos: /assets/<team>-<cat>.jpg (Association store)
+  if (parts[0] === 'assets' && parts[1] && /^[a-z]+-[a-z]+\.jpg$/.test(parts[1])) {
+    const candidates = [
+      path.join(__dirname, 'assets', parts[1]),
+      path.join(__dirname, 'public', 'assets', parts[1]),
+      path.join(__dirname, parts[1])
+    ];
+    const file = candidates.find(f => fs.existsSync(f));
+    if (!file) return send(res, 404, { error: 'photo not found' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+    return fs.createReadStream(file).pipe(res);
+  }
+
   // Pages: /  /overlay/:id  /score/:id
   let page = null;
   if (url.pathname === '/') page = 'channels.html';
