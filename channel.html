@@ -56,8 +56,8 @@
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
   <section class="seg on" data-ch="all">
-    <img src="/logos/bbn.png" style="width:clamp(120px,22vw,230px);border-radius:50%">
-    <h1>BBA <span class="red">TV</span></h1>
+    <img src="/logos/bbn.png" style="width:clamp(120px,22vw,230px);border-radius:50%;filter:grayscale(1) brightness(1.15)">
+    <h1 id="identTitle">BBA TV <span class="red">LIVE</span></h1>
     <div class="kicker" id="identKicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
   </section>
   <section class="seg" data-ch="all">
@@ -169,9 +169,10 @@ const TICKS = {
 };
 const tick = TICKS[chMode] || TICKS.live;
 document.getElementById('ticker').textContent = tick + tick;
-const IDENT = { prep:'THE HOME OF BOUNCE PREP', assoc:'THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION',
-  live:'THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION' };
-document.getElementById('identKicker').textContent = IDENT[chMode] || IDENT.live;
+const IDENT = { prep:'BOUNCE PREP', assoc:'THE ASSOCIATION', live:'' };
+document.getElementById('identKicker').textContent = IDENT[chMode] || '';
+if (chMode==='prep') document.getElementById('identTitle').innerHTML = 'BOUNCE <span class="red">PREP</span>';
+if (chMode==='assoc') document.getElementById('identTitle').innerHTML = 'THE <span class="red">ASSOCIATION</span>';
 
 
 async function loadGuide() {
