@@ -220,6 +220,7 @@ const server = http.createServer(async (req, res) => {
   else if (url.pathname === '/manifest.json') page = 'manifest.json';
   else if (url.pathname === '/channel') page = 'channel.html';
   else if (url.pathname === '/network') page = 'network.html';
+  else if (/^\/association\/(empire|sabers|kings|outlaws|current|pride)-uniforms$/.test(url.pathname)) page = 'uniforms-' + url.pathname.split('/')[2].split('-')[0] + '.html';
   else if (url.pathname === '/prep' || url.pathname === '/bounceprep') page = 'prep.html';
   else if (url.pathname === '/bbaassociationforthebouncebasketballassociation' || url.pathname === '/association' || url.pathname === '/bba') page = 'association.html';
   else if (parts[0] === 'overlay' && parts[1]) page = 'overlay.html';
