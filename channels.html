@@ -39,6 +39,19 @@ a.card.blue{border-left-color:#2E7DE1}
 .chan .num{color:#C6A227;font-weight:800;letter-spacing:2px;font-size:13px}
 .chan .name{font-size:24px;font-weight:700;letter-spacing:1px}
 .chan .now{color:#9a9aa2;font-size:14px;margin-top:2px;line-height:1.4}
+.epg{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #26262c;border-radius:10px}
+.epg table{border-collapse:collapse;min-width:900px;width:100%}
+.epg th,.epg td{border:1px solid #26262c;padding:10px 12px;text-align:left;vertical-align:top}
+.epg th{background:#0a0a0c;color:#C6A227;letter-spacing:1px;font-size:14px;white-space:nowrap}
+.epg td.ch{background:#141418;min-width:150px;position:sticky;left:0;z-index:2}
+.epg td.ch a{color:#fff;text-decoration:none}
+.epg .num{color:#C6A227;font-weight:800;font-size:12px;letter-spacing:2px}
+.epg .name{font-size:19px;font-weight:700;letter-spacing:1px}
+.epg td.prog{background:#101014;min-width:190px}
+.epg td.prog a{color:#fff;text-decoration:none}
+.epg .pt{font-weight:700;letter-spacing:.5px;font-size:15px}
+.epg .pm{color:#9a9aa2;font-size:13px;margin-top:2px}
+.epg td.now{background:#1c1710;border-left:3px solid #C6A227}
 .foot{color:#55555e;font-size:13px;letter-spacing:2px;margin-top:30px}
 </style></head><body>
 <div class="wrap">
@@ -48,12 +61,8 @@ a.card.blue{border-left-color:#2E7DE1}
 <div class="sub">The home of Bounce Prep and the Bounce Basketball Association.</div>
 <div class="preview"><iframe src="/channel" title="BBA TV preview" allow="autoplay"></iframe></div>
 <div class="guide"><h2>TV <span>GUIDE</span></h2>
-<div class="chanrow">
-<a class="chan" href="/channel"><div class="pv"><iframe src="/channel" title="BBA TV Live preview"></iframe></div><div class="info"><div class="num">CH 1 · ● LIVE</div><div class="name">BBA TV LIVE</div><div class="now">All live games and programming, 24 hours</div></div></a>
-<a class="chan" href="/channel?ch=prep"><div class="pv"><iframe src="/channel?ch=prep" title="Bounce Prep preview"></iframe></div><div class="info"><div class="num">CH 2</div><div class="name">BOUNCE PREP</div><div class="now">Power Four · Standings · Game 1 · Playoffs</div></div></a>
-<a class="chan" href="/channel?ch=assoc"><div class="pv"><iframe src="/channel?ch=assoc" title="Association preview"></iframe></div><div class="info"><div class="num">CH 3</div><div class="name">THE ASSOCIATION</div><div class="now">Six founding teams · How the BBA works</div></div></a>
-</div>
-<div id="guideRows"></div></div>
+<div class="epg" id="epg"></div>
+<div id="guideRows" style="display:none"></div></div>
 <a class="card red" href="/channel"><div><div class="t"><span class="live">●</span> BBA TV</div><div class="d">The 24-hour channel — live games, standings, Power Four</div></div><div class="go">›</div></a>
 <a class="card blue" href="/prep"><div><div class="t">BOUNCE PREP</div><div class="d">The BBA prep division — 12 programs, two divisions</div></div><div class="go">›</div></a>
 <a class="card" href="/association"><div><div class="t">THE ASSOCIATION</div><div class="d">Bounce Basketball Association — six founding teams, Season One</div></div><div class="go">›</div></a>
@@ -74,4 +83,23 @@ async function loadGuide(){
     '<div class="grow"><div class="n">IMPACT AT LAYTON CHRISTIAN</div><div class="m">Layton, UT · 7:30 PM</div></div>';
 }
 loadGuide(); setInterval(loadGuide,60000);
+// old-school EPG grid: channels down, time slots left to right
+(function(){
+  const now=new Date(); now.setMinutes(0,0,0);
+  const slots=[0,1,2,3,4].map(i=>new Date(now.getTime()+i*3600000));
+  const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const rows=[
+    {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — GAME 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
+    {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['GAME 1','Mack Attack at Arizone · 7:00 PM'],['GAME 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
+    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]}
+  ];
+  let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
+  rows.forEach(r=>{
+    h+='<tr><td class="ch"><a href="'+r.href+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
+    r.progs.forEach((p,i)=>{ h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+r.href+'"><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div></a></td>'; });
+    h+='</tr>';
+  });
+  document.getElementById('epg').innerHTML=h+'</table>';
+})();
+
 </script></body></html>
