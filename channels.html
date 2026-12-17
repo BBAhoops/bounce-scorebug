@@ -76,15 +76,21 @@ a.card.blue{border-top-color:#2E7DE1}
 <div class="epg" id="epg"></div></div>
 <div class="section"><h2>THE <span>NETWORK</span></h2>
 <div class="cards">
-<a class="card red" href="/channel"><div class="t">● BBA TV LIVE</div><div class="d">CH 1 — The 24-hour channel. Live games and all programming, rolling all day.</div></a>
-<a class="card blue" href="/prep"><div class="t">BOUNCE PREP</div><div class="d">CH 2 — The BBA prep division. 12 programs, two divisions, one champion.</div></a>
-<a class="card" href="/association"><div class="t">THE ASSOCIATION</div><div class="d">CH 3 — Bounce Basketball Association. Six founding teams, Season One.</div></a>
+<a class="card red chanPick" href="/channel" data-name="CH 1 · ● LIVE · BBA TV LIVE" data-prog="LIVE PROGRAMMING" data-meta="BBA TV LIVE · Games · Standings · Power Four"><div class="t">● BBA TV LIVE</div><div class="d">CH 1 — The 24-hour channel. Live games and all programming, rolling all day.</div></a>
+<a class="card blue chanPick" href="/channel?ch=prep" data-name="CH 2 · BOUNCE PREP" data-prog="BOUNCE PREP" data-meta="BOUNCE PREP · 12 programs · two divisions"><div class="t">BOUNCE PREP</div><div class="d">CH 2 — The BBA prep division. 12 programs, two divisions, one champion.</div></a>
+<a class="card chanPick" href="/channel?ch=assoc" data-name="CH 3 · THE ASSOCIATION" data-prog="THE ASSOCIATION" data-meta="THE ASSOCIATION · Six founding teams"><div class="t">THE ASSOCIATION</div><div class="d">CH 3 — Bounce Basketball Association. Six founding teams, Season One.</div></a>
 </div></div>
 <div class="tickerbar"><div class="scroll" id="ticker"></div></div>
 <div class="foot">BBANETWORK.COM · THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
 <script>
-const tick='BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS +++ LIVE GAMES ON BBA TV ALL SEASON +++ ';
-document.getElementById('ticker').textContent=tick+tick;
+const TICKS={
+  idle:'BBA NETWORK — PICK A CHANNEL TO START STREAMING +++ CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION +++ LIVE 24 HOURS +++ ',
+  live:'BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ ',
+  prep:'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS +++ ',
+  assoc:'THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS +++ WEST: EMPIRE · SABERS · KINGS +++ EAST: OUTLAWS · CURRENT · PRIDE +++ SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS +++ '};
+function setTicker(href){const k=href.includes('ch=prep')?'prep':href.includes('ch=assoc')?'assoc':'live';
+  document.getElementById('ticker').textContent=TICKS[k]+TICKS[k];}
+document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
 (function(){
   const now=new Date(); now.setMinutes(0,0,0);
   const slots=[0,1,2,3,4].map(i=>new Date(now.getTime()+i*3600000));
@@ -106,17 +112,17 @@ document.getElementById('ticker').textContent=tick+tick;
     h+='</tr>';
   });
   document.getElementById('epg').innerHTML=h+'</table>';
-  document.querySelectorAll('#epg a').forEach(a=>a.addEventListener('click',e=>{
+  document.querySelectorAll('#epg a, .chanPick').forEach(a=>a.addEventListener('click',e=>{
     e.preventDefault();
     const href=a.getAttribute('href');
-    document.getElementById('previewFrame').src=href;
+    document.getElementById('previewFrame').src=href; setTicker(href);
     document.getElementById('previewIdle').style.display='none';
     document.getElementById('nowWatching').textContent='NOW STREAMING · '+a.dataset.name;
     document.getElementById('npTitle').textContent=a.dataset.prog||a.dataset.name;
     document.getElementById('npMeta').textContent=a.dataset.meta||a.dataset.name;
     const fs=document.getElementById('fullScreen'); fs.href=href; fs.style.display='block';
     document.querySelectorAll('#epg tr').forEach(tr=>tr.classList.remove('active'));
-    a.closest('tr').classList.add('active');
+    const tr=a.closest('tr'); if(tr) tr.classList.add('active');
     window.scrollTo({top:0,behavior:'smooth'});
   }));
 })();

@@ -31,7 +31,7 @@
   .ticker { position:absolute; left:0; right:0; bottom:0; height:30px; background:#000; border-top:2px solid #C6A227;
     display:flex; align-items:center; overflow:hidden; z-index:20; }
   .ticker .tag { background:#0a0a0c; color:#C6A227; font-weight:800; letter-spacing:2px;
-    padding:0 12px; font-size:12px; height:100%; display:flex; align-items:center; z-index:2; }
+    padding:0 12px; font-size:12px; height:100%; display:flex; align-items:center; z-index:2; flex:none; white-space:nowrap; }
   .ticker .scroll { white-space:nowrap; font-weight:800; letter-spacing:1px; font-size:13px; color:#d8d8de;
     animation:scroll 40s linear infinite; padding-left:20px; }
   @keyframes scroll { from { transform:translateX(0);} to { transform:translateX(-50%);} }
@@ -58,7 +58,7 @@
   <section class="seg on" data-ch="all">
     <img src="/logos/bbn.png" style="width:clamp(120px,22vw,230px);border-radius:50%">
     <h1>BBA <span class="red">TV</span></h1>
-    <div class="kicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
+    <div class="kicker" id="identKicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
   </section>
   <section class="seg" data-ch="all">
     <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
@@ -127,6 +127,7 @@
   <div class="ticker"><div class="tag">BBA TV</div><div class="scroll" id="ticker"></div></div>
 </div>
 <script>
+const chMode = new URLSearchParams(location.search).get('ch') || 'live';
 const TEAMS = {
   pacific: [
     ['IMPACT Basketball','impact','Las Vegas, NV'],['Perazen Elite','perazen-elite','Las Vegas, NV'],
@@ -161,21 +162,34 @@ document.getElementById('game1').innerHTML =
   matchup('Ascending Life','ascending-life','Da Trap Prep','da-trap-prep','California · 7:00 PM') +
   matchup('Hillcrest Prep','hillcrest-prep','Perazen Elite','perazen-elite','Las Vegas, NV · 7:30 PM','red') +
   matchup('IMPACT','impact','Layton Christian','layton-christian','Layton, UT · 7:30 PM','red');
-const tick = 'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS +++ LIVE GAMES ON BBN ALL SEASON +++ ';
+const TICKS = {
+  prep: 'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS +++ LIVE GAMES ON BBA TV ALL SEASON +++ ',
+  assoc: 'THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS +++ WEST: LAS VEGAS EMPIRE · CENTENNIAL SABERS · SUMMERLIN KINGS +++ EAST: BLUE DIAMOND OUTLAWS · BOULDER CITY CURRENT · EASTSIDE PRIDE +++ SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS +++ ',
+  live: 'BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ '
+};
+const tick = TICKS[chMode] || TICKS.live;
 document.getElementById('ticker').textContent = tick + tick;
+const IDENT = { prep:'THE HOME OF BOUNCE PREP', assoc:'THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION',
+  live:'THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION' };
+document.getElementById('identKicker').textContent = IDENT[chMode] || IDENT.live;
 
 
 async function loadGuide() {
   try {
     const { guide } = await (await fetch('/api/guide')).json();
-    const up = (guide||[]).filter(g => g.time > Date.now() - 2*60*60*1000).sort((a,b)=>a.time-b.time).slice(0,6);
+    const up = (guide||[]).filter(g => (g.channel||'live') === chMode && g.time > Date.now() - 2*60*60*1000).sort((a,b)=>a.time-b.time).slice(0,6);
     document.getElementById('guideRows').innerHTML = up.length ? up.map(g =>
       '<div class="row"><div class="name">' + g.title.toUpperCase() + '</div><div class="meta">' +
       new Date(g.time).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) + '</div></div>').join('')
-      : '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
-      '<div class="row"><div class="name">MACK ATTACK AT ARIZONE</div><div class="meta">Scottsdale, AZ · 7:00 PM</div></div>' +
-      '<div class="row"><div class="name">HILLCREST AT PERAZEN ELITE</div><div class="meta">Las Vegas, NV · 7:30 PM</div></div>' +
-      '<div class="row red"><div class="name">IMPACT AT LAYTON CHRISTIAN</div><div class="meta">Layton, UT · 7:30 PM</div></div>';
+      : (chMode === 'assoc'
+        ? '<div class="row"><div class="name">THE ASSOCIATION</div><div class="meta">Six founding teams · Season One</div></div>' +
+          '<div class="row"><div class="name">WEST</div><div class="meta">Empire · Sabers · Kings</div></div>' +
+          '<div class="row red"><div class="name">EAST</div><div class="meta">Outlaws · Current · Pride</div></div>' +
+          '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
+        : '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
+          '<div class="row"><div class="name">MACK ATTACK AT ARIZONE</div><div class="meta">Scottsdale, AZ · 7:00 PM</div></div>' +
+          '<div class="row"><div class="name">HILLCREST AT PERAZEN ELITE</div><div class="meta">Las Vegas, NV · 7:30 PM</div></div>' +
+          '<div class="row red"><div class="name">IMPACT AT LAYTON CHRISTIAN</div><div class="meta">Layton, UT · 7:30 PM</div></div>');
   } catch (_) {}
 }
 loadGuide(); setInterval(loadGuide, 60000);
@@ -187,7 +201,7 @@ async function checkPlayout() {
   try {
     const { guide } = await (await fetch('/api/guide')).json();
     const now = Date.now();
-    const active = (guide||[]).filter(g => g.file && g.time <= now).sort((a,b)=>b.time-a.time)[0];
+    const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0];
     const liveFeed = document.getElementById('liveVideo');
     if (active && !(liveFeed && liveFeed.srcObject)) {
       if (playoutFile !== active.file) {
@@ -210,7 +224,6 @@ async function checkPlayout() {
 checkPlayout(); setInterval(checkPlayout, 20000);
 
 // rotate programming
-const chMode = new URLSearchParams(location.search).get('ch') || 'live';
 document.querySelectorAll('.seg').forEach(s => { if (chMode!=='live' && s.dataset.ch!=='all' && s.dataset.ch!==chMode) s.remove(); });
 const segs = document.querySelectorAll('.seg');
 let cur = 0;
