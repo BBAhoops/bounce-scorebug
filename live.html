@@ -155,7 +155,12 @@
     </select>
     <div class="label">STREAM KEY (PASTE ONCE — SAVED ON THIS PHONE)</div>
     <input id="key" type="password" autocomplete="off" placeholder="Paste your stream key">
-    <button id="goBtn" onclick="toggleLive()">● GO LIVE</button>
+    <div class="label">🎙 COLOR COMMENTARY</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-bottom:12px">
+<button id="micBtn" onclick="toggleMic()" style="background:#1d7a3a;color:#fff">🎙 MIC ON</button>
+<input id="micVol" type="range" min="0" max="150" value="100" style="width:100%">
+</div>
+<button id="goBtn" onclick="toggleLive()">● GO LIVE</button>
     <button id="endBtn" onclick="endLive()">END STREAM</button>
     <div id="status"><span class="dot" id="dot"></span><span id="statusText">Camera starting…</span></div>
     <div class="hint">Where's my stream key? YouTube: YouTube Studio → Go Live → Stream key.
@@ -352,7 +357,7 @@ function connectDirector() {
 }
 connectDirector();
 // --- audio mixer: mic + content sound in one track for BBA TV ---
-let audioCtx = null, audioDest = null, micMixed = false;
+let audioCtx = null, audioDest = null, micMixed = false, micGain = null;
 const mixedEls = new WeakSet();
 function getAudioMix() {
   try {
@@ -363,7 +368,7 @@ function getAudioMix() {
     // Add the mic whenever it becomes available — the channel can open
     // (creating the mixer) before camera permission grants localStream.
     if (localStream && !micMixed) {
-      audioCtx.createMediaStreamSource(localStream).connect(audioDest);
+      micGain = audioCtx.createGain(); audioCtx.createMediaStreamSource(localStream).connect(micGain); micGain.connect(audioDest);
       micMixed = true;
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -607,4 +612,16 @@ function showTab(name){
 }
 document.querySelectorAll('.tabBtn').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 showTab('game');
+
+let micOn = true;
+function toggleMic(){
+  micOn = !micOn;
+  if (localStream) localStream.getAudioTracks().forEach(t=>t.enabled=micOn);
+  const b=document.getElementById('micBtn');
+  b.textContent = micOn ? '🎙 MIC ON' : '🔇 MIC MUTED';
+  b.style.background = micOn ? '#1d7a3a' : '#C00020';
+}
+document.getElementById('micVol').addEventListener('input', e=>{
+  if (micGain) micGain.gain.value = e.target.value/100;
+});
 </script></body></html>
