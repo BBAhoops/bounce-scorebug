@@ -209,6 +209,8 @@ const server = http.createServer(async (req, res) => {
   // Pages: /  /overlay/:id  /score/:id
   let page = null;
   if (url.pathname === '/') page = 'index.html';
+  else if (url.pathname === '/live') page = 'live.html';
+  else if (url.pathname === '/camera') page = 'camera.html';
   else if (parts[0] === 'overlay' && parts[1]) page = 'overlay.html';
   else if (parts[0] === 'score' && parts[1]) page = 'score.html';
   if (page) {
