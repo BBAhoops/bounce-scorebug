@@ -1,0 +1,1 @@
+{"name": "Bounce Basketball Network", "short_name": "BBN Live", "start_url": "/live", "display": "standalone", "background_color": "#0a0a0c", "theme_color": "#C00020", "icons": [{"src": "/logos/bbn.png", "sizes": "512x512", "type": "image/png"}]}
