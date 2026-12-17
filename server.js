@@ -342,6 +342,7 @@ const RTMP = {
 };
 const wss = new WebSocketServer({ noServer: true });
 let director = null;              // director WebSocket
+let directorChannel = 'live';     // live | prep | assoc — feed airs on that channel + Live
 const cameras = new Map();
 const viewers = new Map();        // id -> {ws, name}
 server.on('upgrade', (req, socket, head) => {
@@ -356,8 +357,16 @@ function signal(ws) {
     let m; try { m = JSON.parse(raw); } catch (_) { return; }
     if (m.type === 'hello' && m.role === 'director') {
       director = ws; me = { role: 'director' };
+      if (m.channel) directorChannel = m.channel;
       for (const [id, c] of cameras) ws.send(JSON.stringify({ type: 'camera-joined', id, name: c.name }));
-      for (const id of viewers.keys()) ws.send(JSON.stringify({ type: 'viewer-joined', id }));
+      for (const [id, v] of viewers) if ((directorChannel.endsWith('-only') ? v.channel === directorChannel.replace('-only','') : (v.channel === 'live' || v.channel === directorChannel)))
+        ws.send(JSON.stringify({ type: 'viewer-joined', id }));
+    } else if (m.type === 'set-channel' && me && me.role === 'director') {
+      directorChannel = m.channel || 'live';
+      for (const [id, v] of viewers) {
+        const match = (directorChannel.endsWith('-only') ? v.channel === directorChannel.replace('-only','') : (v.channel === 'live' || v.channel === directorChannel));
+        ws.send(JSON.stringify({ type: match ? 'viewer-joined' : 'viewer-left', id }));
+      }
     } else if (m.type === 'hello' && m.role === 'camera') {
       me = { role: 'camera', id: m.id };
       cameras.set(m.id, { ws, name: m.name || 'Camera' });
@@ -365,8 +374,8 @@ function signal(ws) {
         director.send(JSON.stringify({ type: 'camera-joined', id: m.id, name: m.name || 'Camera' }));
     } else if (m.type === 'hello' && m.role === 'viewer') {
       me = { role: 'viewer', id: m.id };
-      viewers.set(m.id, { ws });
-      if (director && director.readyState === 1)
+      viewers.set(m.id, { ws, channel: m.channel || 'live' });
+      if (director && director.readyState === 1 && (directorChannel.endsWith('-only') ? (m.channel || 'live') === directorChannel.replace('-only','') : ((m.channel || 'live') === 'live' || m.channel === directorChannel)))
         director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
     } else if (m.to === 'director') {
       if (director && director.readyState === 1) director.send(JSON.stringify(m));

@@ -254,7 +254,7 @@ poll();
 
 // --- live program feed from the director studio ---
 (function(){
-  if (chMode !== 'live') return; // live director feed belongs to BBA TV Live only
+   // live director feed belongs to BBA TV Live only
   const vid = document.getElementById('liveVideo');
   const unmute = document.getElementById('unmute');
   unmute.onclick = () => { vid.muted = false; unmute.style.display = 'none'; };
@@ -263,7 +263,7 @@ poll();
   function connect() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host + '/signal');
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: 'viewer', id }));
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', role: 'viewer', id, channel: chMode }));
     ws.onmessage = async e => {
       const m = JSON.parse(e.data);
       if (m.type === 'offer') {
