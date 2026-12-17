@@ -171,6 +171,10 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
+  if (url.pathname === '/api/guide' && req.method === 'GET') return send(res, 200, { guide: global.__guide || [] });
+  if (url.pathname === '/api/guide' && req.method === 'POST') {
+    let b=''; req.on('data',c=>b+=c); req.on('end',()=>{ try{ global.__guide = (JSON.parse(b).guide||[]).slice(0,100); }catch(_){} send(res,200,{ok:true}); }); return;
+  }
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
   if (url.pathname === '/api/onair') {
     const g = liveGameId && games.get(liveGameId);

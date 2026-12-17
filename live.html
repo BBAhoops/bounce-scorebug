@@ -50,6 +50,22 @@
   </div>
   <style>.slotBtn{background:#141418;color:#C6A227;border:1px solid #C6A227;border-radius:10px;padding:16px 6px;text-align:center;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:15px}</style>
 
+  
+  <div class="label" style="margin-top:14px">TV GUIDE — SCHEDULE CONTENT TO AUTO-PLAY</div>
+  <div class="card" style="margin-top:0">
+    <input id="guideTitle" placeholder="Program title (e.g. Utah Prep at Hillcrest — Replay)">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <input id="guideTime" type="datetime-local">
+      <select id="guideSlot">
+        <option>30 SEC</option><option>15 MIN</option><option>30 MIN</option>
+        <option>1 HOUR</option><option selected>24-HOUR LINEUP</option>
+      </select>
+    </div>
+    <button onclick="addGuide()" style="background:#C6A227;color:#0a0a0c;margin-top:10px">+ ADD TO GUIDE</button>
+    <div id="guideList" style="margin-top:12px;color:#c9c9cf;font-size:15px;line-height:1.8"></div>
+    <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBA TV shows it in the guide.</div>
+  </div>
+
   <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
   Each phone shows up here — tap a tile to put that angle on air.</div>
   <div class="card">
@@ -375,6 +391,44 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
     setStatus(label + ' loaded (' + files.length + ' video' + (files.length>1?'s':'') + ') — tap the tile to put it on air with sound.');
   });
 });
+
+// --- TV guide: scheduled auto-play ---
+let guide = JSON.parse(localStorage.getItem('bbn_guide') || '[]');
+function saveGuide() {
+  localStorage.setItem('bbn_guide', JSON.stringify(guide));
+  fetch('/api/guide', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ guide }) }).catch(()=>{});
+  renderGuide();
+}
+function renderGuide() {
+  const el = $('guideList'); if (!el) return;
+  const sorted = [...guide].sort((a,b)=>a.time-b.time);
+  el.innerHTML = sorted.length ? sorted.map(g =>
+    '<div>' + new Date(g.time).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) +
+    ' — <b style="color:#fff">' + g.title + '</b> <span style="color:#C6A227">(' + g.slot + ')</span>' +
+    ' <a href="#" onclick="removeGuide(' + g.time + ');return false" style="color:#ff4d5e">✕</a></div>').join('')
+    : 'Nothing scheduled yet.';
+}
+function addGuide() {
+  const title = $('guideTitle').value.trim();
+  const t = $('guideTime').value;
+  if (!title || !t) { setStatus('Guide needs a title and a time.'); return; }
+  guide.push({ title, time: new Date(t).getTime(), slot: $('guideSlot').value, aired: false });
+  $('guideTitle').value = '';
+  saveGuide();
+  setStatus('Added to guide: ' + title);
+}
+function removeGuide(time) { guide = guide.filter(g => g.time !== time); saveGuide(); }
+setInterval(() => {
+  const now = Date.now();
+  guide.forEach(g => {
+    if (!g.aired && now >= g.time && now - g.time < 10*60*1000) {
+      const id = 'slot-' + g.slot.replace(/[^A-Z0-9]/g,'');
+      if (camTiles[id]) { switchTo(id); g.aired = true; saveGuide(); setStatus('Guide auto-play: ' + g.title); }
+    }
+  });
+}, 15000);
+renderGuide(); saveGuide();
+
 let lastDraw = 0;
 function draw(ts) {
   requestAnimationFrame(draw);

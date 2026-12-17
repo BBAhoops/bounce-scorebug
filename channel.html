@@ -116,6 +116,12 @@
     </div>
   </section>
 
+  
+  <section class="seg">
+    <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
+    <div class="rows" id="guideRows"></div>
+  </section>
+
   <div class="scorebar" id="scorebar"></div>
   <div class="ticker"><div class="tag">BBA TV</div><div class="scroll" id="ticker"></div></div>
 </div>
@@ -156,6 +162,19 @@ document.getElementById('game1').innerHTML =
   matchup('IMPACT','impact','Layton Christian','layton-christian','Layton, UT · 7:30 PM','red');
 const tick = 'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS +++ LIVE GAMES ON BBN ALL SEASON +++ ';
 document.getElementById('ticker').textContent = tick + tick;
+
+
+async function loadGuide() {
+  try {
+    const { guide } = await (await fetch('/api/guide')).json();
+    const up = (guide||[]).filter(g => g.time > Date.now() - 2*60*60*1000).sort((a,b)=>a.time-b.time).slice(0,6);
+    document.getElementById('guideRows').innerHTML = up.length ? up.map(g =>
+      '<div class="row"><div class="name">' + g.title.toUpperCase() + '</div><div class="meta">' +
+      new Date(g.time).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) + '</div></div>').join('')
+      : '<div class="row"><div class="name">LIVE GAMES ALL SEASON</div><div class="meta">Schedule coming soon</div></div>';
+  } catch (_) {}
+}
+loadGuide(); setInterval(loadGuide, 60000);
 
 // rotate programming
 const segs = document.querySelectorAll('.seg');
