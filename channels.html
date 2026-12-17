@@ -22,6 +22,15 @@ a.card.blue{border-left-color:#2E7DE1}
 .card .d{color:#9a9aa2;font-size:15px;margin-top:2px;line-height:1.4}
 .card .go{margin-left:auto;color:#C6A227;font-size:26px;font-weight:700}
 .live{color:#ff4d5e}
+.preview{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #26262c;border-radius:14px;overflow:hidden;margin:0 0 14px}
+.preview iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.guide{text-align:left;background:#141418;border:1px solid #26262c;border-top:4px solid #C6A227;border-radius:14px;padding:16px 18px;margin:0 0 22px}
+.guide h2{font-size:24px;letter-spacing:2px}
+.guide h2 span{color:#C6A227}
+.grow{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #26262c}
+.grow:last-child{border-bottom:0}
+.grow .n{font-weight:700;letter-spacing:1px;font-size:16px}
+.grow .m{color:#9a9aa2;font-size:14px;white-space:nowrap}
 .foot{color:#55555e;font-size:13px;letter-spacing:2px;margin-top:30px}
 </style></head><body>
 <div class="wrap">
@@ -29,8 +38,26 @@ a.card.blue{border-left-color:#2E7DE1}
 <div class="kicker">BOUNCE BASKETBALL NETWORK</div>
 <h1>BBA <span>NETWORK</span></h1>
 <div class="sub">The home of Bounce Prep and the Bounce Basketball Association.</div>
+<div class="preview"><iframe src="/channel" title="BBA TV preview" allow="autoplay"></iframe></div>
+<div class="guide"><h2>TV <span>GUIDE</span></h2><div id="guideRows"></div></div>
 <a class="card red" href="/channel"><div><div class="t"><span class="live">●</span> BBA TV</div><div class="d">The 24-hour channel — live games, standings, Power Four</div></div><div class="go">›</div></a>
 <a class="card blue" href="/prep"><div><div class="t">BOUNCE PREP</div><div class="d">The BBA prep division — 12 programs, two divisions</div></div><div class="go">›</div></a>
 <a class="card" href="/association"><div><div class="t">THE ASSOCIATION</div><div class="d">Bounce Basketball Association — six founding teams, Season One</div></div><div class="go">›</div></a>
 <div class="foot">BBANETWORK.COM</div>
-</div></body></html>
+</div>
+<script>
+async function loadGuide(){
+  let rows='';
+  try{
+    const {guide}=await (await fetch('/api/guide')).json();
+    const up=(guide||[]).filter(g=>g.time>Date.now()-2*60*60*1000).sort((a,b)=>a.time-b.time).slice(0,6);
+    rows=up.map(g=>'<div class="grow"><div class="n">'+g.title.toUpperCase()+'</div><div class="m">'+new Date(g.time).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+'</div></div>').join('');
+  }catch(_){}
+  document.getElementById('guideRows').innerHTML=rows||
+    '<div class="grow"><div class="n">BOUNCE PREP — GAME 1</div><div class="m">Opening night · 5 games</div></div>'+
+    '<div class="grow"><div class="n">MACK ATTACK AT ARIZONE</div><div class="m">Scottsdale, AZ · 7:00 PM</div></div>'+
+    '<div class="grow"><div class="n">HILLCREST AT PERAZEN ELITE</div><div class="m">Las Vegas, NV · 7:30 PM</div></div>'+
+    '<div class="grow"><div class="n">IMPACT AT LAYTON CHRISTIAN</div><div class="m">Layton, UT · 7:30 PM</div></div>';
+}
+loadGuide(); setInterval(loadGuide,60000);
+</script></body></html>
