@@ -173,12 +173,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
   if (url.pathname === '/api/upload' && req.method === 'POST') {
     const name = (url.searchParams.get('name')||'video.mp4').replace(/[^a-zA-Z0-9._-]/g,'_');
-    const dir = '/tmp/bbn-media'; fs.mkdirSync(dir,{recursive:true});
+    const dir = fs.existsSync('/data') ? '/data/bbn-media' : '/tmp/bbn-media'; fs.mkdirSync(dir,{recursive:true});
     const out = fs.createWriteStream(path.join(dir,name));
     req.pipe(out); out.on('finish',()=>send(res,200,{ok:true,file:name})); return;
   }
   if (parts[0]==='media' && parts[1]) {
-    const f = path.join('/tmp/bbn-media', parts[1].replace(/[^a-zA-Z0-9._-]/g,'_'));
+    const f = path.join(fs.existsSync('/data') ? '/data/bbn-media' : '/tmp/bbn-media', parts[1].replace(/[^a-zA-Z0-9._-]/g,'_'));
     if (!fs.existsSync(f)) return send(res,404,{error:'not found'});
     const size = fs.statSync(f).size;
     const range = req.headers.range;
