@@ -153,6 +153,7 @@ async function startCamera() {
       video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: true
     });
+    localStream = stream;
     $('cam').srcObject = stream;
     programVideo = $('cam');
     addTile('local', 'This Phone', stream, true);
@@ -235,6 +236,8 @@ function switchTo(id) {
 }
 // --- director signaling: receive camera phones over WebRTC ---
 let signalWs = null;
+const viewerPcs = {};
+let localStream = null;
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 function connectDirector() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -252,6 +255,24 @@ function connectDirector() {
       await pc.setLocalDescription(offer);
       if (camTiles[m.id]) camTiles[m.id].pc = pc; else camTiles[m.id] = { pc, pending: true };
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
+    } else if (m.type === 'viewer-joined') {
+      const pc = new RTCPeerConnection(ICE);
+      viewerPcs[m.id] = pc;
+      const out = canvas.captureStream(30);
+      out.getTracks().forEach(t => pc.addTrack(t, out));
+      if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
+    } else if (m.type === 'viewer-answer') {
+      const pc = viewerPcs[m.from];
+      if (pc) await pc.setRemoteDescription(m.sdp);
+    } else if (m.type === 'viewer-ice' && m.candidate) {
+      const pc = viewerPcs[m.from];
+      if (pc) { try { await pc.addIceCandidate(m.candidate); } catch (_) {} }
+    } else if (m.type === 'viewer-left') {
+      if (viewerPcs[m.id]) { viewerPcs[m.id].close(); delete viewerPcs[m.id]; }
     } else if (m.type === 'answer') {
       const t = camTiles[m.from];
       if (t && t.pc) await t.pc.setRemoteDescription(m.sdp);

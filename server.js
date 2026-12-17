@@ -241,7 +241,8 @@ const RTMP = {
 };
 const wss = new WebSocketServer({ noServer: true });
 let director = null;              // director WebSocket
-const cameras = new Map();        // id -> {ws, name}
+const cameras = new Map();
+const viewers = new Map();        // id -> {ws, name}
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname !== '/ingest' && url.pathname !== '/signal') return socket.destroy();
@@ -255,15 +256,24 @@ function signal(ws) {
     if (m.type === 'hello' && m.role === 'director') {
       director = ws; me = { role: 'director' };
       for (const [id, c] of cameras) ws.send(JSON.stringify({ type: 'camera-joined', id, name: c.name }));
+      for (const id of viewers.keys()) ws.send(JSON.stringify({ type: 'viewer-joined', id }));
     } else if (m.type === 'hello' && m.role === 'camera') {
       me = { role: 'camera', id: m.id };
       cameras.set(m.id, { ws, name: m.name || 'Camera' });
       if (director && director.readyState === 1)
         director.send(JSON.stringify({ type: 'camera-joined', id: m.id, name: m.name || 'Camera' }));
+    } else if (m.type === 'hello' && m.role === 'viewer') {
+      me = { role: 'viewer', id: m.id };
+      viewers.set(m.id, { ws });
+      if (director && director.readyState === 1)
+        director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
     } else if (m.to === 'director') {
       if (director && director.readyState === 1) director.send(JSON.stringify(m));
     } else if (m.to && cameras.has(m.to)) {
       const c = cameras.get(m.to);
+      if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m));
+    } else if (m.to && viewers.has(m.to)) {
+      const c = viewers.get(m.to);
       if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m));
     } else if (m.type === 'tally') {
       for (const c of cameras.values()) if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m));
@@ -272,6 +282,11 @@ function signal(ws) {
   ws.on('close', () => {
     if (!me) return;
     if (me.role === 'director' && director === ws) director = null;
+    if (me.role === 'viewer') {
+      viewers.delete(me.id);
+      if (director && director.readyState === 1)
+        director.send(JSON.stringify({ type: 'viewer-left', id: me.id }));
+    }
     if (me.role === 'camera') {
       cameras.delete(me.id);
       if (director && director.readyState === 1)
