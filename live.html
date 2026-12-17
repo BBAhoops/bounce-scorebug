@@ -163,7 +163,7 @@
     and the scorebug from your live game is already in the picture.</div>
   </div></div>
 </div>
-<video id="cam" playsinline muted autoplay style="display:none"></video>
+<video id="cam" playsinline muted autoplay style="position:absolute;width:2px;height:2px;opacity:0.01;pointer-events:none"></video>
 <script>
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -203,7 +203,7 @@ async function startCamera() {
       audio: true
     });
     localStream = stream;
-    $('cam').srcObject = stream;
+    $('cam').srcObject = stream; $('cam').play().catch(()=>{});
     programVideo = $('cam');
     addTile('local', 'This Phone', stream, true);
     setStatus('Camera ready.'); document.getElementById('camStatus').textContent='● Camera ready — you are Angle 1.'; document.getElementById('camStartBtn').style.display='none';
