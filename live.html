@@ -37,10 +37,20 @@
   <h1>BOUNCE <span>SCOREBUG</span> — GO LIVE</h1>
   <div class="sub">Your camera, your scorebug burned in, straight to Facebook or YouTube. No other app.</div>
   <canvas id="stage" width="1280" height="720"></canvas>
-  <div class="label" style="margin-top:14px">CAMERA ANGLES — TAP TO SWITCH</div>
+<div id="tabbar" style="display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;position:sticky;top:0;background:#0b0b0d;z-index:20">
+<button data-tab="game" class="tabBtn">GAME</button>
+<button data-tab="cameras" class="tabBtn">CAMERAS</button>
+<button data-tab="content" class="tabBtn">CONTENT</button>
+<button data-tab="guide" class="tabBtn">TV GUIDE</button>
+<button data-tab="golive" class="tabBtn">● GO LIVE</button>
+</div>
+<style>.tabBtn{flex:1;background:#141418;color:#d8d8de;border:1px solid #26262c;border-radius:10px;padding:13px 6px;font-weight:800;letter-spacing:1px;font-size:14px;white-space:nowrap}
+.tabBtn.on{background:#C6A227;color:#0a0a0c;border-color:#C6A227}</style>
+
+  <div class="tabsec" data-sec="cameras"><div class="label" style="margin-top:14px">CAMERA ANGLES — TAP TO SWITCH</div>
   <div id="cams" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
 
-  <div class="label" style="margin-top:14px">CONTENT SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
+  </div><div class="tabsec" data-sec="content"><div class="label" style="margin-top:14px">CONTENT SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
     <label class="slotBtn">30 SEC<input type="file" accept="video/*" multiple data-slot="30 SEC" style="display:none"></label>
     <label class="slotBtn">15 MIN<input type="file" accept="video/*" multiple data-slot="15 MIN" style="display:none"></label>
@@ -51,7 +61,7 @@
   <style>.slotBtn{background:#141418;color:#C6A227;border:1px solid #C6A227;border-radius:10px;padding:16px 6px;text-align:center;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:15px}</style>
 
   
-  <div class="label" style="margin-top:14px">TV GUIDE — SCHEDULE CONTENT TO AUTO-PLAY</div>
+  </div><div class="tabsec" data-sec="guide"><div class="label" style="margin-top:14px">TV GUIDE — SCHEDULE CONTENT TO AUTO-PLAY</div>
   <div class="card" style="margin-top:0">
     <input id="guideTitle" placeholder="Program title (e.g. Utah Prep at Hillcrest — Replay)">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -68,7 +78,7 @@
     <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBA TV shows it in the guide.</div>
   </div>
 
-  <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
+</div><div class="tabsec" data-sec="game">  <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
   Each phone shows up here — tap a tile to put that angle on air.</div>
   <div class="card">
     <div class="label">BUILD YOUR GAME</div>
@@ -127,7 +137,7 @@
     </div>
     <div class="hint" id="gameHint">Create a game, pick the teams — the scorebug overlay appears in your picture automatically. Your scorekeeper can also run it from the score link.</div>
   </div>
-  <div class="card">
+</div><div class="tabsec" data-sec="golive">  <div class="card">
     <div class="label">STREAM TO</div>
     <label style="display:block;margin:10px 0 4px;font-weight:800;letter-spacing:1px">STREAM TO</label>
 <select id="streamChannel" style="width:100%;padding:14px;border-radius:10px;background:#141418;color:#fff;border:1px solid #26262c;font-size:16px;font-weight:700">
@@ -149,7 +159,7 @@
     <div class="hint">Where's my stream key? YouTube: YouTube Studio → Go Live → Stream key.
     Facebook: facebook.com/live/producer → Stream key. Paste it here once — it stays on your phone,
     and the scorebug from your live game is already in the picture.</div>
-  </div>
+  </div></div>
 </div>
 <video id="cam" playsinline muted autoplay style="display:none"></video>
 <script>
@@ -587,4 +597,12 @@ document.getElementById('streamChannel').addEventListener('change', e => {
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'set-channel', channel: e.target.value }));
 });
+
+// studio tabs — one clean screen at a time
+function showTab(name){
+  document.querySelectorAll('.tabsec').forEach(s=>s.style.display=s.dataset.sec===name?'':'none');
+  document.querySelectorAll('.tabBtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+}
+document.querySelectorAll('.tabBtn').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+showTab('game');
 </script></body></html>
