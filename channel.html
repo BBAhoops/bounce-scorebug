@@ -28,11 +28,11 @@
   .row .name { font-size:clamp(17px,3vw,28px); font-weight:800; letter-spacing:1px; flex:1; }
   .row .meta { color:#9a9aa2; font-size:clamp(13px,2vw,18px); font-weight:700; }
   .row .rank { font-size:clamp(20px,3.4vw,34px); font-weight:800; color:#C6A227; width:44px; }
-  .ticker { position:absolute; left:0; right:0; bottom:0; height:52px; box-shadow:0 -4px 18px rgba(0,0,0,.6); background:#C00020;
+  .ticker { position:absolute; left:0; right:0; bottom:0; height:30px; background:#000; border-top:2px solid #C6A227;
     display:flex; align-items:center; overflow:hidden; z-index:5; }
   .ticker .tag { background:#0a0a0c; color:#C6A227; font-weight:800; letter-spacing:2px;
-    padding:0 18px; height:100%; display:flex; align-items:center; z-index:2; }
-  .ticker .scroll { white-space:nowrap; font-weight:800; letter-spacing:1px; font-size:19px;
+    padding:0 12px; font-size:12px; height:100%; display:flex; align-items:center; z-index:2; }
+  .ticker .scroll { white-space:nowrap; font-weight:800; letter-spacing:1px; font-size:13px; color:#d8d8de;
     animation:scroll 40s linear infinite; padding-left:20px; }
   @keyframes scroll { from { transform:translateX(0);} to { transform:translateX(-50%);} }
   .scorebar { position:absolute; left:24px; bottom:64px; z-index:5; display:none;
@@ -41,7 +41,7 @@
 </style></head><body>
 <div class="stage">
   <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></video>
-  <button id="unmute" style="display:none;position:absolute;right:18px;bottom:84px;z-index:9;background:#C00020;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
+  <button id="unmute" style="display:none;position:absolute;right:18px;bottom:44px;z-index:9;background:#C00020;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
   <section class="seg on">
@@ -82,7 +82,7 @@
   </section>
 
   <div class="scorebar" id="scorebar"></div>
-  <div class="ticker"><div class="tag">BBN</div><div class="scroll" id="ticker"></div></div>
+  <div class="ticker"><div class="tag">BBA TV</div><div class="scroll" id="ticker"></div></div>
 </div>
 <script>
 const TEAMS = {
@@ -129,11 +129,7 @@ async function poll() {
   try {
     const r = await (await fetch('/api/onair')).json();
     document.getElementById('liveTag').style.display = r.onAir ? 'block' : 'none';
-    const bar = document.getElementById('scorebar');
-    if (r.game) {
-      bar.style.display = 'block';
-      bar.textContent = `${r.game.away.abbr} ${r.game.away.score} — ${r.game.home.score} ${r.game.home.abbr}`;
-    } else bar.style.display = 'none';
+    document.getElementById('scorebar').style.display = 'none';
   } catch (_) {}
   setTimeout(poll, 4000);
 }
