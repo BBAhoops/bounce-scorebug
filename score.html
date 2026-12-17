@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bounce Scorekeeper</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#0b0b0d; color:#f5f5f7; font-family:'Oswald',sans-serif; padding:14px; max-width:560px; margin:0 auto; }
+  h1 { font-size:26px; letter-spacing:3px; } h1 span { color:#C6A227; }
+  .sub { color:#9a9aa2; font-size:14px; letter-spacing:1px; margin-bottom:14px; }
+  .card { background:#16161a; border:1px solid #26262c; border-radius:14px; padding:14px; margin-bottom:12px; }
+  .teams { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tname { font-weight:700; font-size:20px; letter-spacing:1px; text-align:center; }
+  .tscore { font-weight:700; font-size:76px; text-align:center; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .row { display:flex; gap:8px; margin-top:8px; }
+  button { flex:1; background:#232329; color:#fff; border:1px solid #34343c; border-radius:10px;
+           font-family:'Oswald'; font-weight:700; font-size:20px; padding:14px 4px; cursor:pointer; }
+  button:active { background:#C6A227; color:#0b0b0d; }
+  button.gold { background:#C6A227; color:#0b0b0d; border-color:#C6A227; }
+  button.red { background:#C00020; border-color:#C00020; }
+  button.small { font-size:15px; padding:10px 4px; letter-spacing:1px; }
+  .clock { text-align:center; font-weight:700; font-size:64px; font-variant-numeric:tabular-nums; line-height:1.05; }
+  .shotclock { text-align:center; font-weight:700; font-size:34px; color:#ffd60a; font-variant-numeric:tabular-nums; }
+  .label { color:#9a9aa2; font-size:13px; letter-spacing:3px; text-align:center; }
+  select, input { width:100%; background:#0b0b0d; color:#fff; border:1px solid #34343c; border-radius:10px;
+                  font-family:'Oswald'; font-size:17px; padding:12px; margin-top:8px; }
+  .meta { display:flex; justify-content:space-between; color:#c9c9cf; font-size:16px; margin-top:6px; }
+  #pinGate { text-align:center; padding-top:60px; }
+  #pinGate input { text-align:center; font-size:34px; letter-spacing:10px; }
+  .hidden { display:none; }
+  .share { word-break:break-all; font-size:14px; color:#c9c9cf; background:#0b0b0d; border:1px solid #26262c;
+           border-radius:10px; padding:10px; margin-top:8px; }
+  #qr { display:flex; justify-content:center; margin-top:10px; background:#fff; padding:10px; border-radius:10px; }
+  .err { color:#ff6b60; text-align:center; margin-top:8px; min-height:20px; }
+</style></head><body>
+<div id="pinGate">
+  <h1>BOUNCE <span>SCOREKEEPER</span></h1>
+  <div class="sub">Enter the 4-digit PIN for this game</div>
+  <input id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••">
+  <div class="row"><button class="gold" onclick="enterPin()">ENTER</button></div>
+  <div class="err" id="pinErr"></div>
+</div>
+
+<div id="app" class="hidden">
+  <h1>BOUNCE <span>SCOREKEEPER</span></h1>
+  <div class="sub" id="modeLine">PREGAME</div>
+
+  <div class="card">
+    <div class="label" id="periodLabel">1ST HALF</div>
+    <div class="clock" id="clock">20:00</div>
+    <div class="shotclock" id="shot">30</div>
+    <div class="row">
+      <button class="gold" id="clockBtn" onclick="toggleClock()">START CLOCK</button>
+      <button onclick="act({type:'shotReset',seconds:30})">SHOT 30</button>
+      <button onclick="act({type:'shotReset',seconds:20})">SHOT 20</button>
+    </div>
+    <div class="row">
+      <button class="small" onclick="adjustClock(-10)">−0:10</button>
+      <button class="small" onclick="adjustClock(10)">+0:10</button>
+      <button class="small" onclick="adjustClock(-60)">−1:00</button>
+      <button class="small" onclick="adjustClock(60)">+1:00</button>
+    </div>
+  </div>
+
+  <div class="teams">
+    <div class="card"><div class="tname" id="awayName">AWAY</div><div class="tscore" id="awayScore">0</div>
+      <div class="row"><button onclick="act({type:'score',team:'away',delta:1})">+1</button>
+      <button onclick="act({type:'score',team:'away',delta:2})">+2</button>
+      <button onclick="act({type:'score',team:'away',delta:3})">+3</button></div>
+      <div class="row"><button class="small" onclick="act({type:'score',team:'away',delta:-1})">−1</button>
+      <button class="small" onclick="act({type:'possession',team:'away'})">BALL</button></div>
+      <div class="meta"><span>Fouls <b id="awayFouls">0</b></span><span>TO <b id="awayTO">4</b></span></div>
+      <div class="row"><button class="small" onclick="act({type:'foul',team:'away',delta:1})">FOUL +</button>
+      <button class="small" onclick="act({type:'foul',team:'away',delta:-1})">FOUL −</button>
+      <button class="small" onclick="act({type:'timeout',team:'away',delta:-1})">TIMEOUT</button></div>
+    </div>
+    <div class="card"><div class="tname" id="homeName">HOME</div><div class="tscore" id="homeScore">0</div>
+      <div class="row"><button onclick="act({type:'score',team:'home',delta:1})">+1</button>
+      <button onclick="act({type:'score',team:'home',delta:2})">+2</button>
+      <button onclick="act({type:'score',team:'home',delta:3})">+3</button></div>
+      <div class="row"><button class="small" onclick="act({type:'score',team:'home',delta:-1})">−1</button>
+      <button class="small" onclick="act({type:'possession',team:'home'})">BALL</button></div>
+      <div class="meta"><span>Fouls <b id="homeFouls">0</b></span><span>TO <b id="homeTO">4</b></span></div>
+      <div class="row"><button class="small" onclick="act({type:'foul',team:'home',delta:1})">FOUL +</button>
+      <button class="small" onclick="act({type:'foul',team:'home',delta:-1})">FOUL −</button>
+      <button class="small" onclick="act({type:'timeout',team:'home',delta:-1})">TIMEOUT</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">GAME CONTROL</div>
+    <div class="row">
+      <button class="small" onclick="act({type:'undo'})">UNDO</button>
+      <button class="small" onclick="nextPeriod()">NEXT PERIOD</button>
+      <button class="small" id="bugBtn" onclick="toggleBug()">HIDE BUG</button>
+    </div>
+    <div class="row">
+      <button class="small" onclick="act({type:'mode',mode:'pregame'})">PREGAME</button>
+      <button class="small" onclick="act({type:'mode',mode:'live'})">LIVE</button>
+      <button class="small" onclick="act({type:'mode',mode:'halftime'})">HALFTIME</button>
+      <button class="small" onclick="act({type:'mode',mode:'final'})">FINAL</button>
+    </div>
+    <div class="row">
+      <button class="small" onclick="sponsorMode()">SPONSOR GRAPHIC</button>
+      <button class="small red" onclick="if(confirm('Reset the whole game?'))act({type:'reset'})">RESET GAME</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">TEAMS</div>
+    <select id="awaySel" onchange="pickTeam('away',this)"></select>
+    <select id="homeSel" onchange="pickTeam('home',this)"></select>
+    <div class="row">
+      <button class="small" onclick="act({type:'format',format:'halves'})">2 × 20 HALVES</button>
+      <button class="small" onclick="act({type:'format',format:'quarters'})">4 × 10 QUARTERS</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">OVERLAY LINK — PASTE INTO OBS / RESTREAM AS BROWSER SOURCE</div>
+    <div class="share" id="overlayLink"></div>
+    <div class="row"><button class="small" onclick="copyText('overlayLink')">COPY OVERLAY LINK</button></div>
+    <div class="label" style="margin-top:14px">SCOREKEEPER LINK — SHARE WITH YOUR SCORE PERSON</div>
+    <div class="share" id="scoreLink"></div>
+    <div class="row"><button class="small" onclick="copyText('scoreLink')">COPY SCOREKEEPER LINK</button></div>
+    <div id="qr"></div>
+  </div>
+</div>
+
+<script>
+const id = location.pathname.split('/').pop();
+let PIN = sessionStorage.getItem('pin-' + id) || '';
+let S = null, offset = 0, TEAMS = [];
+const $ = i => document.getElementById(i);
+
+async function act(action) {
+  const r = await fetch('/api/games/' + id + '/action', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: PIN, action }),
+  });
+  if (r.status === 403) { $('pinErr').textContent = 'Wrong PIN'; showGate(); return false; }
+  if (r.ok) { S = await r.json(); offset = S.serverNow - Date.now(); render(); }
+  return r.ok;
+}
+function showGate() { $('pinGate').classList.remove('hidden'); $('app').classList.add('hidden'); }
+async function enterPin() {
+  PIN = $('pinInput').value.trim();
+  if (await act({ type: 'bug', visible: S ? S.bugVisible : true })) {
+    sessionStorage.setItem('pin-' + id, PIN);
+    $('pinGate').classList.add('hidden'); $('app').classList.remove('hidden');
+  }
+}
+function periodLabel(s) {
+  if (s.format === 'halves') return s.period === 1 ? '1ST HALF' : s.period === 2 ? '2ND HALF' : 'OT' + (s.period - 2);
+  return s.period <= 4 ? 'Q' + s.period : 'OT' + (s.period - 4);
+}
+function render() {
+  if (!S) return;
+  $('awayName').textContent = S.away.name; $('homeName').textContent = S.home.name;
+  $('awayScore').textContent = S.away.score; $('homeScore').textContent = S.home.score;
+  $('awayFouls').textContent = S.away.fouls; $('homeFouls').textContent = S.home.fouls;
+  $('awayTO').textContent = S.away.timeouts; $('homeTO').textContent = S.home.timeouts;
+  $('periodLabel').textContent = periodLabel(S);
+  $('modeLine').textContent = S.mode.toUpperCase() + ' · ' + S.away.abbr + ' at ' + S.home.abbr;
+  $('clockBtn').textContent = S.clock.running ? 'PAUSE CLOCK' : 'START CLOCK';
+  $('bugBtn').textContent = S.bugVisible ? 'HIDE BUG' : 'SHOW BUG';
+}
+function tick() {
+  if (S) {
+    const now = Date.now() + offset;
+    let ms = S.clock.running ? Math.max(0, S.clock.endsAt - now) : S.clock.remainingMs;
+    const sec = Math.ceil(ms / 1000);
+    $('clock').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    let sms = S.clock.running && S.shot.endsAt ? Math.max(0, S.shot.endsAt - now) : S.shot.remainingMs;
+    $('shot').textContent = Math.ceil(sms / 1000);
+  }
+  requestAnimationFrame(tick);
+}
+function toggleClock() { act({ type: S && S.clock.running ? 'clockPause' : 'clockStart' }); }
+function adjustClock(d) {
+  const now = Date.now() + offset;
+  let ms = S.clock.running ? Math.max(0, S.clock.endsAt - now) : S.clock.remainingMs;
+  act({ type: 'clockSet', seconds: Math.max(0, ms / 1000 + d) });
+}
+function nextPeriod() { act({ type: 'period', period: (S ? S.period : 1) + 1 }); }
+function toggleBug() { act({ type: 'bug', visible: !(S && S.bugVisible) }); }
+function sponsorMode() {
+  const text = prompt('Sponsor graphic text:', S ? S.sponsorText : 'BOUNCE PREP');
+  if (text !== null) { act({ type: 'sponsor', text }); act({ type: 'mode', mode: 'sponsor' }); }
+}
+function pickTeam(side, sel) {
+  const t = TEAMS[sel.selectedIndex];
+  if (t) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color });
+}
+function copyText(el) { navigator.clipboard.writeText($(el).textContent); }
+
+(async () => {
+  TEAMS = await (await fetch('/api/teams')).json();
+  for (const sel of [$('awaySel'), $('homeSel')])
+    sel.innerHTML = TEAMS.map(t => `<option>${t.name} (${t.division})</option>`).join('');
+  $('overlayLink').textContent = location.origin + '/overlay/' + id;
+  $('scoreLink').textContent = location.origin + '/score/' + id;
+  try { new QRCode($('qr'), { text: location.origin + '/score/' + id, width: 180, height: 180 }); } catch (_) {}
+  const es = new EventSource('/api/games/' + id + '/events');
+  es.onmessage = e => { S = JSON.parse(e.data); offset = S.serverNow - Date.now(); render(); };
+  if (PIN) { $('pinInput').value = PIN; enterPin(); }
+  tick();
+})();
+</script></body></html>

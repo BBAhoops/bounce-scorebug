@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bounce Prep Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { background:transparent; overflow:hidden; font-family:'Oswald',sans-serif; }
+  #bug { position:absolute; left:48px; bottom:48px; display:flex; align-items:stretch;
+         filter:drop-shadow(0 10px 28px rgba(0,0,0,.65)); transition:opacity .35s, transform .35s; }
+  #bug.hidden { opacity:0; transform:translateY(24px); }
+  .slant { transform:skewX(-12deg); }
+  .unslant { transform:skewX(12deg); display:flex; align-items:center; }
+  .team { display:flex; align-items:stretch; background:linear-gradient(180deg,#1c1c20,#0b0b0d); }
+  .colorbar { width:12px; }
+  .tname { color:#f5f5f7; font-weight:700; font-size:44px; letter-spacing:2px; padding:14px 18px 14px 22px; }
+  .tscore { color:#fff; font-weight:700; font-size:56px; padding:8px 22px; min-width:104px; text-align:center;
+            background:linear-gradient(180deg,#2a2a30,#141417); }
+  .poss { width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent;
+          border-top:18px solid #C6A227; margin:auto 6px; opacity:0; }
+  .poss.on { opacity:1; }
+  .meta { background:linear-gradient(180deg,#C6A227,#9a7d1c); color:#0b0b0d; padding:10px 20px;
+          display:flex; flex-direction:column; justify-content:center; text-align:center; }
+  .period { font-weight:700; font-size:26px; letter-spacing:3px; line-height:1; }
+  .clock { font-weight:700; font-size:48px; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .shot { background:#0b0b0d; color:#ff3b30; font-weight:700; font-size:48px; padding:8px 18px;
+          display:flex; align-items:center; font-variant-numeric:tabular-nums; }
+  .sub { position:absolute; left:48px; bottom:168px; display:flex; gap:10px; }
+  .chip { background:rgba(11,11,13,.92); color:#f5f5f7; font-weight:600; font-size:22px;
+          letter-spacing:2px; padding:6px 16px; transform:skewX(-12deg); }
+  .chip b { color:#C6A227; }
+  .chip .in { transform:skewX(12deg); display:block; }
+  #graphic { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+             background:radial-gradient(ellipse at center, rgba(10,10,12,.88), rgba(10,10,12,.97)); }
+  #graphic.show { display:flex; }
+  .gcard { text-align:center; color:#fff; }
+  .gkicker { color:#C00020; font-weight:700; letter-spacing:10px; font-size:30px; }
+  .gtitle { font-weight:700; font-size:120px; letter-spacing:4px; line-height:1.05; }
+  .gscore { font-weight:700; font-size:84px; color:#C6A227; font-variant-numeric:tabular-nums; }
+  .gteams { font-weight:600; font-size:40px; letter-spacing:3px; color:#d8d8dc; }
+</style></head><body>
+<div class="sub" id="sub"></div>
+<div id="bug">
+  <div class="team slant"><div class="colorbar" id="awayColor"></div>
+    <div class="unslant"><div class="tname" id="awayName">AWAY</div><div class="poss" id="awayPoss"></div></div>
+    <div class="tscore unslant" id="awayScore">0</div></div>
+  <div class="team slant"><div class="colorbar" id="homeColor"></div>
+    <div class="unslant"><div class="tname" id="homeName">HOME</div><div class="poss" id="homePoss"></div></div>
+    <div class="tscore unslant" id="homeScore">0</div></div>
+  <div class="meta slant"><div class="unslant" style="flex-direction:column">
+    <div class="period" id="period">1ST HALF</div><div class="clock" id="clock">20:00</div></div></div>
+  <div class="shot slant"><div class="unslant" id="shot">30</div></div>
+</div>
+<div id="graphic"><div class="gcard">
+  <div class="gkicker" id="gKicker">BOUNCE PREP</div>
+  <div class="gtitle" id="gTitle">HALFTIME</div>
+  <div class="gteams" id="gTeams"></div>
+  <div class="gscore" id="gScore"></div>
+</div></div>
+<script>
+const id = location.pathname.split('/').pop();
+let S = null, offset = 0;
+const $ = i => document.getElementById(i);
+function periodLabel(s) {
+  if (s.format === 'halves') return s.period === 1 ? '1ST HALF' : s.period === 2 ? '2ND HALF' : 'OT' + (s.period - 2);
+  return s.period <= 4 ? 'Q' + s.period : 'OT' + (s.period - 4);
+}
+function bonus(fouls, s) {
+  if (s.format === 'quarters') return fouls >= 5 ? 'BONUS' : '';
+  return fouls >= 10 ? 'DOUBLE BONUS' : fouls >= 7 ? 'BONUS' : '';
+}
+function render() {
+  if (!S) return;
+  $('awayName').textContent = S.away.abbr; $('homeName').textContent = S.home.abbr;
+  $('awayScore').textContent = S.away.score; $('homeScore').textContent = S.home.score;
+  $('awayColor').style.background = S.away.color; $('homeColor').style.background = S.home.color;
+  $('awayPoss').className = 'poss' + (S.possession === 'away' ? ' on' : '');
+  $('homePoss').className = 'poss' + (S.possession === 'home' ? ' on' : '');
+  $('period').textContent = periodLabel(S);
+  $('bug').className = S.bugVisible && S.mode === 'live' || S.bugVisible && S.mode === 'timeout' ? '' : 'hidden';
+  const chips = [];
+  const ab = bonus(S.away.fouls, S), hb = bonus(S.home.fouls, S);
+  chips.push(`<div class="chip"><span class="in">${S.away.abbr} FOULS <b>${S.away.fouls}</b>${ab ? ' · ' + ab : ''} · TO <b>${S.away.timeouts}</b></span></div>`);
+  chips.push(`<div class="chip"><span class="in">${S.home.abbr} FOULS <b>${S.home.fouls}</b>${hb ? ' · ' + hb : ''} · TO <b>${S.home.timeouts}</b></span></div>`);
+  $('sub').innerHTML = S.bugVisible && (S.mode === 'live' || S.mode === 'timeout') ? chips.join('') : '';
+  const g = $('graphic');
+  if (['pregame','halftime','final','sponsor'].includes(S.mode)) {
+    g.className = 'show';
+    $('gTitle').textContent = S.mode === 'sponsor' ? (S.sponsorText || 'BOUNCE PREP')
+      : S.mode === 'pregame' ? 'TIP-OFF' : S.mode.toUpperCase();
+    $('gTeams').textContent = S.away.name.toUpperCase() + '  vs  ' + S.home.name.toUpperCase();
+    $('gScore').textContent = S.mode === 'pregame' ? '' : S.away.score + ' — ' + S.home.score;
+  } else g.className = '';
+}
+function tick() {
+  if (S) {
+    const now = Date.now() + offset;
+    let ms = S.clock.running ? Math.max(0, S.clock.endsAt - now) : S.clock.remainingMs;
+    const sec = Math.ceil(ms / 1000);
+    $('clock').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    let sms = S.clock.running && S.shot.endsAt ? Math.max(0, S.shot.endsAt - now) : S.shot.remainingMs;
+    $('shot').textContent = Math.ceil(sms / 1000);
+    $('shot').style.color = sms <= 5000 ? '#ff3b30' : '#ffd60a';
+  }
+  requestAnimationFrame(tick);
+}
+const es = new EventSource('/api/games/' + id + '/events');
+es.onmessage = e => { S = JSON.parse(e.data); offset = S.serverNow - Date.now(); render(); };
+tick();
+</script></body></html>
