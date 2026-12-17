@@ -51,11 +51,13 @@
   .match .mmeta { color:#9a9aa2; font-size:clamp(11px,1.7vw,15px); font-weight:700; margin-top:3px; }
 
 video,img{object-fit:contain !important;background:#000}
+body.swivel-rotated .stage{position:fixed;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
+body.swivel-rotated #swivelBtn{bottom:auto;top:14px}
 .stage{width:100vw;height:100dvh;overflow:hidden}
 </style></head><body>
 <div class="stage">
   <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></video>
-  <button id="unmute" style="display:none;position:absolute;right:18px;bottom:44px;z-index:9;background:#C00020;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
+  <button id="unmute" style="display:none;position:absolute;left:18px;bottom:44px;z-index:30;background:#C00020;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
   <section class="seg on" data-ch="all">
@@ -218,7 +220,7 @@ async function checkPlayout() {
         playoutFile = active.file;
         if (!playoutEl) {
           playoutEl = document.createElement('video');
-          playoutEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000';
+          playoutEl.id='playoutVideo'; playoutEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:4;background:#000';
           playoutEl.playsInline = true; playoutEl.loop = true;
           document.querySelector('.stage,body').appendChild(playoutEl);
         }
@@ -231,6 +233,8 @@ async function checkPlayout() {
     } else if (playoutEl) { playoutEl.pause(); playoutEl.remove(); playoutEl=null; playoutFile=''; }
   } catch (_) {}
 }
+window.__stopPlayout = () => { if (playoutEl) { playoutEl.pause(); playoutEl.remove(); playoutEl=null; playoutFile=''; } };
+window.__restartPlayout = () => checkPlayout();
 checkPlayout(); setInterval(checkPlayout, 20000);
 
 // rotate programming
@@ -281,6 +285,8 @@ poll();
           if (!remoteStream.getTracks().includes(ev.track)) remoteStream.addTrack(ev.track);
           vid.srcObject = remoteStream;
           if (ev.track.kind === 'video') {
+            if (window.__stopPlayout) window.__stopPlayout();
+            unmute.onclick = () => { vid.muted = false; unmute.style.display = 'none'; };
             vid.style.display = 'block';
             unmute.style.display = vid.muted ? 'block' : 'none';
             document.getElementById('liveTag').style.display = 'block';
@@ -296,6 +302,7 @@ poll();
         pc.onconnectionstatechange = () => {
           if (['disconnected','failed','closed'].includes(pc.connectionState)) {
             vid.style.display = 'none'; unmute.style.display = 'none';
+            if (window.__restartPlayout) window.__restartPlayout();
           }
         };
         await pc.setRemoteDescription(m.sdp);
@@ -318,13 +325,19 @@ poll();
 <script>
 let swiveled=false;
 document.getElementById('swivelBtn').onclick=async()=>{
+  const playing=[document.getElementById('liveVideo'),document.getElementById('playoutVideo')]
+    .find(v=>v && v.style.display!=='none' && (v.srcObject || v.currentSrc));
+  // iPhone Safari: only a <video> can go fullscreen — use the playing one
+  if(playing && playing.webkitEnterFullscreen && !document.fullscreenElement){
+    try{ playing.webkitEnterFullscreen(); return; }catch(_){}
+  }
   swiveled=!swiveled;
   try{
     if(swiveled){ await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); }
-    else { screen.orientation.unlock(); if(document.fullscreenElement) await document.exitFullscreen(); }
+    else { try{screen.orientation.unlock();}catch(_){} if(document.fullscreenElement) await document.exitFullscreen(); }
+    document.body.classList.remove('swivel-rotated');
   }catch(_){
-    document.body.style.transform = swiveled ? 'rotate(90deg)' : '';
-    document.body.style.transformOrigin='center center';
+    document.body.classList.toggle('swivel-rotated', swiveled);
   }
 };
 </script>
