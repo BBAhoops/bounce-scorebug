@@ -48,6 +48,27 @@
     <select id="awaySel" onchange="pickTeam('away',this)"></select>
     <div class="label">HOME TEAM</div>
     <select id="homeSel" onchange="pickTeam('home',this)"></select>
+    <button onclick="toggleCustom()" style="background:#141418;color:#C6A227;border:1px solid #C6A227;margin-bottom:12px">CUSTOM TEAMS — ANY GAME, FROM SCRATCH</button>
+    <div id="customPanel" style="display:none">
+      <div class="label">AWAY — CUSTOM</div>
+      <input id="cAwayName" placeholder="Team name (e.g. Bishop Gorman Gaels)">
+      <div style="display:grid;grid-template-columns:1fr 70px;gap:10px">
+        <input id="cAwayAbbr" placeholder="Abbr (e.g. BG)" maxlength="5">
+        <input id="cAwayColor" type="color" value="#2E7DE1" style="padding:4px;height:48px">
+      </div>
+      <div class="label">AWAY LOGO</div>
+      <input id="cAwayLogo" type="file" accept="image/*">
+      <button onclick="applyCustom('away')" style="background:#2E7DE1;color:#fff;margin-bottom:14px">SET AWAY TEAM</button>
+      <div class="label">HOME — CUSTOM</div>
+      <input id="cHomeName" placeholder="Team name">
+      <div style="display:grid;grid-template-columns:1fr 70px;gap:10px">
+        <input id="cHomeAbbr" placeholder="Abbr" maxlength="5">
+        <input id="cHomeColor" type="color" value="#C00020" style="padding:4px;height:48px">
+      </div>
+      <div class="label">HOME LOGO</div>
+      <input id="cHomeLogo" type="file" accept="image/*">
+      <button onclick="applyCustom('home')" style="background:#C00020;color:#fff;margin-bottom:14px">SET HOME TEAM</button>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button onclick="score('away',1)" style="background:#2E7DE1;color:#fff">AWAY +1</button>
       <button onclick="score('home',1)" style="background:#C00020;color:#fff">HOME +1</button>
@@ -284,6 +305,28 @@ async function act(a) {
 function pickTeam(side, sel) {
   const t = TEAMS[sel.value];
   if (t && gameId) act({ type: 'team', team: side, name: t.name, abbr: t.abbr, color: t.color, logo: t.logo || '' });
+}
+function toggleCustom() {
+  const p = $('customPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+function applyCustom(side) {
+  const cap = side === 'away' ? 'Away' : 'Home';
+  const name = $('c' + cap + 'Name').value.trim();
+  const abbr = ($('c' + cap + 'Abbr').value.trim() || name.slice(0, 4)).toUpperCase();
+  const color = $('c' + cap + 'Color').value;
+  const file = $('c' + cap + 'Logo').files[0];
+  const send = logo => act({ type: 'team', team: side, name: name || abbr, abbr, color, logo: logo || '' });
+  if (!file) return send('');
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    const s = Math.min(256, img.width, img.height);
+    c.width = c.height = s;
+    c.getContext('2d').drawImage(img, 0, 0, s, s);
+    send(c.toDataURL('image/png'));
+  };
+  img.src = URL.createObjectURL(file);
 }
 function score(side, pts) { act({ type: 'score', team: side, delta: pts }); }
 function resetScore(side) { if (S) act({ type: 'score', team: side, delta: -S[side].score }); }
