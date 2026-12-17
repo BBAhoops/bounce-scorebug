@@ -93,13 +93,13 @@
       <button onclick="overlayToggle()" id="ovBtn" style="background:#2a2a30;color:#fff">OVERLAY: ON</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-      <button onclick="manualScore('away')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">SET AWAY SCORE</button>
-      <button onclick="manualScore('home')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">SET HOME SCORE</button>
+      <div style="display:flex;gap:6px"><input id="setAwayScore" type="number" inputmode="numeric" placeholder="Away score" style="margin:0"><button onclick="manualScore('away')" style="background:#2E7DE1;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
+      <div style="display:flex;gap:6px"><input id="setHomeScore" type="number" inputmode="numeric" placeholder="Home score" style="margin:0"><button onclick="manualScore('home')" style="background:#C00020;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
       <button onclick="resetBoard()" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">RESET SCOREBOARD</button>
       <button onclick="act({type:'shotReset'})" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">SHOT CLOCK 30</button>
       <button onclick="act({type:'shotReset',seconds:20})" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">SHOT CLOCK 20 (NCAA)</button>
-      <button onclick="manualClock()" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">SET GAME CLOCK</button>
-      <button onclick="manualShot()" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">SET SHOT CLOCK</button>
+      <div style="display:flex;gap:6px"><input id="setClock" placeholder="Clock 12:30" style="margin:0"><button onclick="manualClock()" style="background:#2a2a30;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
+      <div style="display:flex;gap:6px"><input id="setShot" type="number" inputmode="numeric" placeholder="Shot clock" style="margin:0"><button onclick="manualShot()" style="background:#2a2a30;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
       <button onclick="graphic('pregame')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">PREGAME</button>
@@ -282,6 +282,7 @@ function connectDirector() {
       if (mix) pc.addTrack(mix, out);
       else if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
+      pc.getSenders().forEach(s => { try { const p = s.getParameters(); p.degradationPreference = 'maintain-framerate'; s.setParameters(p); } catch (_) {} });
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
@@ -442,23 +443,19 @@ function applyCustom(side) {
 function score(side, pts) { act({ type: 'score', team: side, delta: pts }); }
 function resetScore(side) { if (S) act({ type: 'score', team: side, delta: -S[side].score }); }
 function manualClock() {
-  const v = prompt('Set game clock (minutes:seconds, e.g. 12:30):', '20:00');
+  const v = $('setClock').value.trim();
   if (!v) return;
   const p = v.split(':').map(Number);
   const sec = p.length === 2 ? p[0] * 60 + p[1] : p[0];
   if (!isNaN(sec) && sec >= 0) act({ type: 'clockSet', seconds: sec });
 }
 function manualShot() {
-  const v = prompt('Set shot clock (seconds):', '30');
-  const sec = parseInt(v, 10);
+  const sec = parseInt($('setShot').value, 10);
   if (!isNaN(sec) && sec >= 0) act({ type: 'shotReset', seconds: sec });
 }
 function manualScore(side) {
-  if (!S) return;
-  const v = prompt('Set ' + side.toUpperCase() + ' score to:', S[side].score);
-  if (v === null) return;
-  const n = parseInt(v, 10);
-  if (!isNaN(n) && n >= 0) act({ type: 'score', team: side, delta: n - S[side].score });
+  const n = parseInt($(side === 'away' ? 'setAwayScore' : 'setHomeScore').value, 10);
+  if (!isNaN(n) && n >= 0) act({ type: 'scoreSet', team: side, value: n });
 }
 function resetBoard() { resetScore('away'); resetScore('home'); }
 function clockToggle() { act({ type: S && S.clock.running ? 'clockPause' : 'clockStart' }); }

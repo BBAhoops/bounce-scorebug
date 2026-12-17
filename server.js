@@ -77,6 +77,7 @@ function applyAction(s, a) {
   const team = a.team === 'away' ? s.away : s.home;
   switch (a.type) {
     case 'score': snapshot(s); team.score = Math.max(0, team.score + (a.delta | 0)); break;
+    case 'scoreSet': snapshot(s); team.score = Math.max(0, a.value | 0); break;
     case 'foul': snapshot(s); team.fouls = Math.max(0, team.fouls + (a.delta | 0)); break;
     case 'timeout': snapshot(s); team.timeouts = Math.max(0, team.timeouts + (a.delta | 0)); break;
     case 'possession': s.possession = a.team || null; break;
