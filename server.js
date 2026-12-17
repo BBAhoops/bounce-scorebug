@@ -270,7 +270,9 @@ const server = http.createServer(async (req, res) => {
     const file = [path.join(__dirname,'public','channel.html'), path.join(__dirname,'channel.html')].find(f=>fs.existsSync(f));
     return fs.readFile(file,'utf8',(err,html)=>{
       if (err) return send(res,500,'missing page','text/plain');
-      html = html.replace('<title>', '<link rel="manifest" href="'+app.start+'/manifest.json">'
+      html = html.replace('<link rel="manifest" href="/manifest.json">','')
+        .replace('<link rel="apple-touch-icon" href="/logos/bbn-180.png">','')
+        .replace('<title>', '<link rel="manifest" href="'+app.start+'/manifest.json">'
         + '<meta name="apple-mobile-web-app-capable" content="yes">'
         + '<meta name="apple-mobile-web-app-title" content="'+app.short+'">'
         + '<link rel="apple-touch-icon" href="/logos/'+app.icon+'-180.png"><title>')
