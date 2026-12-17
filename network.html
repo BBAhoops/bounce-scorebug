@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bounce Basketball Network</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/logos/bbn-180.png">
+<style>
+  * { box-sizing:border-box; margin:0; font-family:'Arial Narrow',Arial,sans-serif; }
+  body { background:#0a0a0c; color:#fff; }
+  .wrap { max-width:720px; margin:0 auto; padding:22px 16px 40px; text-align:center; }
+  .logo { width:150px; height:150px; border-radius:50%; }
+  h1 { font-size:30px; letter-spacing:2px; margin-top:12px; }
+  h1 .red { color:#C00020; }
+  .sub { color:#C6A227; letter-spacing:4px; font-weight:800; font-size:13px; margin:6px 0 22px; }
+  a.card { display:block; text-decoration:none; color:#fff; background:#141418;
+    border:1px solid #2a2a30; border-left:8px solid #C00020; border-radius:14px;
+    padding:18px; margin:12px 0; text-align:left; }
+  a.card.gold { border-left-color:#C6A227; }
+  a.card.blue { border-left-color:#2E7DE1; }
+  .t { font-size:22px; font-weight:800; letter-spacing:1px; }
+  .d { color:#9a9aa2; font-size:15px; margin-top:4px; line-height:1.45; }
+  .live { display:inline-block; background:#C00020; font-weight:800; letter-spacing:2px;
+    padding:3px 10px; border-radius:5px; font-size:12px; margin-left:8px; vertical-align:middle; }
+</style></head><body>
+<div class="wrap">
+  <img class="logo" src="/logos/bbn.png" alt="BBN">
+  <h1>BOUNCE <span class="red">BASKETBALL</span> NETWORK</h1>
+  <div class="sub">EVERYTHING IN ONE PLACE</div>
+
+  <a class="card" href="/live">
+    <div class="t">● DIRECTOR STUDIO</div>
+    <div class="d">Build your game, pick teams, switch camera angles, scorebug in the picture, Go Live to Facebook or YouTube.</div>
+  </a>
+  <a class="card gold" href="/channel">
+    <div class="t">BBN CHANNEL <span class="live" id="liveTag" style="display:none">● LIVE</span></div>
+    <div class="d">The 24-hour channel — Power Four, standings, opening night, playoffs, ticker. Flips to live score when you broadcast.</div>
+  </a>
+  <a class="card blue" href="/camera">
+    <div class="t">CAMERA ANGLE</div>
+    <div class="d">Open on any phone to add another angle. Director taps your tile to put you on air.</div>
+  </a>
+  <a class="card" href="/">
+    <div class="t">SCOREBUG / CREATE GAME</div>
+    <div class="d">Create a game and get the scorekeeper link + PIN for your score person.</div>
+  </a>
+  <a class="card gold" href="/overlay/live">
+    <div class="t">PERMANENT OVERLAY</div>
+    <div class="d">One overlay link that always shows the live game — for OBS, Restream, anywhere.</div>
+  </a>
+</div>
+<script>
+fetch('/api/onair').then(r=>r.json()).then(r=>{
+  if (r.onAir) document.getElementById('liveTag').style.display='inline-block';
+}).catch(()=>{});
+</script></body></html>

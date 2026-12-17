@@ -218,6 +218,7 @@ const server = http.createServer(async (req, res) => {
   else if (url.pathname === '/camera') page = 'camera.html';
   else if (url.pathname === '/manifest.json') page = 'manifest.json';
   else if (url.pathname === '/channel') page = 'channel.html';
+  else if (url.pathname === '/network') page = 'network.html';
   else if (parts[0] === 'overlay' && parts[1]) page = 'overlay.html';
   else if (parts[0] === 'score' && parts[1]) page = 'score.html';
   if (page) {
