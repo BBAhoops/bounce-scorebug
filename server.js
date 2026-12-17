@@ -220,12 +220,8 @@ const server = http.createServer(async (req, res) => {
   else if (url.pathname === '/manifest.json') page = 'manifest.json';
   else if (url.pathname === '/channel') page = 'channel.html';
   else if (url.pathname === '/network') page = 'network.html';
-  else if (url.pathname === '/prep' || url.pathname === '/bounceprep') {
-    res.writeHead(302, { Location: 'https://muse.ai/s/bba-prep-test-league-xwxp6vxtrxlkxraxa/XL11CEeTVspIrb63aDnU59ZNnUjuBjArI_mYGR72QXE' }); return res.end();
-  }
-  else if (url.pathname === '/bbaassociationforthebouncebasketballassociation' || url.pathname === '/association' || url.pathname === '/bba') {
-    res.writeHead(302, { Location: 'https://muse.ai/s/bba-official-league-website-ru5xv6xjdxixbrz/5WBOEVlPVazmavGf7_RGmAG5AWUepeDI5ZNbJh4bsH4' }); return res.end();
-  }
+  else if (url.pathname === '/prep' || url.pathname === '/bounceprep') page = 'prep.html';
+  else if (url.pathname === '/bbaassociationforthebouncebasketballassociation' || url.pathname === '/association' || url.pathname === '/bba') page = 'association.html';
   else if (parts[0] === 'overlay' && parts[1]) page = 'overlay.html';
   else if (parts[0] === 'score' && parts[1]) page = 'score.html';
   if (page) {
