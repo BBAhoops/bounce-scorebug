@@ -256,6 +256,20 @@ const server = http.createServer(async (req, res) => {
     '/app/bounce-prep': { name:'Bounce Prep TV', short:'Bounce Prep', start:'/app/bounce-prep', ch:'prep', icon:'app-bounce-prep' },
     '/app/association': { name:'The Association TV', short:'Association', start:'/app/association', ch:'assoc', icon:'app-association' }
   };
+  // The other four pages install separately too (own name/icon/start page)
+  const SITE_APPS = {
+    '/': { name:'BBA Network', short:'BBA Network', start:'/', manifest:'/app/network/manifest.json', icon:'app-network' },
+    '/prep': { name:'Bounce Prep Site', short:'Prep Site', start:'/prep', manifest:'/app/prep-site/manifest.json', icon:'app-prep-site' },
+    '/association': { name:'The Association Site', short:'Assoc Site', start:'/association', manifest:'/app/association-site/manifest.json', icon:'app-association-site' },
+    '/scorekeepers': { name:'BBN Scorekeepers', short:'Scorekeepers', start:'/scorekeepers', manifest:'/app/scorekeepers/manifest.json', icon:'app-scorekeepers' }
+  };
+  const siteApp = Object.values(SITE_APPS).find(a => a.manifest === url.pathname);
+  if (siteApp) return send(res, 200, JSON.stringify({
+    name: siteApp.name, short_name: siteApp.short, start_url: siteApp.start, scope: siteApp.start, id: siteApp.start,
+    display: 'standalone', background_color: '#070708', theme_color: '#070708',
+    icons: [{ src:'/logos/'+siteApp.icon+'-180.png', sizes:'180x180', type:'image/png' },
+            { src:'/logos/'+siteApp.icon+'.png', sizes:'512x512', type:'image/png' }]
+  }), 'application/manifest+json');
   if (url.pathname.startsWith('/app/') && url.pathname.endsWith('/manifest.json')) {
     const app = APPS[url.pathname.replace('/manifest.json','')];
     if (app) return send(res, 200, JSON.stringify({
@@ -300,9 +314,21 @@ const server = http.createServer(async (req, res) => {
     const candidates = [path.join(__dirname, 'public', page), path.join(__dirname, page)];
     const file = candidates.find(f => fs.existsSync(f));
     if (!file) return send(res, 500, 'missing page', 'text/plain');
-    return fs.readFile(file, 'utf8', (err, html) =>
-      err ? send(res, 500, 'missing page', 'text/plain')
-          : send(res, 200, html, 'text/html; charset=utf-8'));
+    return fs.readFile(file, 'utf8', (err, html) => {
+      if (err) return send(res, 500, 'missing page', 'text/plain');
+      const install = SITE_APPS[url.pathname];
+      if (install) {
+        html = html
+          .replace(/<link[^>]*rel="manifest"[^>]*>/gi, '')
+          .replace(/<link[^>]*rel="apple-touch-icon"[^>]*>/gi, '')
+          .replace(/<meta[^>]*name="apple-mobile-web-app-title"[^>]*>/gi, '')
+          .replace('</head>', '<link rel="manifest" href="'+install.manifest+'">'
+            + '<meta name="apple-mobile-web-app-capable" content="yes">'
+            + '<meta name="apple-mobile-web-app-title" content="'+install.short+'">'
+            + '<link rel="apple-touch-icon" href="/logos/'+install.icon+'-180.png"></head>');
+      }
+      send(res, 200, html, 'text/html; charset=utf-8');
+    });
   }
   send(res, 404, { error: 'not found' });
 });
