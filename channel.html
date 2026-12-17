@@ -58,7 +58,7 @@
   <section class="seg on" data-ch="all">
     <img src="/logos/bbn.png" style="width:clamp(120px,22vw,230px);border-radius:50%;filter:grayscale(1) brightness(1.15)">
     <h1 id="identTitle">BBA TV <span class="red">LIVE</span></h1>
-    <div class="kicker" id="identKicker">THE HOME OF BOUNCE PREP · THE HOME OF THE BOUNCE BASKETBALL ASSOCIATION</div>
+    <div class="kicker" id="identKicker"></div>
   </section>
   <section class="seg" data-ch="all">
     <div class="kicker">BBA TV</div><h1>TV <span class="gold">GUIDE</span></h1>
@@ -124,7 +124,7 @@
   
 
   <div class="scorebar" id="scorebar"></div>
-  <div class="ticker"><div class="tag">BBA TV</div><div class="scroll" id="ticker"></div></div>
+  <div class="ticker"><div class="tag" id="tickerTag">BBA TV</div><div class="scroll" id="ticker"></div></div>
 </div>
 <script>
 const chMode = new URLSearchParams(location.search).get('ch') || 'live';
@@ -169,7 +169,9 @@ const TICKS = {
 };
 const tick = TICKS[chMode] || TICKS.live;
 document.getElementById('ticker').textContent = tick + tick;
-const IDENT = { prep:'BOUNCE PREP', assoc:'THE ASSOCIATION', live:'' };
+const IDENT = { prep:'12 PROGRAMS · TWO DIVISIONS', assoc:'SIX FOUNDING TEAMS · SEASON ONE', live:'' };
+const TAG = { prep:'BOUNCE PREP', assoc:'ASSOCIATION', live:'BBA TV' };
+document.getElementById('tickerTag').textContent = TAG[chMode] || TAG.live;
 document.getElementById('identKicker').textContent = IDENT[chMode] || '';
 if (chMode==='prep') document.getElementById('identTitle').innerHTML = 'BOUNCE <span class="red">PREP</span>';
 if (chMode==='assoc') document.getElementById('identTitle').innerHTML = 'THE <span class="red">ASSOCIATION</span>';
@@ -187,6 +189,10 @@ async function loadGuide() {
           '<div class="row"><div class="name">WEST</div><div class="meta">Empire · Sabers · Kings</div></div>' +
           '<div class="row red"><div class="name">EAST</div><div class="meta">Outlaws · Current · Pride</div></div>' +
           '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
+        : chMode === 'live'
+        ? '<div class="row"><div class="name">BBA TV LIVE</div><div class="meta">Live games and all programming · 24 hours</div></div>' +
+          '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
+          '<div class="row red"><div class="name">THE ASSOCIATION</div><div class="meta">Six founding teams · Season One</div></div>'
         : '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
           '<div class="row"><div class="name">MACK ATTACK AT ARIZONE</div><div class="meta">Scottsdale, AZ · 7:00 PM</div></div>' +
           '<div class="row"><div class="name">HILLCREST AT PERAZEN ELITE</div><div class="meta">Las Vegas, NV · 7:30 PM</div></div>' +
@@ -248,6 +254,7 @@ poll();
 
 // --- live program feed from the director studio ---
 (function(){
+  if (chMode !== 'live') return; // live director feed belongs to BBA TV Live only
   const vid = document.getElementById('liveVideo');
   const unmute = document.getElementById('unmute');
   unmute.onclick = () => { vid.muted = false; unmute.style.display = 'none'; };

@@ -252,17 +252,17 @@ const server = http.createServer(async (req, res) => {
 
   // Separate installable apps per channel
   const APPS = {
-    '/app/bba-tv': { name:'BBA TV Live', short:'BBA TV', start:'/app/bba-tv', ch:'live' },
-    '/app/bounce-prep': { name:'Bounce Prep TV', short:'Bounce Prep', start:'/app/bounce-prep', ch:'prep' },
-    '/app/association': { name:'The Association TV', short:'Association', start:'/app/association', ch:'assoc' }
+    '/app/bba-tv': { name:'BBA TV Live', short:'BBA TV', start:'/app/bba-tv', ch:'live', icon:'app-bba-tv' },
+    '/app/bounce-prep': { name:'Bounce Prep TV', short:'Bounce Prep', start:'/app/bounce-prep', ch:'prep', icon:'app-bounce-prep' },
+    '/app/association': { name:'The Association TV', short:'Association', start:'/app/association', ch:'assoc', icon:'app-association' }
   };
   if (url.pathname.startsWith('/app/') && url.pathname.endsWith('/manifest.json')) {
     const app = APPS[url.pathname.replace('/manifest.json','')];
     if (app) return send(res, 200, JSON.stringify({
-      name: app.name, short_name: app.short, start_url: app.start, scope: '/app/',
+      name: app.name, short_name: app.short, start_url: app.start, scope: app.start, id: app.start,
       display: 'standalone', background_color: '#070708', theme_color: '#070708',
-      icons: [{ src:'/logos/bbn-180.png', sizes:'180x180', type:'image/png' },
-              { src:'/logos/bbn.png', sizes:'512x512', type:'image/png' }]
+      icons: [{ src:'/logos/'+app.icon+'-180.png', sizes:'180x180', type:'image/png' },
+              { src:'/logos/'+app.icon+'.png', sizes:'512x512', type:'image/png' }]
     }), 'application/manifest+json');
   }
   if (APPS[url.pathname]) {
@@ -273,7 +273,7 @@ const server = http.createServer(async (req, res) => {
       html = html.replace('<title>', '<link rel="manifest" href="'+app.start+'/manifest.json">'
         + '<meta name="apple-mobile-web-app-capable" content="yes">'
         + '<meta name="apple-mobile-web-app-title" content="'+app.short+'">'
-        + '<link rel="apple-touch-icon" href="/logos/bbn-180.png"><title>')
+        + '<link rel="apple-touch-icon" href="/logos/'+app.icon+'-180.png"><title>')
         .replace(/<title>[^<]*<\/title>/, '<title>'+app.name+'</title>')
         .replace("new URLSearchParams(location.search).get('ch')", "'"+app.ch+"'");
       send(res,200,html,'text/html; charset=utf-8');
