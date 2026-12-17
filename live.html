@@ -266,7 +266,11 @@ function connectDirector() {
   signalWs.onclose = () => setTimeout(connectDirector, 3000);
 }
 connectDirector();
-function draw() {
+let lastDraw = 0;
+function draw(ts) {
+  requestAnimationFrame(draw);
+  if (ts && ts - lastDraw < 33) return;
+  lastDraw = ts || 0;
   const v = programVideo || $('cam');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720);
   if (v.videoWidth) {
@@ -275,7 +279,6 @@ function draw() {
     ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
   }
   if (overlayOn) drawBug();
-  requestAnimationFrame(draw);
 }
 draw();
 
