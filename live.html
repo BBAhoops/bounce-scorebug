@@ -166,15 +166,6 @@ function drawBug() {
   seg(cx + 196, 92, '#C6A227');
   ctx.fillStyle = '#0a0a0c'; ctx.font = '800 44px Arial'; ctx.textAlign = 'center';
   ctx.fillText(Math.max(0, Math.ceil(shot / 1000)), cx + 242, y + 42); ctx.textAlign = 'left';
-  if (S.mode && S.mode !== 'live') {
-    ctx.fillStyle = 'rgba(5,5,8,.72)'; ctx.fillRect(0, 0, 1280, 720);
-    ctx.fillStyle = '#fff'; ctx.font = '800 64px Arial'; ctx.textAlign = 'center';
-    const label = { pregame: 'BOUNCE PREP', halftime: 'HALFTIME', final: 'FINAL', sponsor: S.sponsorText || 'BOUNCE PREP' }[S.mode] || 'BOUNCE PREP';
-    ctx.fillText(label, 640, 330);
-    ctx.font = '800 40px Arial';
-    ctx.fillText(S.away.abbr + ' ' + S.away.score + ' — ' + S.home.score + ' ' + S.home.abbr, 640, 400);
-    ctx.textAlign = 'left';
-  }
 }
 function addTile(id, name, mediaStream, isLocal) {
   if (camTiles[id]) return;
@@ -269,7 +260,7 @@ async function newGame() {
 async function act(a) {
   if (!gameId) { await newGame(); }
   await fetch('/api/games/' + gameId + '/action', { method: 'POST',
-    headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: gamePin, ...a }) });
+    headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: gamePin, action: a }) });
 }
 function pickTeam(side, sel) {
   const t = TEAMS[sel.value];
