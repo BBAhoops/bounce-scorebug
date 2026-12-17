@@ -134,9 +134,8 @@
   </div>
 
   <div class="card">
-    <div class="label">OVERLAY LINK — PASTE INTO OBS / RESTREAM AS BROWSER SOURCE</div>
-    <div class="share" id="overlayLink"></div>
-    <div class="row"><button class="small" onclick="copyText('overlayLink')">COPY OVERLAY LINK</button></div>
+    <div class="label">ON AIR</div>
+    <div style="color:#c9c9d1;font-size:15px">The scorebug is already in the BBA TV picture — no overlay link to paste, no OBS. Just run the score.</div>
     <div class="label" style="margin-top:14px">SCOREKEEPER LINK — SHARE WITH YOUR SCORE PERSON</div>
     <div class="share" id="scoreLink"></div>
     <div class="row"><button class="small" onclick="copyText('scoreLink')">COPY SCOREKEEPER LINK</button></div>
@@ -238,7 +237,6 @@ function copyText(el) { navigator.clipboard.writeText($(el).textContent); }
   TEAMS = await (await fetch('/api/teams')).json();
   for (const sel of [$('awaySel'), $('homeSel')])
     sel.innerHTML = TEAMS.map(t => `<option>${t.name} (${t.division})</option>`).join('');
-  $('overlayLink').textContent = location.origin + '/overlay/' + id;
   $('scoreLink').textContent = location.origin + '/score/' + id;
   try { new QRCode($('qr'), { text: location.origin + '/score/' + id, width: 180, height: 180 }); } catch (_) {}
   const es = new EventSource('/api/games/' + id + '/events');

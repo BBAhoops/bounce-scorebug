@@ -343,6 +343,10 @@ const RTMP = {
 const wss = new WebSocketServer({ noServer: true });
 let director = null;              // director WebSocket
 let directorChannel = 'live';     // live | prep | assoc — feed airs on that channel + Live
+let directorOnAir = false;        // standby until the director taps GO LIVE ON BBA TV
+const viewerMatch = ch => directorChannel.endsWith('-only')
+  ? ch === directorChannel.replace('-only','')
+  : (ch === 'live' || ch === directorChannel);
 const cameras = new Map();
 const viewers = new Map();        // id -> {ws, name}
 server.on('upgrade', (req, socket, head) => {
@@ -358,15 +362,18 @@ function signal(ws) {
     if (m.type === 'hello' && m.role === 'director') {
       director = ws; me = { role: 'director' };
       if (m.channel) directorChannel = m.channel;
+      directorOnAir = m.onAir === true;
       for (const [id, c] of cameras) ws.send(JSON.stringify({ type: 'camera-joined', id, name: c.name }));
-      for (const [id, v] of viewers) if ((directorChannel.endsWith('-only') ? v.channel === directorChannel.replace('-only','') : (v.channel === 'live' || v.channel === directorChannel)))
+      if (directorOnAir) for (const [id, v] of viewers) if (viewerMatch(v.channel))
         ws.send(JSON.stringify({ type: 'viewer-joined', id }));
     } else if (m.type === 'set-channel' && me && me.role === 'director') {
       directorChannel = m.channel || 'live';
-      for (const [id, v] of viewers) {
-        const match = (directorChannel.endsWith('-only') ? v.channel === directorChannel.replace('-only','') : (v.channel === 'live' || v.channel === directorChannel));
-        ws.send(JSON.stringify({ type: match ? 'viewer-joined' : 'viewer-left', id }));
-      }
+      if (directorOnAir) for (const [id, v] of viewers)
+        ws.send(JSON.stringify({ type: viewerMatch(v.channel) ? 'viewer-joined' : 'viewer-left', id }));
+    } else if (m.type === 'set-onair' && me && me.role === 'director') {
+      directorOnAir = m.onAir === true;
+      for (const [id, v] of viewers)
+        ws.send(JSON.stringify({ type: (directorOnAir && viewerMatch(v.channel)) ? 'viewer-joined' : 'viewer-left', id }));
     } else if (m.type === 'hello' && m.role === 'camera') {
       me = { role: 'camera', id: m.id };
       cameras.set(m.id, { ws, name: m.name || 'Camera' });
@@ -375,7 +382,7 @@ function signal(ws) {
     } else if (m.type === 'hello' && m.role === 'viewer') {
       me = { role: 'viewer', id: m.id };
       viewers.set(m.id, { ws, channel: m.channel || 'live' });
-      if (director && director.readyState === 1 && (directorChannel.endsWith('-only') ? (m.channel || 'live') === directorChannel.replace('-only','') : ((m.channel || 'live') === 'live' || m.channel === directorChannel)))
+      if (director && director.readyState === 1 && directorOnAir && viewerMatch(m.channel || 'live'))
         director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
     } else if (m.to === 'director') {
       if (director && director.readyState === 1) director.send(JSON.stringify(m));
@@ -391,7 +398,7 @@ function signal(ws) {
   });
   ws.on('close', () => {
     if (!me) return;
-    if (me.role === 'director' && director === ws) director = null;
+    if (me.role === 'director' && director === ws) { director = null; directorOnAir = false; }
     if (me.role === 'viewer') {
       viewers.delete(me.id);
       if (director && director.readyState === 1)
