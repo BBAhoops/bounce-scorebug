@@ -161,10 +161,15 @@ poll();
           vid.srcObject = remoteStream;
           if (ev.track.kind === 'video') {
             vid.style.display = 'block';
-            unmute.style.display = 'block';
+            unmute.style.display = vid.muted ? 'block' : 'none';
             document.getElementById('liveTag').style.display = 'block';
           }
-          vid.play().catch(()=>{});
+          vid.play().catch(() => {
+            // Autoplay with sound blocked (e.g. feed reconnected after
+            // unmute): fall back to muted picture + TAP FOR SOUND.
+            vid.muted = true; unmute.style.display = 'block';
+            vid.play().catch(()=>{});
+          });
         };
         pc.onicecandidate = ev => { if (ev.candidate) ws.send(JSON.stringify({ type: 'viewer-ice', to: 'director', from: id, candidate: ev.candidate })); };
         pc.onconnectionstatechange = () => {
