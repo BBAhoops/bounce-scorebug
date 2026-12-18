@@ -322,9 +322,17 @@ poll();
 <button id="swivelBtn" style="position:fixed;right:14px;bottom:64px;z-index:60;background:#C00020;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">⟳ SWIVEL</button>
 <script>
 let swiveled=false;
-document.getElementById('swivelBtn').onclick=()=>{
-  const playing=[document.getElementById('playoutVideo'),document.getElementById('liveVideo')]
+const swivelBtn=document.getElementById('swivelBtn');
+function playingVideo(){
+  return [document.getElementById('playoutVideo'),document.getElementById('liveVideo')]
     .find(v=>v && v.style.display!=='none' && (v.srcObject || v.currentSrc));
+}
+// SWIVEL only exists when there is a video to swivel. On the Prep and
+// Association screen rotations there is no video, so no dead button.
+function syncSwivel(){ swivelBtn.style.display = playingVideo() ? 'block' : 'none'; }
+syncSwivel(); setInterval(syncSwivel,1000);
+swivelBtn.onclick=()=>{
+  const playing=playingVideo();
   if(playing && playing.webkitEnterFullscreen){ try{playing.webkitEnterFullscreen();return;}catch(_){} }
   if(playing && playing.requestFullscreen){ playing.requestFullscreen().catch(()=>{}); }
 };
