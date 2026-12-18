@@ -349,4 +349,6 @@ if (window.self !== window.top) {
   document.head.appendChild(s);
 }
 </script>
+
+<script>window.addEventListener('message',e=>{ if(e.data==='unmute'){ document.querySelectorAll('video').forEach(v=>v.muted=false); const u=document.getElementById('unmute'); if(u)u.style.display='none'; } });</script>
 </body></html>
