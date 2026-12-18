@@ -347,4 +347,14 @@ if (window.self !== window.top) {
 </script>
 
 <script>window.addEventListener('message',e=>{ if(e.data==='unmute'){ document.querySelectorAll('video').forEach(v=>v.muted=false); const u=document.getElementById('unmute'); if(u)u.style.display='none'; } });</script>
+
+<script>
+(function(){
+  const b=document.getElementById('swivelBtn'); if(!b) return;
+  b.style.opacity='0'; b.style.pointerEvents='none'; b.style.transition='opacity .25s';
+  let t;
+  function show(){ if(b.style.display==='none')return; b.style.opacity='1'; b.style.pointerEvents='auto'; clearTimeout(t); t=setTimeout(()=>{b.style.opacity='0';b.style.pointerEvents='none';},3000); }
+  document.addEventListener('click',show); document.addEventListener('touchstart',show,{passive:true});
+})();
+</script>
 </body></html>
