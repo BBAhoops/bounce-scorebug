@@ -211,7 +211,7 @@ async function checkPlayout() {
   try {
     const { guide } = await (await fetch('/api/guide')).json();
     const now = Date.now();
-    const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-full-intro.mp4',channel:'live',time:0} : null);
+    const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-loop-v2.mp4',channel:'live',time:0} : null);
     const liveFeed = document.getElementById('liveVideo');
     if (active && !(liveFeed && liveFeed.srcObject)) {
       if (playoutFile !== active.file) {
