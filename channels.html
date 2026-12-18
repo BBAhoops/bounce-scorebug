@@ -51,6 +51,9 @@ a.card.blue{border-top-color:#2E7DE1}
 .tickerbar .scroll{display:inline-block;font-weight:700;letter-spacing:1px;font-size:13px;color:#d8d8de;animation:scroll 40s linear infinite}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .foot{text-align:center;color:#55555e;font-size:13px;letter-spacing:3px;padding:26px 14px 34px}
+.preview{position:sticky;top:76px;z-index:40;background:#000}
+.hero{position:sticky;top:0;z-index:40;background:#070708}
+.section{position:relative;z-index:1}
 </style></head><body>
 <header class="topbar">
 <img src="/logos/bbn.png" alt="BBA Network">
@@ -68,7 +71,7 @@ a.card.blue{border-top-color:#2E7DE1}
 <div id="npMeta" style="color:#9a9aa2;font-size:15px;margin-top:4px">BBA Network · 3 channels · live 24 hours</div>
 </div>
 <div class="nowbar"><div id="nowWatching">NOTHING STREAMING</div>
-<a id="fullScreen" href="/channel">WATCH FULL SCREEN ›</a></div>
+<a id="fullScreen" href="/channel">⛶ EXPAND / FULL SCREEN ›</a></div>
 </div>
 <div class="section"><h2>TV <span>GUIDE</span></h2>
 <div id="guideClock" style="color:#d8d8de;font-weight:700;letter-spacing:1px;font-size:18px;margin-bottom:10px"></div>
@@ -123,7 +126,7 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
     const fs=document.getElementById('fullScreen'); fs.href=href; fs.style.display='block';
     document.querySelectorAll('#epg tr').forEach(tr=>tr.classList.remove('active'));
     const tr=a.closest('tr'); if(tr) tr.classList.add('active');
-    window.scrollTo({top:0,behavior:'smooth'});
+    /* stay in guide — preview plays, viewer chooses to expand */
   }));
 })();
 function clock(){const d=new Date();document.getElementById('guideClock').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})+' | '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
