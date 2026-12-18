@@ -341,4 +341,12 @@ document.getElementById('swivelBtn').onclick=async()=>{
   }
 };
 </script>
+
+<script>
+if (window.self !== window.top) {
+  const s=document.createElement('style');
+  s.textContent='#swivelBtn,#unmute{display:none !important} body{pointer-events:none} video::-webkit-media-controls{display:none !important}';
+  document.head.appendChild(s);
+}
+</script>
 </body></html>
