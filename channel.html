@@ -358,11 +358,13 @@ if (window.self !== window.top) {
 })();
 </script>
 
-<div id="bottomGuide" style="position:fixed;left:0;right:0;bottom:28px;z-index:40;background:rgba(0,0,0,.88);color:#fff;font-family:Arial,sans-serif;padding:8px 12px;display:flex;gap:18px;overflow-x:auto;white-space:nowrap;font-size:14px">
-<span style="color:#C6A227;font-weight:900">TV GUIDE</span>
-<span><b style="color:#ff3b30">● LIVE</b> CH 1 BBA TV LIVE</span>
-<span>CH 2 BOUNCE PREP</span>
-<span>CH 3 THE ASSOCIATION</span>
-<span>UP NEXT: LIVE GAMES</span>
-</div>
+<div id="bottomGuide" style="position:fixed;left:0;right:0;bottom:28px;z-index:40;background:rgba(0,0,0,.88);color:#fff;font-family:Arial,sans-serif;padding:8px 12px;display:flex;gap:18px;overflow-x:auto;white-space:nowrap;font-size:14px"></div>
+<script>
+(function(){const ch=new URLSearchParams(location.search).get('ch')||'live';const g=document.getElementById('bottomGuide');
+const guides={
+live:'<span style="color:#C6A227;font-weight:900">TV GUIDE</span><span><b style="color:#ff3b30">● LIVE</b> CH 1 BBA TV LIVE</span><a href="/channel?ch=prep" style="color:#fff">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff">CH 3 THE ASSOCIATION</a><span>UP NEXT: LIVE GAMES</span>',
+prep:'<span style="color:#C6A227;font-weight:900">BOUNCE PREP GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900">● LIVE</a><span>UTAH PREP</span><span>HILLCREST PREP</span><span>IMPACT</span><span>PERAZEN ELITE</span><span>MACK ATTACK</span><span>CSA</span><span>DA TRAP</span><span>GRIND</span><span>LAYTON CHRISTIAN</span><span>ASCENDING LIFE</span><span>ELITE PREP</span><span>ARIZONE</span>',
+assoc:'<span style="color:#C6A227;font-weight:900">ASSOCIATION GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900">● LIVE</a><span>LAS VEGAS EMPIRE</span><span>CENTENNIAL SABERS</span><span>SUMMERLIN KINGS</span><span>BLUE DIAMOND OUTLAWS</span><span>BOULDER CITY CURRENT</span><span>EASTSIDE PRIDE</span><span>SEASON ONE JUNE 2027</span>'};
+g.innerHTML=guides[ch]||guides.live;})();
+</script>
 </body></html>
