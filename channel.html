@@ -51,8 +51,6 @@
   .match .mmeta { color:#9a9aa2; font-size:clamp(11px,1.7vw,15px); font-weight:700; margin-top:3px; }
 
 video,img{object-fit:contain !important;background:#000}
-body.swivel-rotated .stage{position:fixed;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
-body.swivel-rotated #swivelBtn{bottom:auto;top:14px}
 .stage{width:100vw;height:100dvh;overflow:hidden}
 </style></head><body>
 <div class="stage">
@@ -324,21 +322,11 @@ poll();
 <button id="swivelBtn" style="position:fixed;right:14px;bottom:64px;z-index:60;background:#C00020;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">⟳ SWIVEL</button>
 <script>
 let swiveled=false;
-document.getElementById('swivelBtn').onclick=async()=>{
-  const playing=[document.getElementById('liveVideo'),document.getElementById('playoutVideo')]
+document.getElementById('swivelBtn').onclick=()=>{
+  const playing=[document.getElementById('playoutVideo'),document.getElementById('liveVideo')]
     .find(v=>v && v.style.display!=='none' && (v.srcObject || v.currentSrc));
-  // iPhone Safari: only a <video> can go fullscreen — use the playing one
-  if(playing && playing.webkitEnterFullscreen && !document.fullscreenElement){
-    try{ playing.webkitEnterFullscreen(); return; }catch(_){}
-  }
-  swiveled=!swiveled;
-  try{
-    if(swiveled){ await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); }
-    else { try{screen.orientation.unlock();}catch(_){} if(document.fullscreenElement) await document.exitFullscreen(); }
-    document.body.classList.remove('swivel-rotated');
-  }catch(_){
-    document.body.classList.toggle('swivel-rotated', swiveled);
-  }
+  if(playing && playing.webkitEnterFullscreen){ try{playing.webkitEnterFullscreen();return;}catch(_){} }
+  if(playing && playing.requestFullscreen){ playing.requestFullscreen().catch(()=>{}); }
 };
 </script>
 
