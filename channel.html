@@ -194,9 +194,9 @@ async function loadGuide() {
           '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
         : chMode === 'live'
         ? '<div class="row"><div class="name">BBA TV LIVE</div><div class="meta">Live games and all programming · 24 hours</div></div>' +
-          '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
+          '<div class="row"><div class="name">BOUNCE PREP — WEEK 1</div><div class="meta">Opening night · 5 games</div></div>' +
           '<div class="row red"><div class="name">THE ASSOCIATION</div><div class="meta">Six founding teams · Season One</div></div>'
-        : '<div class="row"><div class="name">BOUNCE PREP — GAME 1</div><div class="meta">Opening night · 5 games</div></div>' +
+        : '<div class="row"><div class="name">BOUNCE PREP — WEEK 1</div><div class="meta">Opening night · 5 games</div></div>' +
           '<div class="row"><div class="name">MACK ATTACK AT ARIZONE</div><div class="meta">Scottsdale, AZ · 7:00 PM</div></div>' +
           '<div class="row"><div class="name">HILLCREST AT PERAZEN ELITE</div><div class="meta">Las Vegas, NV · 7:30 PM</div></div>' +
           '<div class="row red"><div class="name">IMPACT AT LAYTON CHRISTIAN</div><div class="meta">Layton, UT · 7:30 PM</div></div>');
@@ -388,12 +388,5 @@ img,video{max-width:100%;height:auto}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
 
-<div id="prepBracket" style="display:none;position:fixed;inset:0;z-index:20;background:#050505;color:#fff;font-family:Arial;padding:5vh 4vw 100px">
-<h1 style="text-align:center">BOUNCE PREP <span style="color:#C00020">PLAYOFF BRACKET</span></h1>
-<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:clamp(11px,2vw,20px);gap:14px;text-align:center;font-weight:900">
-<div>QUARTERFINALS<br><br>3 vs 6<br><br>4 vs 5</div><div>SEMIFINALS<br><br>1 vs QF Winner<br><br>2 vs QF Winner</div><div>DIVISION FINAL<br><br>Pacific Champion<br>vs<br>Mountain Champion</div><div style="color:#C6A227">FINALS<br><br>ONE CHAMPION</div>
-</div><p style="text-align:center">Pacific & Mountain — Top two seeds bye</p></div>
-<script>
-if(new URLSearchParams(location.search).get('ch')==='prep'){let on=false;setInterval(()=>{on=!on;document.getElementById('prepBracket').style.display=on?'block':'none'},20000)}
-</script>
+<iframe id="prepBracket" src="/prep#bracket" style="display:none;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:20;background:#050505"></iframe><script>if(new URLSearchParams(location.search).get("ch")==="prep"){let on=false;setInterval(()=>{on=!on;document.getElementById("prepBracket").style.display=on?"block":"none"},20000)}</script>
 </body></html>
