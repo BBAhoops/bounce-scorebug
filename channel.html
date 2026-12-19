@@ -211,7 +211,7 @@ async function checkPlayout() {
   try {
     const { guide } = await (await fetch('/api/guide')).json();
     const now = Date.now();
-    const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-loop-v3.mp4',channel:'live',time:0} : null);
+    const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-loop-v4.mp4',channel:'live',time:0} : null);
     const liveFeed = document.getElementById('liveVideo');
     if (active && !(liveFeed && liveFeed.srcObject)) {
       if (playoutFile !== active.file) {
@@ -341,7 +341,7 @@ swivelBtn.onclick=()=>{
 <script>
 if (window.self !== window.top) {
   const s=document.createElement('style');
-  s.textContent='#swivelBtn,#unmute,#bottomGuide{display:none !important} body{pointer-events:none} video::-webkit-media-controls{display:none !important}';
+  s.textContent='#swivelBtn,#unmute,#bottomGuide,#guideBtn,.ticker{display:none !important} body{pointer-events:none} video::-webkit-media-controls{display:none !important}';
   document.head.appendChild(s);
 }
 </script>
@@ -389,5 +389,5 @@ img,video{max-width:100%;height:auto}
 </style>
 
 <iframe id="prepBracket" src="/prep#/bracket?tv=1" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);border:0;z-index:15;background:#050505;pointer-events:none"></iframe><script>if(new URLSearchParams(location.search).get("ch")==="prep"){let on=false;setInterval(()=>{on=!on;document.getElementById("prepBracket").style.display=on?"block":"none"},20000)}</script>
-<button id="guideBtn" style="position:fixed;right:16px;bottom:120px;z-index:50;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(6px);border:0;padding:14px 22px;font-weight:800;border-radius:8px">GUIDE</button>
-<div id="guidePanel" style="display:none;position:fixed;inset:0;z-index:40;background:#050514"><button onclick="this.parentNode.style.display='none'" style="position:absolute;right:16px;top:16px;z-index:2;padding:12px 20px;font-weight:800">CLOSE</button><iframe src="/" style="width:100%;height:100%;border:0"></iframe></div><script>document.getElementById("guideBtn").onclick=()=>{document.getElementById("guidePanel").style.display="block";document.getElementById("guideBtn").style.display="none"}</script><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script></body></html>
+<button id="guideBtn" style="position:fixed;right:16px;bottom:120px;z-index:50;background:rgba(0,0,0,.18);color:rgba(255,255,255,.55);opacity:.65;border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(6px);border:0;padding:14px 22px;font-weight:800;border-radius:8px">GUIDE</button>
+<div id="guidePanel" style="display:none;position:fixed;inset:0;z-index:40;background:#050514"><button onclick="this.parentNode.style.display='none';document.getElementById('guideBtn').style.display='block'" style="position:absolute;right:16px;top:16px;z-index:2;padding:12px 20px;font-weight:800">CLOSE</button><iframe src="/" style="width:100%;height:100%;border:0"></iframe></div><script>document.getElementById("guideBtn").onclick=()=>{document.getElementById("guidePanel").style.display="block";document.getElementById("guideBtn").style.display="none"}</script><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script></body></html>

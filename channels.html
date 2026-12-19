@@ -50,7 +50,7 @@ a.card.red{border-top-color:#C00020}
 a.card.blue{border-top-color:#2E7DE1}
 .card .t{font-size:26px;font-weight:700;letter-spacing:1px}
 .card .d{color:#9a9aa2;font-size:15px;margin-top:4px;line-height:1.45}
-.tickerbar{background:#000;border-top:2px solid #C6A227;overflow:hidden;white-space:nowrap;padding:7px 0}
+.tickerbar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#000;border-top:2px solid #C6A227;overflow:hidden;white-space:nowrap;padding:7px 0}body{padding-bottom:38px}
 .tickerbar .scroll{display:inline-block;font-weight:700;letter-spacing:1px;font-size:13px;color:#d8d8de;animation:scroll 40s linear infinite}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .foot{text-align:center;color:#55555e;font-size:13px;letter-spacing:3px;padding:26px 14px 34px}
@@ -102,7 +102,7 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   const slots=[0,1,2,3,4].map(i=>new Date(now.getTime()+i*3600000));
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   const rows=[
-    {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — GAME 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
+    {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['GAME 1','Mack Attack at Arizone · 7:00 PM'],['GAME 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
     {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]}
   ];
