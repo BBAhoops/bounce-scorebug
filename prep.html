@@ -946,7 +946,7 @@ function scheduleListHTML(filterId){
     var shown=filterId?games.filter(function(g){return TEAMS[g[0]].id===filterId||TEAMS[g[1]].id===filterId}):games;
     if(!shown.length)return '';
     var tips=shown.length===1?'Tip '+shown[0][2]:'Tips '+shown[0][2]+'\u2013'+shown[shown.length-1][2];
-    return '<div class="roundBlock"><div class="roundHead"><h3>Game '+(i+1)+' <span>\u00B7 '+fmtDate(GAME_DATES[i])+'</span></h3>'
+    return '<div class="roundBlock"><div class="roundHead"><h3>Week '+(i+1)+' <span>\u00B7 '+fmtDate(GAME_DATES[i])+'</span></h3>'
       +'<span class="rgames">'+shown.length+(shown.length===1?' Matchup':' Matchups')+' \u00B7 '+tips+'</span></div>'
       +shown.map(function(g){return gameRowHTML(g)}).join('')+'</div>';
   }).join('');
