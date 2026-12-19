@@ -103,7 +103,7 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   const rows=[
     {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
-    {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['GAME 1','Mack Attack at Arizone · 7:00 PM'],['GAME 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
+    {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['WEEK 1','Mack Attack at Arizone · 7:00 PM'],['WEEK 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
     {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]}
   ];
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
@@ -161,4 +161,34 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script><script id="autoPreview">window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("*")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))</script><style>iframe,video{max-height:45vh!important}</style></body></html>
+<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script><script id="autoPreview">window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("*")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))</script><style>iframe,video{max-height:45vh!important}</style>
+<style id="tvLayoutFix">
+/* TV layout first (Dec 19): undo tail hacks that froze the guide on TV.
+   guideScrollFix set html,body{overflow:hidden} -> page could not scroll.
+   iframe,video{max-height:45vh} squashed the preview. Hero+preview both
+   sticky overlapped. All overridden here, nothing removed. */
+html,body{height:auto!important;overflow-y:auto!important;overflow-x:hidden!important}
+iframe,video{max-height:none!important}
+.hero{position:relative!important;top:auto!important}
+.preview{position:sticky;top:84px;z-index:40}
+.epg{overflow:auto!important;-webkit-overflow-scrolling:touch;max-height:70vh}
+.epg table{overflow:visible}
+@media(min-width:1024px){
+  .hero,.section{max-width:1500px;padding-left:40px;padding-right:40px}
+  .preview{width:min(1050px,calc(54vh*16/9));margin:0 auto}
+  .tickerbar{padding:11px 0}
+  .tickerbar .scroll{font-size:19px}
+  body{padding-bottom:56px}
+  .epg .name{font-size:23px}.epg .pt{font-size:19px}.epg .pm{font-size:16px}
+  .epg th{font-size:17px}.epg td{padding:14px 16px}
+}
+/* Guide-only mode when opened from a channel GUIDE button: no second
+   preview, no second ticker, just the scrollable guide. */
+body.guideOnly .topbar,body.guideOnly .hero,body.guideOnly .tickerbar,
+body.guideOnly .foot,body.guideOnly .section+.section{display:none!important}
+body.guideOnly .section{max-width:none;padding:20px 28px 28px}
+body.guideOnly .epg{max-height:calc(100vh - 190px)}
+</style>
+<script>if(new URLSearchParams(location.search).get('guide')==='1'){document.body.classList.add('guideOnly');
+document.addEventListener('click',e=>{const a=e.target.closest('#epg a,.chanPick');if(a){e.preventDefault();e.stopPropagation();window.top.location.href=a.getAttribute('href');}},true);}</script>
+</body></html>
