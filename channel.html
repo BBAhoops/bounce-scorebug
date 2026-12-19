@@ -371,4 +371,13 @@ let pausedUntil=0;
 setInterval(()=>{ if(Date.now()<pausedUntil) return; const max=g.scrollWidth-g.clientWidth; if(max<=0) return; g.scrollLeft+=1; if(g.scrollLeft>=max-1){ pausedUntil=Date.now()+2500; setTimeout(()=>{g.scrollLeft=0;},2500);} },40);
 })();
 </script>
+
+<style>
+body.prepMode h1{font-size:clamp(26px,4.5vw,52px)!important}
+body.prepMode .row .name{font-size:clamp(14px,2vw,20px)!important}
+body.prepMode .row .rank{font-size:clamp(16px,2.4vw,24px)!important}
+body.prepMode .match .mtitle{font-size:clamp(12px,1.8vw,17px)!important}
+body.prepMode .slide{padding:4vh 5vw 90px!important;overflow:hidden}
+</style>
+<script>if(new URLSearchParams(location.search).get('ch')==='prep')document.body.classList.add('prepMode')</script>
 </body></html>
