@@ -9,7 +9,7 @@
   body { background:#050506; color:#fff; }
   .stage { position:relative; width:100%; height:100dvh; overflow:hidden;
     background:radial-gradient(ellipse at 50% 35%, #1a1a20 0%, #050506 70%); }
-  .bug { position:absolute; top:18px; right:18px; display:flex; align-items:center; gap:10px; z-index:5; }
+  .bug { position:absolute; top:18px; right:18px; display:flex; align-items:center; gap:10px; z-index:64; }
   .bug img { width:64px; height:64px; border-radius:50%; }
   .live { background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6); font-weight:800; letter-spacing:2px; padding:6px 14px; border-radius:6px; display:none; }
   .seg { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
@@ -35,9 +35,9 @@
   .ticker .scroll { white-space:nowrap; font-weight:800; letter-spacing:1px; font-size:13px; color:#d8d8de;
     animation:scroll 40s linear infinite; padding-left:20px; }
   @keyframes scroll { from { transform:translateX(0);} to { transform:translateX(-50%);} }
-  .scorebar { position:absolute; left:24px; bottom:64px; z-index:5; display:none;
-    background:#101014; border-top:5px solid #C6A227; padding:12px 20px; font-weight:800;
-    font-size:clamp(16px,2.6vw,26px); letter-spacing:1px; }
+  .scorebar { position:absolute; left:18px; bottom:104px; z-index:64; display:none;
+    background:#101014; border-top:3px solid #C6A227; padding:8px 12px; font-weight:800;
+    font-size:clamp(13px,1.8vw,18px); letter-spacing:1px; }
 
   .match { display:flex; align-items:center; justify-content:center; gap:18px; background:rgba(20,20,24,.88);
     border-left:6px solid #2E7DE1; padding:10px 18px; margin:8px auto; width:min(920px,94vw); }
@@ -54,7 +54,7 @@ video,img{object-fit:contain !important;background:#000}
 .stage{width:100vw;height:100dvh;overflow:hidden}
 </style></head><body>
 <div class="stage">
-  <video id="liveVideo" playsinline webkit-playsinline disablepictureinpicture autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:8;background:#000"></video>
+  <video id="liveVideo" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:30;background:#000;pointer-events:none"></video>
   <button id="unmute" style="display:none;position:absolute;left:18px;bottom:76px;z-index:45;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
@@ -213,7 +213,7 @@ async function checkPlayout() {
     const now = Date.now();
     const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-loop-v4.mp4',channel:'live',time:0} : null);
     const liveFeed = document.getElementById('liveVideo');
-    if (active && !window.__bbaOnAir && !(liveFeed && liveFeed.srcObject)) {
+    if (active && !window.__bbaOnAir && !document.body.classList.contains('bbaOnAir') && !(liveFeed && liveFeed.srcObject && window.__webrtcLive)) {
       if (playoutFile !== active.file) {
         playoutFile = active.file;
         if (!playoutEl) {
@@ -248,9 +248,9 @@ setInterval(() => {
 // live takeover state
 async function poll() {
   try {
-    const r = await (await fetch('/api/onair')).json();
+    const r = await (await fetch('/api/onair?ch=' + encodeURIComponent(chMode))).json();
     const feedLive = document.getElementById('liveVideo').style.display === 'block';
-    document.getElementById('liveTag').style.display = (r.onAir || feedLive) ? 'block' : 'none';
+    document.getElementById('liveTag').style.display = (r.onAir || feedLive || window.__bbaOnAir) ? 'block' : 'none';
     document.getElementById('scorebar').style.display = 'none';
   } catch (_) {}
   setTimeout(poll, 4000);
@@ -277,7 +277,7 @@ poll();
         pendingIce = [];
         pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
         pc.ontrack = ev => {
-          window.__webrtcLive = true; // low-latency path wins the race over HLS
+          if (ev.track.kind === 'video') window.__webrtcLive = true; // video only: low-latency path wins over HLS
           if (vid.getAttribute('src')) { vid.removeAttribute('src'); }
           try { ev.receiver.jitterBufferTarget = 0; } catch (_) {}
           // Collect every track into ONE stream. Assigning ev.streams[0]
@@ -398,7 +398,7 @@ img,video{max-width:100%;height:auto}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
 
-<iframe id="prepBracket" src="/prep#/bracket?tv=1" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);border:0;z-index:15;background:#050505;pointer-events:none"></iframe><script>if(new URLSearchParams(location.search).get("ch")==="prep"){let on=false;setInterval(()=>{on=!on;document.getElementById("prepBracket").style.display=on?"block":"none"},20000)}</script>
+<iframe id="prepBracket" src="/prep#/bracket?tv=1" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);border:0;z-index:15;background:#050505;pointer-events:none"></iframe><script>if(new URLSearchParams(location.search).get("ch")==="prep"){let on=false;setInterval(()=>{if(window.__bbaOnAir){document.getElementById("prepBracket").style.display="none";return}on=!on;document.getElementById("prepBracket").style.display=on?"block":"none"},20000)}</script>
 <button id="guideBtn" style="position:fixed;right:16px;bottom:120px;z-index:50;background:rgba(0,0,0,.18);color:rgba(255,255,255,.55);opacity:.65;border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(6px);border:0;padding:14px 22px;font-weight:800;border-radius:8px">GUIDE</button>
 <div id="guidePanel" style="display:none;position:fixed;inset:0;z-index:40;background:#050514"><button onclick="this.parentNode.style.display='none';document.getElementById('guideBtn').style.display='block'" style="position:absolute;right:16px;top:16px;z-index:2;padding:12px 20px;font-weight:800">CLOSE</button><iframe id="guideFrame" data-src="/?guide=1" style="width:100%;height:100%;border:0"></iframe></div><script>document.getElementById("guideBtn").onclick=()=>{const f=document.getElementById("guideFrame");if(f&&!f.src)f.src=f.dataset.src;document.getElementById("guidePanel").style.display="block";document.getElementById("guideBtn").style.display="none"}</script><!-- PacWest scores are in TICKS, first in ticker -->
 <style id="tvLayoutFix">
@@ -845,15 +845,17 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
   },1000);
   function setOnAir(next, hls, latency){
     if(latency) window.__bbaLatency=latency;
-    if(next===onAir){ if(next){ if(hls&&hls!==hlsUrl){hlsUrl=hls;session++;} playHls(); } return; }
+    if(next===onAir){ if(next){ document.body.classList.add('bbaOnAir'); if(window.__stopPlayout)window.__stopPlayout(); if(hls&&hls!==hlsUrl){hlsUrl=hls;session++;} playHls(); } return; }
     onAir=next; window.__bbaOnAir=next; hlsUrl=hls||hlsUrl;
     if(next){
       session++;
+      document.body.classList.add('bbaOnAir');
       if(window.__stopPlayout)window.__stopPlayout(); // loop OFF, immediately
       showLiveTag(true);
       vid.style.display='block'; // live slate, nothing else playing
       playHls(); armHlsRetry();
     }else{
+      document.body.classList.remove('bbaOnAir');
       clearInterval(retryT); clearTimeout(failT); curSrc=null; window.__webrtcLive=false;
       vid.pause(); vid.removeAttribute('src'); vid.srcObject=null; vid.load();
       vid.style.display='none'; if(unmute)unmute.style.display='none';
@@ -976,6 +978,105 @@ body.guideOpen #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
     sheet.classList.add('mirrorOpen');
     btn.classList.remove('mirrorShow');
   });
+})();
+</script>
+
+<style id="liveOverlayFix">
+/* Dec 20 (Trevill): loop was playing OVER the live feed and the score
+   overlay sat behind the ticker. Layer order, bottom to top:
+   slides/playout loop (7) < Prep bracket (15) < LIVE video (30)
+   < guide panel (60) < still strip (65) < controls (66) < ticker (70).
+   While on air, loop/slides/bracket are removed from display entirely
+   — live fully covers, nothing else playing. Guide-open preview:
+   live (63) above loop (62). Scorebar smaller, above ticker+strip. */
+#liveVideo{z-index:30!important;pointer-events:none!important}
+#playoutVideo{z-index:7!important;pointer-events:none!important}
+body.guideOpen #liveVideo{z-index:63!important}
+body.guideOpen #playoutVideo{z-index:62!important}
+body.bbaOnAir #playoutVideo,body.bbaOnAir #prepBracket,body.bbaOnAir .seg{display:none!important}
+body.bbaOnAir #liveVideo{display:block!important}
+.scorebar{left:18px!important;bottom:104px!important;z-index:64!important;
+  padding:8px 12px!important;font-size:clamp(13px,1.8vw,18px)!important;border-top-width:3px!important}
+#liveVideo::-webkit-media-controls,#playoutVideo::-webkit-media-controls,
+#liveVideo::-webkit-media-controls-enclosure,#playoutVideo::-webkit-media-controls-enclosure,
+#liveVideo::-webkit-media-controls-panel,#playoutVideo::-webkit-media-controls-panel,
+#liveVideo::-webkit-media-controls-start-playback-button,
+#playoutVideo::-webkit-media-controls-start-playback-button,
+#liveVideo::-webkit-media-controls-overlay-play-button,
+#playoutVideo::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none!important}
+</style>
+<script id="liveOverlayGuard">
+/* Dec 20 guard: whatever path restarted it (playout timer, bracket
+   rotation, slide rotation, guide-open stacking), while the server
+   says this channel is on air the loop is paused+removed and the
+   bracket/slides stay hidden. Runs 4x/sec; cheap DOM checks only.
+   Off air it does nothing — loop returns via __restartPlayout. */
+(function(){
+  function enforce(){
+    var on=!!window.__bbaOnAir;
+    document.body.classList.toggle('bbaOnAir',on);
+    if(!on) return;
+    var loop=document.getElementById('playoutVideo');
+    if(loop){ try{loop.pause();}catch(_){} loop.remove(); }
+    var br=document.getElementById('prepBracket');
+    if(br&&br.style.display!=='none') br.style.display='none';
+    var vid=document.getElementById('liveVideo');
+    if(vid&&vid.style.display!=='block') vid.style.display='block';
+  }
+  enforce(); setInterval(enforce,250);
+})();
+</script>
+
+<style id="celebStyle">
+/* Centered score overlay, above ticker+strip. */
+.scorebar{left:50%!important;right:auto!important;transform:translateX(-50%);text-align:center;max-width:94vw;white-space:nowrap}
+#celebOverlay{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:64;
+  background:rgba(10,10,12,.92);border-top:8px solid #C6A227;color:#fff;text-align:center;
+  padding:22px 54px;opacity:0;pointer-events:none;font-family:Arial,sans-serif;
+  clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
+#celebOverlay.show{animation:celebPop 2.8s ease forwards}
+#celebOverlay .big{font-size:clamp(44px,9vw,96px);font-weight:900;line-height:1}
+#celebOverlay .sub{color:#C6A227;font-size:clamp(15px,2.6vw,30px);font-weight:800;letter-spacing:2px;margin-top:6px}
+@keyframes celebPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+ 14%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}
+ 22%{transform:translate(-50%,-50%) scale(1)}
+ 82%{opacity:1}100%{opacity:0;transform:translate(-50%,-54%) scale(1)}}
+</style>
+<div id="celebOverlay"><div class="big" id="celebBig">3PT!</div><div class="sub" id="celebSub">LIGHTS OUT</div></div>
+<script id="celebChannel">
+/* Channel-side celebration. The Studio canvas burns the same
+   animation into the live feed, so while live video is on air this
+   DOM version stays out of the way (no double). It fires only when
+   the live picture is not showing. Original text/gesture only. */
+(function(){
+  var prev=null, gid=null;
+  function show(type,abbr,color){
+    var vid=document.getElementById('liveVideo');
+    if(document.body.classList.contains('bbaOnAir')||(vid&&vid.style.display==='block')) return;
+    var o=document.getElementById('celebOverlay'); if(!o) return;
+    document.getElementById('celebBig').textContent=type==='dunk'?'SLAM!':'3PT!';
+    document.getElementById('celebSub').textContent=(abbr?abbr+' · ':'')+(type==='dunk'?'THROW IT DOWN':'LIGHTS OUT');
+    o.style.borderTopColor=color||'#C6A227';
+    o.classList.remove('show'); void o.offsetWidth; o.classList.add('show');
+  }
+  window.__celebShow=show;
+  function check(next){
+    if(prev&&next){ ['away','home'].forEach(function(side){
+      if(prev[side]&&next[side]&&next[side].score-prev[side].score===3)
+        show('3pt',next[side].abbr,next[side].color); }); }
+    prev=next;
+  }
+  async function follow(){
+    try{
+      var j=await (await fetch('/api/channel')).json();
+      if(j.gameId&&j.gameId!==gid){ gid=j.gameId; prev=null;
+        var es=new EventSource('/api/games/'+gid+'/events');
+        es.onmessage=function(e){ try{check(JSON.parse(e.data));}catch(_){} };
+      }
+    }catch(_){}
+    setTimeout(follow,5000);
+  }
+  follow();
 })();
 </script>
 </body></html>
