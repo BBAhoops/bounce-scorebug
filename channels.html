@@ -91,8 +91,8 @@ a.card.blue{border-top-color:#2E7DE1}
 <script>
 const TICKS={
   idle:'BBA NETWORK — PICK A CHANNEL TO START STREAMING +++ CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION +++ LIVE 24 HOURS +++ ',
-  live:'BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ ',
-  prep:'BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS +++ ',
+  live:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ ',
+  prep:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS +++ ',
   assoc:'THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS +++ WEST: EMPIRE · SABERS · KINGS +++ EAST: OUTLAWS · CURRENT · PRIDE +++ SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS +++ '};
 function setTicker(href){const k=href.includes('ch=prep')?'prep':href.includes('ch=assoc')?'assoc':'live';
   document.getElementById('ticker').textContent=TICKS[k]+TICKS[k];}
@@ -161,7 +161,7 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script><script id="autoPreview">window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("*")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))</script><style>iframe,video{max-height:45vh!important}</style>
+<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++")&&!e.textContent.includes("GRIND ACADEMY 57"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
 <style id="tvLayoutFix">
 /* TV layout first (Dec 19): undo tail hacks that froze the guide on TV.
    guideScrollFix set html,body{overflow:hidden} -> page could not scroll.
@@ -188,7 +188,22 @@ body.guideOnly .topbar,body.guideOnly .hero,body.guideOnly .tickerbar,
 body.guideOnly .foot,body.guideOnly .section+.section{display:none!important}
 body.guideOnly .section{max-width:none;padding:20px 28px 28px}
 body.guideOnly .epg{max-height:calc(100vh - 190px)}
+
+/* Phone fit (Dec 19, link shared): shrink chrome, keep guide scroll. */
+@media(max-width:640px){
+  .topbar{padding:8px 12px;gap:10px}.topbar img{width:38px}
+  .brand{font-size:19px}.tag{font-size:10px;letter-spacing:2px}
+  .hero{padding:10px 10px 0}.section{padding:14px 10px}
+  .preview{top:60px;border-radius:8px}
+  .idle img{width:72px}.idle .big{font-size:24px}.idle .small{font-size:13px}
+  #npTitle{font-size:20px!important}.section h2{font-size:22px;margin-bottom:10px}
+  #guideClock{font-size:15px!important}
+  .epg table{min-width:760px}.epg td.ch{min-width:128px}
+  .epg .name{font-size:16px}.epg .pt{font-size:14px}
+  .card{padding:14px}.card .t{font-size:21px}
+  .tickerbar .scroll{font-size:13px}
+}
 </style>
 <script>if(new URLSearchParams(location.search).get('guide')==='1'){document.body.classList.add('guideOnly');
-document.addEventListener('click',e=>{const a=e.target.closest('#epg a,.chanPick');if(a){e.preventDefault();e.stopPropagation();window.top.location.href=a.getAttribute('href');}},true);}</script>
+document.addEventListener('click',e=>{if(!e.isTrusted)return;const a=e.target.closest('#epg a,.chanPick');if(a){e.preventDefault();e.stopPropagation();window.top.location.href=a.getAttribute('href');}},true);}</script>
 </body></html>
