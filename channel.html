@@ -414,4 +414,37 @@ img,video{max-width:100%;height:auto}
   border-right:3px solid #C6A227;box-shadow:30px 0 60px rgba(0,0,0,.6)}
 @media(max-width:1023px){#guidePanel{inset:0 0 92px 0!important;border-right:0}}
 </style>
+<script id="ch1BlackFix">
+/* Dec 20: CH 1 black / not moving. The playout <video> is created in JS with
+   muted set as a property only. iPhone Safari (and some TV browsers) require
+   the muted + playsinline ATTRIBUTES (and defaultMuted) on a dynamically
+   created video or autoplay is blocked and it sits black with a play icon.
+   Additive only: watch for the playout video, set the attributes, give it a
+   poster so it is never a black box while loading, retry play on canplay /
+   visibility / first tap, and make TAP FOR SOUND unmute the playout video
+   (the live-feed script overwrites that button's handler). */
+(function(){
+  function arm(v){
+    if(!v || v.dataset.ch1fix) return; v.dataset.ch1fix='1';
+    v.setAttribute('muted',''); v.setAttribute('playsinline','');
+    v.setAttribute('autoplay',''); v.defaultMuted=true; v.muted=true;
+    v.playsInline=true; v.loop=true;
+    if(!v.poster) v.poster='/logos/bbn.png';
+    var tryPlay=function(){ if(v.paused && !v.srcObject) v.play().catch(function(){}); };
+    v.addEventListener('canplay',tryPlay);
+    v.addEventListener('loadeddata',tryPlay);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) tryPlay(); });
+    document.addEventListener('touchstart',tryPlay,{passive:true});
+    document.addEventListener('click',tryPlay);
+    tryPlay();
+  }
+  function scan(){ arm(document.getElementById('playoutVideo')); }
+  scan(); setInterval(scan,500);
+  var um=document.getElementById('unmute');
+  if(um){ um.addEventListener('click',function(){
+    var v=document.getElementById('playoutVideo');
+    if(v){ v.muted=false; v.play().catch(function(){}); um.style.display='none'; }
+  },true); }
+})();
+</script>
 </body></html>
