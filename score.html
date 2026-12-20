@@ -244,4 +244,23 @@ function copyText(el) { navigator.clipboard.writeText($(el).textContent); }
   if (PIN) { $('pinInput').value = PIN; enterPin(); }
   tick();
 })();
-</script></body></html>
+</script>
+<style id="responsiveFix">
+*{box-sizing:border-box}html,body{max-width:100vw;overflow-x:hidden}
+img,video{max-width:100%;height:auto}
+@media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
+@media(min-width:1600px){body{font-size:18px}}
+</style>
+<style id="scoreLock">
+/* Dec 20 (Trevill): scorebook screen sliding up. Viewport locked;
+   the app column scrolls internally only, page never moves. */
+html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;
+  position:fixed;inset:0;width:100%}
+body{touch-action:manipulation;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;overflow-anchor:none}
+</style>
+<script>
+try{ history.scrollRestoration='manual'; }catch(_){}
+window.addEventListener('scroll',function(){ if(window.scrollY) window.scrollTo(0,0); },{passive:true});
+</script>
+</body></html>

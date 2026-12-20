@@ -200,6 +200,18 @@ const server = http.createServer(async (req, res) => {
     let b=''; req.on('data',c=>b+=c); req.on('end',()=>{ try{ global.__guide = (JSON.parse(b).guide||[]).slice(0,100); }catch(_){} send(res,200,{ok:true}); }); return;
   }
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
+  if (url.pathname === '/api/ice') {
+    // WebRTC ICE servers. STUN alone cannot cross symmetric NAT / carrier
+    // NAT (director phone) to a home TV — that is why WebRTC never won on
+    // the TV and HLS carried the picture. Set TURN_URLS (comma-separated),
+    // TURN_USERNAME, TURN_CREDENTIAL in Render env to add a relay; no code
+    // change needed. Credentials are short-lived/static per provider.
+    const iceServers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+    const turnUrls = (process.env.TURN_URLS || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (turnUrls.length) iceServers.push({ urls: turnUrls,
+      username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
+    return send(res, 200, { iceServers, turn: turnUrls.length > 0 });
+  }
   if (url.pathname === '/api/speedtest' && req.method === 'POST') {
     let n=0; req.on('data',c=>{n+=c.length;}); req.on('end',()=>send(res,200,{ok:true,bytes:n})); return;
   }
@@ -218,8 +230,18 @@ const server = http.createServer(async (req, res) => {
   if (parts[0] === 'hls' && /^\d+$/.test(parts[1]||'') && /^(live\.m3u8|seg\d+\.ts)$/.test(parts[2]||'')) {
     const f = path.join(LIVE_HLS_DIR + '-' + parts[1], parts[2]);
     if (!fs.existsSync(f)) return send(res, 404, { error: 'live not ready' });
+    if (parts[2].endsWith('.m3u8')) {
+      // ffmpeg writes TARGETDURATION:0 for 0.5s Low segments; native TV
+      // HLS players can reject/stall on that. Spec value is ceil(max
+      // EXTINF) = 1. Rewrite on serve.
+      const body = fs.readFileSync(f, 'utf8')
+        .replace(/#EXT-X-TARGETDURATION:0\b/, '#EXT-X-TARGETDURATION:1');
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl',
+        'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      return res.end(body);
+    }
     res.writeHead(200, {
-      'Content-Type': parts[2].endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+      'Content-Type': 'video/mp2t',
       'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     return fs.createReadStream(f).pipe(res);
   }
@@ -422,6 +444,11 @@ function signal(ws) {
         channel: directorChannel, hls: hlsUrl(), latency: directorLatency }));
       if (director && director.readyState === 1 && directorOnAir && viewerMatch(m.channel || 'live'))
         director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
+    } else if (m.type === 'viewer-retry' && me && me.role === 'viewer') {
+      // TV WebRTC failed (ICE): ask the director for a fresh offer instead
+      // of silently staying on delayed HLS forever.
+      if (director && director.readyState === 1 && directorOnAir && viewerMatch(viewers.get(me.id)?.channel || 'live'))
+        director.send(JSON.stringify({ type: 'viewer-joined', id: me.id }));
     } else if (m.to === 'director') {
       if (director && director.readyState === 1) director.send(JSON.stringify(m));
     } else if (m.to && cameras.has(m.to)) {
@@ -470,15 +497,23 @@ function ingest(ws, url) {
     // Low delay: short segments (1s Low), 1s keyframes, zerolatency.
     // ffmpeg's HLS muxer has no LL-HLS parts, so segment length is the
     // floor; WebRTC race on the channel beats it where it connects.
+    // Delay floor cuts (Dec 20 #2): probe almost nothing (default probe
+    // can hold seconds of pipe input before first output), 0.25s VBV,
+    // no mux delay, short playlist window so players cannot start far
+    // behind. Segment length (0.5s Low) is still the HLS floor — the
+    // ffmpeg HLS muxer has no LL-HLS parts.
     args = ['-hide_banner', '-loglevel', 'error',
-      '-fflags', 'nobuffer', '-flags', 'low_delay', '-i', 'pipe:0',
+      '-fflags', 'nobuffer', '-flags', 'low_delay',
+      '-probesize', '65536', '-analyzeduration', '100000', '-i', 'pipe:0',
       '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency',
-      '-b:v', vbps + 'k', '-maxrate', vbps + 'k', '-bufsize', Math.round(vbps/2) + 'k',
+      '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0',
+      '-b:v', vbps + 'k', '-maxrate', vbps + 'k', '-bufsize', Math.round(vbps/4) + 'k',
       '-pix_fmt', 'yuv420p', '-g', String(Math.max(15, Math.round(seg*30))),
       '-keyint_min', String(Math.max(15, Math.round(seg*30))), '-sc_threshold', '0',
-      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
+      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-af', 'aresample=async=1',
+      '-muxdelay', '0', '-muxpreload', '0',
       '-f', 'hls', '-hls_time', String(seg),
-      '-hls_list_size', String(Math.max(4, Math.round(12/seg))),
+      '-hls_list_size', String(Math.max(5, Math.round(8/seg))),
       '-hls_flags', 'delete_segments+omit_endlist+independent_segments+temp_file',
       '-hls_segment_filename', path.join(dir, 'seg%d.ts'),
       path.join(dir, 'live.m3u8')];

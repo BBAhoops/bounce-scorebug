@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>BBA Studio — Go Live</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/logos/bbn-180.png">
@@ -136,12 +136,6 @@
       <button onclick="overlayToggle()" id="ovBtn" style="background:#2a2a30;color:#fff">OVERLAY: ON</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-      <button onclick="celebrate('3pt')" style="background:#C6A227;color:#0a0a0c">3PT CELEBRATION</button>
-      <button onclick="celebrate('dunk')" style="background:#C00020;color:#fff">DUNK CELEBRATION</button>
-      <button id="dunkArmBtn" onclick="toggleDunkArm()" style="background:#141418;color:#ff8a96;border:1px solid #C00020;grid-column:1/-1;padding:12px 4px;font-size:14px">DUNK ARM: OFF — tap, next +2 fires dunk</button>
-    </div>
-    <div class="hint">+3 fires the 3PT celebration automatically. Dunk: tap DUNK CELEBRATION, or arm it and the next +2 fires it.</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
       <div style="display:flex;gap:6px"><input id="setAwayScore" type="number" inputmode="numeric" placeholder="Away score" style="margin:0"><button onclick="manualScore('away')" style="background:#2E7DE1;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
       <div style="display:flex;gap:6px"><input id="setHomeScore" type="number" inputmode="numeric" placeholder="Home score" style="margin:0"><button onclick="manualScore('home')" style="background:#C00020;color:#fff;padding:12px 14px;font-size:14px;width:auto">SET</button></div>
       <button onclick="resetBoard()" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">RESET SCOREBOARD</button>
@@ -156,7 +150,7 @@
       <button onclick="graphic('final')" style="background:#141418;color:#C6A227;border:1px solid #C6A227;padding:12px 4px;font-size:14px">FINAL</button>
       <button onclick="graphic('none')" style="background:#141418;color:#fff;border:1px solid #333;padding:12px 4px;font-size:14px">GAME</button>
     </div>
-    <button id="shareScoreBtn" onclick="shareScorekeeper()" style="display:none;background:#1d7a3a;color:#fff;margin-top:10px">SEND SCOREKEEPER LINK + PIN</button>
+    <button id="shareScoreBtn" onclick="shareScorekeeper()" style="visibility:hidden;background:#1d7a3a;color:#fff;margin-top:10px">SEND SCOREKEEPER LINK + PIN</button>
     <div class="hint" id="gameHint">Create a game, pick the teams — the score graphic appears in your picture automatically. Send the scorekeeper link + PIN to your score person.</div>
   </div>
 </div><div class="tabsec" data-sec="golive">  <div class="card">
@@ -229,7 +223,7 @@ async function follow() {
       currentId = gameId;
       if (es) es.close();
       es = new EventSource('/api/games/' + gameId + '/events');
-      es.onmessage = e => { const prev = S; S = JSON.parse(e.data); offset = S.serverNow - Date.now(); if (window.__celebScoreCheck) window.__celebScoreCheck(prev, S); };
+      es.onmessage = e => { const prev = S; S = JSON.parse(e.data); offset = S.serverNow - Date.now(); };
     }
   } catch (_) {}
   setTimeout(follow, 3000);
@@ -339,7 +333,10 @@ function switchTo(id) {
 let signalWs = null;
 const viewerPcs = {};
 let localStream = null;
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+// ICE from server (/api/ice): TURN relay switches on by Render env var
+// alone. STUN-only cannot cross symmetric/carrier NAT to a home TV.
+let ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+fetch('/api/ice').then(r => r.json()).then(r => { if (r.iceServers) ICE = { iceServers: r.iceServers }; }).catch(()=>{});
 function connectDirector() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   signalWs = new WebSocket(proto + '//' + location.host + '/signal');
@@ -358,8 +355,15 @@ function connectDirector() {
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
     } else if (m.type === 'viewer-joined') {
       if (viewerPcs[m.id]) viewerPcs[m.id].close();
-      const pc = new RTCPeerConnection(ICE);
+      const pc = new RTCPeerConnection({ ...ICE, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require', iceCandidatePoolSize: 2 });
       pc._pendingIce = [];
+      // ICE died before picture: rebuild once per viewer request cycle.
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' && viewerPcs[m.id] === pc && window.__onAir) {
+          delete viewerPcs[m.id]; pc.close();
+          // Viewer side asks for a fresh offer (viewer-retry, max 3x).
+        }
+      };
       viewerPcs[m.id] = pc;
       const out = canvas.captureStream(30);
       out.getTracks().forEach(t => pc.addTrack(t, out));
@@ -371,6 +375,12 @@ function connectDirector() {
       else if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
       applySenderParams(pc);
+      try { for (const tr of pc.getTransceivers()) {
+        if (!tr.setCodecPreferences || !window.RTCRtpSender) continue;
+        const codecs = RTCRtpSender.getCapabilities('video').codecs;
+        const h264 = codecs.filter(c => /h264/i.test(c.mimeType));
+        if (h264.length) tr.setCodecPreferences(h264.concat(codecs.filter(c => !/h264/i.test(c.mimeType))));
+      } } catch (_) {}
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
@@ -528,7 +538,6 @@ function draw(ts) {
     ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
   }
   if (overlayOn) drawBug();
-  if (window.drawCelebration) drawCelebration();
 }
 draw();
 
@@ -545,7 +554,7 @@ fetch('/api/teams').then(r => r.json()).then(t => {
 function showGame() {
   $('gameHint').innerHTML = 'Game ready. Scorekeeper link: <b>' + location.host + '/score/' + gameId +
     '</b> · PIN <b>' + gamePin + '</b>';
-  $('shareScoreBtn').style.display = 'block';
+  $('shareScoreBtn').style.visibility = 'visible'; // reserved space: no slide when game locks
   $('newGameBtn').textContent = '+ CREATE NEW GAME (REPLACES THIS ONE)';
 }
 async function shareScorekeeper() {
@@ -611,7 +620,7 @@ function applyCustom(side) {
   img.src = URL.createObjectURL(file);
 }
 function score(side, pts) { act({ type: 'score', team: side, delta: pts }); }
-function resetScore(side) { window.__celebSuppress = Date.now() + 3000; if (S) act({ type: 'score', team: side, delta: -S[side].score }); }
+function resetScore(side) { if (S) act({ type: 'score', team: side, delta: -S[side].score }); }
 function manualClock() {
   const v = $('setClock').value.trim();
   if (!v) return;
@@ -625,7 +634,7 @@ function manualShot() {
 }
 function manualScore(side) {
   const n = parseInt($(side === 'away' ? 'setAwayScore' : 'setHomeScore').value, 10);
-  if (!isNaN(n) && n >= 0) { window.__celebSuppress = Date.now() + 3000; act({ type: 'scoreSet', team: side, value: n }); }
+  if (!isNaN(n) && n >= 0) { act({ type: 'scoreSet', team: side, value: n }); }
 }
 function resetBoard() { resetScore('away'); resetScore('home'); }
 function clockToggle() { act({ type: S && S.clock.running ? 'clockPause' : 'clockStart' }); }
@@ -709,7 +718,7 @@ let bbaWs = null, bbaRecorder = null, bbaRetry = null, bbaGen = 0, bbaBytes = 0,
 const TIERS = { '1080':{w:1920,h:1080,vbps:6000000,label:'1080p'},
                 '720':{w:1280,h:720,vbps:3500000,label:'720p'},
                 '480':{w:854,h:480,vbps:1500000,label:'480p'} };
-const LAT = { low:{seg:1,chunk:250,label:'Low delay'}, balanced:{seg:1.5,chunk:500,label:'Balanced'}, stable:{seg:3,chunk:1000,label:'Stable'} };
+const LAT = { low:{seg:0.5,chunk:100,label:'Low delay'}, balanced:{seg:1,chunk:250,label:'Balanced'}, stable:{seg:2,chunk:500,label:'Stable'} };
 let camMaxH = 720, uplinkMbps = 0, autoTier = '720';
 function inlineVideo(v){ v.playsInline=true; v.muted=true; v.defaultMuted=true; v.autoplay=true; v.controls=false;
   v.removeAttribute('controls');
@@ -749,13 +758,14 @@ function applyTier(){ const t=tier();
 function applySenderParams(pc){ try{ pc.getSenders().forEach(snd=>{ if(snd.track&&snd.track.kind!=='video')return;
   const p=snd.getParameters(); p.degradationPreference='maintain-framerate';
   p.encodings=p.encodings&&p.encodings.length?p.encodings:[{}];
-  p.encodings[0].maxBitrate=tier().vbps;
+  p.encodings[0].maxBitrate=Math.min(tier().vbps,3500000); // WebRTC duplicates HLS upload; cap protects uplink
+  p.encodings[0].priority='high'; p.encodings[0].networkPriority='high';
   p.encodings[0].scaleResolutionDownBy=Math.max(1,canvas.width/tier().w);
   snd.setParameters(p).catch(()=>{}); }); }catch(_){} }
 function updateStats(){ const el=document.getElementById('liveStats'); if(!el) return;
   const t=tier(), l=lat();
   const bufSec=bbaWs?Math.min(30,(bbaWs.bufferedAmount*8)/t.vbps):0;
-  const delayEst=(l.seg*2+bufSec+(l.chunk/1000)).toFixed(1);
+  const delayEst=(l.seg*3+0.7+bufSec+(l.chunk/1000)).toFixed(1); // segments + TV buffer + ingest
   const sentMbps=bbaStartedAt&&bbaBytes?((bbaBytes*8)/((Date.now()-bbaStartedAt)/1000)/1e6).toFixed(1):'—';
   el.innerHTML='Quality: <b style="color:#fff">'+t.label+'</b> ('+t.w+'×'+t.h+', '+(t.vbps/1e6)+' Mbps target)'
     +(document.getElementById('qualitySel').value==='auto'?' · Auto':'')
@@ -898,98 +908,37 @@ img,video{max-width:100%;height:auto}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
 
-<script id="celebrations">
-/* Dec 20 (Trevill): centered score bug + celebrations. ORIGINAL
-   animation only — generic silhouettes/text, no player likeness,
-   name, or trademark. Burned into the Studio canvas, so it rides
-   the live feed to every channel. Auto: score +3 => 3PT. Dunk:
-   manual button, or DUNK ARM then next +2. Manual score-set/reset
-   corrections are suppressed so they never false-fire. */
+<style id="studioLock">
+/* Dec 20 (Trevill): screen sliding up when locking in the game.
+   Root causes: whole page scrolled, sticky canvas + sticky tabbar
+   fighting, iOS URL-bar resize, and buttons appearing (share link)
+   shifting everything. Fix: viewport locked, preview + tabs fixed
+   in a flex head, ONLY the active tab section scrolls internally. */
+html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;
+  position:fixed;inset:0;width:100%}
+body{touch-action:manipulation}
+.wrap{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.wrap>h1,.wrap>.sub{flex:none}
+canvas#stage{position:relative;top:auto;flex:none;display:block;margin:0 auto;
+  width:min(100%,calc(34dvh*16/9))}
+#camStartBtn,#camStatus{flex:none}
+#camStatus{min-height:22px}
+#tabbar{position:relative;top:auto;flex:none}
+.tabsec{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;overflow-anchor:none;padding-bottom:28px}
+#gameHint{min-height:42px}
+#status{min-height:22px}
+</style>
+<script id="studioScrollLock">
 (function(){
-  var celeb=null, dunkArmed=false, lastSide='home';
-  function teamOf(side){ try{ return (typeof S!=='undefined'&&S&&S[side])?S[side]:null; }catch(_){ return null; } }
-  window.celebrate=function(type,side){
-    side=side||lastSide; var t=teamOf(side);
-    celeb={type:type,start:performance.now(),color:(t&&t.color)||'#C6A227',abbr:(t&&t.abbr)||''};
-  };
-  window.toggleDunkArm=function(){
-    dunkArmed=!dunkArmed;
-    var b=document.getElementById('dunkArmBtn');
-    if(b){ b.textContent=dunkArmed?'DUNK ARM: ON — next +2 fires dunk':'DUNK ARM: OFF — tap, next +2 fires dunk';
-      b.style.background=dunkArmed?'#C00020':'#141418'; b.style.color=dunkArmed?'#fff':'#ff8a96'; }
-  };
-  window.__celebScoreCheck=function(prev,next){
-    if(!prev||!next||Date.now()<(window.__celebSuppress||0)) return;
-    ['away','home'].forEach(function(side){
-      if(!prev[side]||!next[side]) return;
-      var d=next[side].score-prev[side].score;
-      if(d===3){ lastSide=side; window.celebrate('3pt',side); }
-      else if(d===2){ lastSide=side; if(dunkArmed){ window.toggleDunkArm(); window.celebrate('dunk',side); } }
-      else if(d>0){ lastSide=side; }
-    });
-  };
-  function figure(x,y,s,pose){
-    // original generic silhouette, thick round-cap strokes
-    ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
-    ctx.strokeStyle='#0a0a0c'; ctx.fillStyle='#0a0a0c'; ctx.lineCap='round'; ctx.lineJoin='round';
-    ctx.beginPath(); ctx.arc(0,-52,15,0,7); ctx.fill();               // head
-    ctx.lineWidth=17; ctx.beginPath(); ctx.moveTo(0,-38); ctx.lineTo(pose.lean,22); ctx.stroke(); // torso
-    ctx.lineWidth=13;
-    ctx.beginPath(); ctx.moveTo(pose.lean,22); ctx.lineTo(pose.leg1[0],pose.leg1[1]); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pose.lean,22); ctx.lineTo(pose.leg2[0],pose.leg2[1]); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(pose.arm1[0],pose.arm1[1]); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0,-28); ctx.lineTo(pose.arm2[0],pose.arm2[1]); ctx.stroke();
-    ctx.restore();
-  }
-  window.drawCelebration=function(){
-    if(!celeb) return;
-    var t=(performance.now()-celeb.start)/2800;
-    if(t>=1){ celeb=null; return; }
-    var pop=t<0.16? (0.6+2.5*t) : 1;                       // pop in
-    var alpha=t>0.82? Math.max(0,1-(t-0.82)/0.18) : 1;     // fade out
-    var bob=Math.sin(t*Math.PI*4)*6*(1-t);
-    ctx.save(); ctx.globalAlpha=alpha;
-    ctx.translate(640,408+bob); ctx.scale(pop,pop);
-    // slanted panel, team color edge
-    ctx.fillStyle='rgba(10,10,12,0.92)'; ctx.beginPath();
-    ctx.moveTo(-270,-92); ctx.lineTo(300,-92); ctx.lineTo(270,92); ctx.lineTo(-300,92); ctx.closePath(); ctx.fill();
-    ctx.fillStyle=celeb.color; ctx.fillRect(-282,-92,570,8);
-    // confetti dots
-    for(var i=0;i<26;i++){ var a=i*2.399, r=120+((i*53)%190);
-      ctx.fillStyle=i%3?'#C6A227':'#fff'; ctx.globalAlpha=alpha*(0.35+0.65*((i*37)%10)/10);
-      ctx.beginPath(); ctx.arc(Math.cos(a)*r,Math.sin(a)*r*0.42-6,4+(i%3),0,7); ctx.fill(); }
-    ctx.globalAlpha=alpha;
-    if(celeb.type==='3pt'){
-      // hands-together-at-cheek gesture silhouette + ball arc
-      figure(-185,18,1.15,{lean:8,leg1:[-26,86],leg2:[34,82],arm1:[34,-46],arm2:[40,-30]});
-      ctx.strokeStyle='#C6A227'; ctx.lineWidth=5; ctx.setLineDash([2,10]);
-      ctx.beginPath(); ctx.arc(-40,44,150,Math.PI*1.15,Math.PI*1.72); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle='#e07b2a'; ctx.beginPath(); ctx.arc(-128,-58,17,0,7); ctx.fill();
-      ctx.strokeStyle='#0a0a0c'; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.arc(-128,-58,17,0,7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-145,-58); ctx.lineTo(-111,-58); ctx.moveTo(-128,-75); ctx.lineTo(-128,-41); ctx.stroke();
-      ctx.fillStyle='#fff'; ctx.textAlign='center';
-      ctx.font='900 96px Arial'; ctx.fillText('3PT!',92,28);
-      ctx.fillStyle='#C6A227'; ctx.font='800 30px Arial';
-      ctx.fillText((celeb.abbr?celeb.abbr+' · ':'')+'LIGHTS OUT',92,72);
-    }else{
-      // dunk silhouette: arm extended to rim, backboard, shockwave
-      ctx.strokeStyle='#fff'; ctx.lineWidth=7; ctx.strokeRect(-238,-88,86,58);
-      ctx.strokeStyle='#C00020'; ctx.lineWidth=6;
-      ctx.beginPath(); ctx.ellipse(-172,-24,30,8,0,0,7); ctx.stroke();
-      ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=3;
-      for(var n=0;n<4;n++){ ctx.beginPath(); ctx.moveTo(-196+n*16,-18); ctx.lineTo(-188+n*10,16); ctx.stroke(); }
-      figure(-96,26,1.2,{lean:-10,leg1:[-44,84],leg2:[26,66],arm1:[-66,-52],arm2:[30,-6]});
-      ctx.fillStyle='#e07b2a'; ctx.beginPath(); ctx.arc(-172,-38,16,0,7); ctx.fill();
-      ctx.strokeStyle='rgba(198,162,39,0.8)'; ctx.lineWidth=5;
-      [46,74].forEach(function(r){ ctx.beginPath(); ctx.arc(-172,-24,r*(0.7+t*0.5),0,7); ctx.stroke(); });
-      ctx.fillStyle='#fff'; ctx.textAlign='center';
-      ctx.font='900 96px Arial'; ctx.fillText('SLAM!',104,28);
-      ctx.fillStyle='#C6A227'; ctx.font='800 30px Arial';
-      ctx.fillText((celeb.abbr?celeb.abbr+' · ':'')+'THROW IT DOWN',104,72);
-    }
-    ctx.textAlign='left'; ctx.restore();
-  };
+  try{ history.scrollRestoration='manual'; }catch(_){}
+  // Page itself never moves; only the tab section scrolls. Any stray
+  // window scroll (focus, URL bar, async DOM) snaps straight back.
+  window.addEventListener('scroll',function(){ if(window.scrollY||window.scrollX) window.scrollTo(0,0); },{passive:true});
+  document.addEventListener('focusin',function(e){
+    var sec=e.target.closest&&e.target.closest('.tabsec');
+    if(sec){ var y=sec.scrollTop; requestAnimationFrame(function(){ sec.scrollTop=y; window.scrollTo(0,0); }); }
+  });
 })();
 </script>
 </body></html>
