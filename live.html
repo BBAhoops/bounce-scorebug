@@ -31,6 +31,7 @@
   #status { margin-top:12px; font-size:15px; color:#c9c9d1; min-height:20px; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#555; margin-right:7px; }
   .dot.on { background:#ff2a3c; box-shadow:0 0 8px #ff2a3c; }
+  video{pointer-events:none!important} video::-webkit-media-controls{display:none!important}
   .hint { color:#77777f; font-size:13px; line-height:1.5; margin-top:10px; }
 </style></head><body>
 <div class="wrap">
@@ -150,6 +151,11 @@
 <option value="prep-only">BOUNCE PREP only</option>
 <option value="assoc-only">THE ASSOCIATION only</option>
 </select>
+<div class="label" style="margin-top:14px">QUALITY</div>
+<select id="qualitySel"><option value="auto">Auto (camera + connection)</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select>
+<div class="label">LATENCY</div>
+<select id="latencySel"><option value="low">Low delay</option><option value="balanced">Balanced</option><option value="stable">Stable</option></select>
+<div id="liveStats" style="color:#c9c9d1;font-size:14px;margin:4px 0 12px;line-height:1.6">Quality: Auto · measuring connection…</div>
 <button id="onAirBtn" onclick="toggleOnAir()" style="width:100%;background:#C00020;color:#fff;padding:18px;border:0;border-radius:12px;font-weight:800;letter-spacing:1px;font-size:18px;margin-top:12px">● GO LIVE ON BBA TV</button>
     <div id="onAirStatus" style="color:#c9c9d1;font-size:15px;margin-top:8px">Standby — nobody sees your camera until you tap GO LIVE ON BBA TV. No stream key needed for your own channels.</div>
     <div class="label">🎙 COLOR COMMENTARY</div>
@@ -179,7 +185,7 @@
     and the score graphic from your live game is already in the picture.</div>
   </div></div>
 </div>
-<video id="cam" playsinline muted autoplay style="position:absolute;width:2px;height:2px;opacity:0.01;pointer-events:none"></video>
+<video id="cam" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback muted autoplay style="position:absolute;width:2px;height:2px;opacity:0.01;pointer-events:none"></video>
 <script>
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -215,13 +221,13 @@ follow();
 async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
       audio: { deviceId: micDeviceId ? { exact: micDeviceId } : undefined, noiseSuppression: document.getElementById('nsOn')?.checked !== false, echoCancellation: document.getElementById('ecOn')?.checked !== false, autoGainControl: true }
     });
     localStream = stream;
     if (typeof micOn !== 'undefined') stream.getAudioTracks().forEach(t => t.enabled = micOn);
     $('cam').srcObject = stream; $('cam').play().catch(()=>{});
-    programVideo = $('cam');
+    programVideo = $('cam'); noteCamera(); probeUplink();
     addTile('local', 'This Phone', stream, true);
     if (typeof listMics === 'function') listMics(); if (audioCtx) { micMixed = false; getAudioMix(); }
     setStatus('Camera ready.'); document.getElementById('camStatus').textContent='● Camera ready — you are Angle 1.'; document.getElementById('camStartBtn').style.display='none';
@@ -280,8 +286,8 @@ function addTile(id, name, mediaStream, isLocal) {
   const box = document.createElement('div');
   box.style.cssText = 'position:relative;cursor:pointer;border:3px solid #2a2a30;border-radius:10px;overflow:hidden;background:#000';
   const v = document.createElement('video');
-  v.playsInline = true; v.muted = true; v.autoplay = true; v.srcObject = mediaStream;
-  v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover';
+  inlineVideo(v); v.srcObject = mediaStream;
+  v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
   const tag = document.createElement('div');
   tag.textContent = name;
   tag.style.cssText = 'position:absolute;left:0;bottom:0;background:rgba(0,0,0,.75);padding:3px 9px;font-size:13px;font-weight:800;letter-spacing:1px';
@@ -338,7 +344,7 @@ function connectDirector() {
       if (mix) pc.addTrack(mix, out);
       else if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
-      pc.getSenders().forEach(s => { try { const p = s.getParameters(); p.degradationPreference = 'maintain-framerate'; s.setParameters(p); } catch (_) {} });
+      applySenderParams(pc);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
@@ -409,7 +415,7 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
     let idx = 0;
     const urls = files.map(f => URL.createObjectURL(f));
     const v = document.createElement('video');
-    v.playsInline = true; v.autoplay = true; v.loop = files.length === 1; v.muted = true;
+    inlineVideo(v); v.loop = files.length === 1;
     v.controls = false;
     const play = i => { v.src = urls[i]; v.play().catch(()=>{}); };
     v.onended = () => { idx = (idx + 1) % files.length; play(idx); };
@@ -426,7 +432,7 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
       addTile(id, label, null, false);
       camTiles[id].video.replaceWith(v);
     }
-    v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover';
+    v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
     camTiles[id].video = v;
     camTiles[id].isContent = true;
     camTiles[id]._urls = urls;
@@ -487,6 +493,7 @@ function draw(ts) {
   if (ts && ts - lastDraw < 33) return;
   lastDraw = ts || 0;
   const v = programVideo || $('cam');
+  ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720);
   if (v.videoWidth) {
     const scale = Math.max(1280 / v.videoWidth, 720 / v.videoHeight);
@@ -623,9 +630,9 @@ function goLive() {
   ws.binaryType = 'arraybuffer';
   setStatus('Connecting to ' + ($('dest').value === 'youtube' ? 'YouTube' : 'Facebook') + '…');
   ws.onopen = () => {
-    recorder = new MediaRecorder(canvasStream, { mimeType: mime, videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000 });
+    recorder = new MediaRecorder(canvasStream, { mimeType: mime, videoBitsPerSecond: tier().vbps, audioBitsPerSecond: 128000 });
     recorder.ondataavailable = async e => { if (e.data.size && ws.readyState === 1) ws.send(await e.data.arrayBuffer()); };
-    recorder.start(1000);
+    recorder.start(250);
     live = true;
     $('goBtn').textContent = '● LIVE'; $('goBtn').classList.add('live');
     $('endBtn').style.display = 'block'; $('dot').classList.add('on');
@@ -665,9 +672,68 @@ function channelLabel(v){ return {'live':'BBA TV LIVE','prep':'BOUNCE PREP + BBA
 // STUN-only). GO LIVE now also records the program canvas to the server,
 // which renders HLS the TV already knows how to play. One upload from
 // this phone serves every viewer; WebRTC stays as low-latency fallback.
-let bbaWs = null, bbaRecorder = null, bbaRetry = null;
-function startBbaIngest() {
-  if (bbaWs && bbaWs.readyState <= 1) return;
+let bbaWs = null, bbaRecorder = null, bbaRetry = null, bbaGen = 0, bbaBytes = 0, bbaStartedAt = 0;
+// --- adaptive quality / latency controls (Dec 20) ---
+// Camera capability + measured uplink pick the tier in Auto. Quality or
+// latency changes while on air do a seamless ingest handoff: the new
+// generation starts first, the old one closes after — on-air never
+// drops, viewers never see the loop. WebRTC sender params change live.
+const TIERS = { '1080':{w:1920,h:1080,vbps:6000000,label:'1080p'},
+                '720':{w:1280,h:720,vbps:3500000,label:'720p'},
+                '480':{w:854,h:480,vbps:1500000,label:'480p'} };
+const LAT = { low:{seg:1,chunk:250,label:'Low delay'}, balanced:{seg:1.5,chunk:500,label:'Balanced'}, stable:{seg:3,chunk:1000,label:'Stable'} };
+let camMaxH = 720, uplinkMbps = 0, autoTier = '720';
+function inlineVideo(v){ v.playsInline=true; v.muted=true; v.autoplay=true; v.controls=false;
+  v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
+  v.setAttribute('disablepictureinpicture',''); v.setAttribute('disableremoteplayback','');
+  v.style.pointerEvents='none'; return v; }
+function noteCamera(){ try{ const t=stream&&stream.getVideoTracks()[0]; const st=t&&t.getSettings();
+  if(st&&st.height) camMaxH=st.height; }catch(_){} applyTier(); }
+async function probeUplink(){ try{
+    const buf=new Uint8Array(1500000); const t0=performance.now();
+    await fetch('/api/speedtest',{method:'POST',body:buf});
+    uplinkMbps=buf.length*8/((performance.now()-t0)/1000)/1e6;
+  }catch(_){ uplinkMbps=0; }
+  autoTier = (camMaxH>=1080 && uplinkMbps>=9) ? '1080'
+           : (uplinkMbps>=5 || !uplinkMbps) ? '720' : '480';
+  applyTier(); updateStats();
+}
+function tierKey(){ const q=document.getElementById('qualitySel').value;
+  return q==='auto' ? autoTier : q; }
+function tier(){ return TIERS[tierKey()]; }
+function lat(){ return LAT[document.getElementById('latencySel').value] || LAT.low; }
+function applyTier(){ const t=tier();
+  if(canvas.width!==t.w){ canvas.width=t.w; canvas.height=t.h; }
+  for(const pc of Object.values(viewerPcs)) applySenderParams(pc);
+  updateStats();
+}
+function applySenderParams(pc){ try{ pc.getSenders().forEach(snd=>{ if(snd.track&&snd.track.kind!=='video')return;
+  const p=snd.getParameters(); p.degradationPreference='maintain-framerate';
+  p.encodings=p.encodings&&p.encodings.length?p.encodings:[{}];
+  p.encodings[0].maxBitrate=tier().vbps;
+  p.encodings[0].scaleResolutionDownBy=Math.max(1,canvas.width/tier().w);
+  snd.setParameters(p).catch(()=>{}); }); }catch(_){} }
+function updateStats(){ const el=document.getElementById('liveStats'); if(!el) return;
+  const t=tier(), l=lat();
+  const bufSec=bbaWs?Math.min(30,(bbaWs.bufferedAmount*8)/t.vbps):0;
+  const delayEst=(l.seg*2+bufSec+(l.chunk/1000)).toFixed(1);
+  const sentMbps=bbaStartedAt&&bbaBytes?((bbaBytes*8)/((Date.now()-bbaStartedAt)/1000)/1e6).toFixed(1):'—';
+  el.innerHTML='Quality: <b style="color:#fff">'+t.label+'</b> ('+t.w+'×'+t.h+', '+(t.vbps/1e6)+' Mbps target)'
+    +(document.getElementById('qualitySel').value==='auto'?' · Auto':'')
+    +'<br>Camera: '+(camMaxH?camMaxH+'p':'—')+' · Uplink: '+(uplinkMbps?uplinkMbps.toFixed(1)+' Mbps':'measuring…')
+    +'<br>Latency: '+l.label+' · est. delay ~'+delayEst+'s (HLS; WebRTC viewers ~1s)'
+    +(window.__onAir?'<br>● Sending: '+sentMbps+' Mbps · buffer '+bufSec.toFixed(1)+'s':'');
+}
+setInterval(updateStats,2000);
+function sendControlState(){ if(signalWs&&signalWs.readyState===1)
+  signalWs.send(JSON.stringify({type:'set-latency',latency:document.getElementById('latencySel').value})); }
+function onControlChange(){ applyTier(); sendControlState();
+  if(window.__onAir) startBbaIngest(true); // seamless handoff, stream stays up
+}
+document.getElementById('qualitySel').addEventListener('change',onControlChange);
+document.getElementById('latencySel').addEventListener('change',onControlChange);
+function startBbaIngest(handoff) {
+  if (!handoff && bbaWs && bbaWs.readyState <= 1) return;
   const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
   if (!mime || !canvas.captureStream) {
@@ -680,33 +746,52 @@ function startBbaIngest() {
   const audio = getAudioMix() || (localStream && localStream.getAudioTracks()[0]);
   if (audio) out.addTrack(audio);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  bbaWs = new WebSocket(proto + '//' + location.host + '/ingest?dest=bba&mime=' + encodeURIComponent(mime));
-  bbaWs.binaryType = 'arraybuffer';
-  bbaWs.onopen = () => {
-    bbaRecorder = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 2800000, audioBitsPerSecond: 128000 });
-    bbaRecorder.ondataavailable = async e => {
-      if (e.data.size && bbaWs && bbaWs.readyState === 1) bbaWs.send(await e.data.arrayBuffer());
+  const gen = ++bbaGen, oldWs = bbaWs, oldRec = bbaRecorder;
+  const ws = new WebSocket(proto + '//' + location.host + '/ingest?dest=bba&gen=' + gen
+    + '&seg=' + lat().seg + '&vbps=' + tier().vbps + '&mime=' + encodeURIComponent(mime));
+  ws.binaryType = 'arraybuffer';
+  bbaWs = ws;
+  ws.onopen = () => {
+    const rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: tier().vbps, audioBitsPerSecond: 128000 });
+    bbaRecorder = rec; bbaBytes = 0; bbaStartedAt = Date.now();
+    rec.ondataavailable = async e => {
+      if (e.data.size && ws.readyState === 1) { bbaBytes += e.data.size; ws.send(await e.data.arrayBuffer()); }
     };
-    bbaRecorder.start(1000);
+    rec.start(lat().chunk);
+    if (oldRec && oldRec.state !== 'inactive') { try { oldRec.stop(); } catch (_) {} }
+    if (oldWs && oldWs.readyState <= 1) oldWs.close();
     if (window.__onAir) document.getElementById('onAirStatus').textContent =
       '● ON AIR on ' + channelLabel(document.getElementById('streamChannel').value) +
-      ' — live picture is rendering to the channel (a few seconds behind real time on TV).';
+      ' — ' + tier().label + ', ' + lat().label.toLowerCase() + '.';
+    updateStats();
   };
-  bbaWs.onmessage = e => { try { const m = JSON.parse(e.data);
+  ws.onmessage = e => { try { const m = JSON.parse(e.data);
     if (m.error) document.getElementById('onAirStatus').textContent = m.error; } catch (_) {} };
-  bbaWs.onclose = () => {
+  ws.onclose = () => {
+    if (bbaWs !== ws) return; // superseded by a handoff generation
     bbaWs = null;
     if (bbaRecorder && bbaRecorder.state !== 'inactive') { try { bbaRecorder.stop(); } catch (_) {} }
     bbaRecorder = null;
-    if (window.__onAir) { // still on air: reconnect the render path
+    if (window.__onAir) {
       document.getElementById('onAirStatus').textContent = 'Live connection dropped — reconnecting to the channel…';
-      clearTimeout(bbaRetry); bbaRetry = setTimeout(startBbaIngest, 3000);
+      clearTimeout(bbaRetry); bbaRetry = setTimeout(() => startBbaIngest(), 3000);
     }
   };
-  bbaWs.onerror = () => { try { bbaWs.close(); } catch (_) {} };
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
 }
+// Auto safety: if the uplink backs up hard, step down a tier seamlessly.
+setInterval(() => {
+  if (!window.__onAir || !bbaWs) return;
+  if (document.getElementById('qualitySel').value !== 'auto') return;
+  if (bbaWs.bufferedAmount > 3000000 && autoTier !== '480') {
+    autoTier = autoTier === '1080' ? '720' : '480';
+    applyTier(); startBbaIngest(true);
+    document.getElementById('onAirStatus').textContent =
+      'Connection tightened — Auto stepped down to ' + tier().label + ' to keep the stream smooth.';
+  }
+}, 4000);
 function stopBbaIngest() {
-  clearTimeout(bbaRetry);
+  clearTimeout(bbaRetry); bbaGen++;
   if (bbaRecorder && bbaRecorder.state !== 'inactive') { try { bbaRecorder.stop(); } catch (_) {} }
   bbaRecorder = null;
   if (bbaWs && bbaWs.readyState <= 1) bbaWs.close();
@@ -714,7 +799,7 @@ function stopBbaIngest() {
 }
 function toggleOnAir(){
   window.__onAir = !window.__onAir;
-  if (window.__onAir) startBbaIngest(); else stopBbaIngest();
+  if (window.__onAir) { sendControlState(); startBbaIngest(); } else stopBbaIngest();
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir }));
   const b = document.getElementById('onAirBtn'), st = document.getElementById('onAirStatus');

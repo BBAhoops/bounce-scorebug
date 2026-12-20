@@ -54,7 +54,7 @@ video,img{object-fit:contain !important;background:#000}
 .stage{width:100vw;height:100dvh;overflow:hidden}
 </style></head><body>
 <div class="stage">
-  <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:8;background:#000"></video>
+  <video id="liveVideo" playsinline webkit-playsinline disablepictureinpicture autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:8;background:#000"></video>
   <button id="unmute" style="display:none;position:absolute;left:18px;bottom:76px;z-index:45;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
@@ -219,7 +219,7 @@ async function checkPlayout() {
         if (!playoutEl) {
           playoutEl = document.createElement('video');
           playoutEl.id='playoutVideo'; playoutEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:7;background:#000';
-          playoutEl.playsInline = true; playoutEl.loop = true; playoutEl.autoplay = true; playoutEl.muted = true;
+          playoutEl.playsInline = true; playoutEl.setAttribute('playsinline',''); playoutEl.setAttribute('webkit-playsinline',''); playoutEl.setAttribute('disablepictureinpicture',''); playoutEl.style.pointerEvents='none'; playoutEl.loop = true; playoutEl.autoplay = true; playoutEl.muted = true;
           document.querySelector('.stage,body').appendChild(playoutEl);
         }
         playoutEl.src = '/media/' + encodeURIComponent(active.file);
@@ -277,7 +277,8 @@ poll();
         pendingIce = [];
         pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
         pc.ontrack = ev => {
-          if (window.__hlsPrimary) return; // HLS is rendering; WebRTC is fallback only
+          window.__webrtcLive = true; // low-latency path wins the race over HLS
+          if (vid.getAttribute('src')) { vid.removeAttribute('src'); }
           try { ev.receiver.jitterBufferTarget = 0; } catch (_) {}
           // Collect every track into ONE stream. Assigning ev.streams[0]
           // per track lets a later audio-only stream replace the video.
@@ -300,8 +301,10 @@ poll();
         pc.onicecandidate = ev => { if (ev.candidate) ws.send(JSON.stringify({ type: 'viewer-ice', to: 'director', from: id, candidate: ev.candidate })); };
         pc.onconnectionstatechange = () => {
           if (['disconnected','failed','closed'].includes(pc.connectionState)) {
-            vid.style.display = 'none'; unmute.style.display = 'none';
-            if (window.__restartPlayout) window.__restartPlayout();
+            window.__webrtcLive = false;
+            if (window.__bbaOnAir && window.__fallbackHls) window.__fallbackHls();
+            else { vid.style.display = 'none'; unmute.style.display = 'none';
+              if (window.__restartPlayout) window.__restartPlayout(); }
           }
         };
         await pc.setRemoteDescription(m.sdp);
@@ -315,7 +318,7 @@ poll();
         else pendingIce.push(m.candidate);
       }
     };
-    ws.onclose = () => { if (!window.__hlsPrimary) setTimeout(connect, 3000); };
+    ws.onclose = () => setTimeout(connect, 3000);
   }
   window.__connectViewer = connect;
   // TVs/Safari render HLS natively — don't make the director phone send a
@@ -323,7 +326,7 @@ poll();
   // keeps the WebRTC path exactly as before.
   const probe = document.createElement('video');
   window.__hlsPrimary = !!probe.canPlayType('application/vnd.apple.mpegurl');
-  if (!window.__hlsPrimary) connect();
+  connect(); // race WebRTC (low delay) against HLS (always renders)
 })();
 </script>
 <button id="swivelBtn" style="position:fixed;right:14px;bottom:76px;z-index:60;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">⟳ SWIVEL</button>
@@ -804,15 +807,13 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
 (function(){
   var vid=document.getElementById('liveVideo');
   var unmute=document.getElementById('unmute');
-  var onAir=false, hlsUrl=null, retryT=null, failT=null, session=0;
+  var onAir=false, hlsUrl=null, retryT=null, failT=null, session=0, curSrc=null;
+  window.__bbaLatency='low';
   function showLiveTag(on){ var t=document.getElementById('liveTag'); if(t)t.style.display=on?'block':'none'; }
   function playHls(){
-    if(!onAir||!window.__hlsPrimary) return;
-    if(!vid.getAttribute('src')){
-      vid.srcObject=null;
-      vid.src='/hls/live.m3u8?s='+session;
-      vid.load();
-    }
+    if(!onAir||!window.__hlsPrimary||window.__webrtcLive) return;
+    var want=(hlsUrl||'/hls/0/live.m3u8')+'?s='+session;
+    if(curSrc!==want){ curSrc=want; vid.srcObject=null; vid.src=want; vid.load(); }
     vid.style.display='block';
     var p=vid.play(); if(p&&p.catch)p.catch(function(){ vid.muted=true; if(unmute)unmute.style.display='block'; vid.play().catch(function(){}); });
     if(unmute){ unmute.onclick=function(){ vid.muted=false; unmute.style.display='none'; }; if(vid.muted)unmute.style.display='block'; }
@@ -822,7 +823,7 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     retryT=setInterval(function(){
       if(!onAir){ clearInterval(retryT); return; }
       if(vid.readyState>=2 && !vid.paused){ clearInterval(retryT); return; }
-      if(vid.error||vid.readyState===0){ vid.removeAttribute('src'); vid.load(); playHls(); }
+      if(vid.error||vid.readyState===0){ curSrc=null; vid.removeAttribute('src'); vid.load(); playHls(); }
       else playHls();
     },2000);
     // HLS never rendered (old TV browser): fall back to WebRTC viewer.
@@ -832,8 +833,19 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
       }
     },10000);
   }
-  function setOnAir(next, hls){
-    if(next===onAir){ if(next) playHls(); return; }
+  window.__fallbackHls=function(){ if(onAir){ curSrc=null; playHls(); armHlsRetry(); } };
+  // Stay at the live edge: seek/catch up per Studio latency mode.
+  setInterval(function(){
+    if(!onAir||window.__webrtcLive||!vid.seekable||!vid.seekable.length) return;
+    var edge=vid.seekable.end(vid.seekable.length-1);
+    var target={low:1.5,balanced:3,stable:6}[window.__bbaLatency]||1.5;
+    var behind=edge-vid.currentTime;
+    if(behind>target+3){ try{vid.currentTime=edge-target;}catch(_){} }
+    else vid.playbackRate=behind>target+0.7?1.08:1;
+  },1000);
+  function setOnAir(next, hls, latency){
+    if(latency) window.__bbaLatency=latency;
+    if(next===onAir){ if(next){ if(hls&&hls!==hlsUrl){hlsUrl=hls;session++;} playHls(); } return; }
     onAir=next; window.__bbaOnAir=next; hlsUrl=hls||hlsUrl;
     if(next){
       session++;
@@ -842,7 +854,7 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
       vid.style.display='block'; // live slate, nothing else playing
       playHls(); armHlsRetry();
     }else{
-      clearInterval(retryT); clearTimeout(failT);
+      clearInterval(retryT); clearTimeout(failT); curSrc=null; window.__webrtcLive=false;
       vid.pause(); vid.removeAttribute('src'); vid.srcObject=null; vid.load();
       vid.style.display='none'; if(unmute)unmute.style.display='none';
       showLiveTag(false);
@@ -852,10 +864,10 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
   window.__setBbaOnAir=setOnAir;
   function pollOnAir(){
     fetch('/api/onair?ch='+encodeURIComponent(chMode)).then(function(r){return r.json();})
-      .then(function(r){ setOnAir(!!r.onAir, r.hls); }).catch(function(){});
+      .then(function(r){ setOnAir(!!r.onAir, r.hls, r.latency); }).catch(function(){});
   }
-  pollOnAir(); setInterval(pollOnAir,2000);
-  vid.addEventListener('error',function(){ if(onAir&&window.__hlsPrimary){ vid.removeAttribute('src'); } },true);
+  pollOnAir(); setInterval(pollOnAir,1000);
+  vid.addEventListener('error',function(){ if(onAir&&window.__hlsPrimary&&!window.__webrtcLive){ curSrc=null; vid.removeAttribute('src'); } },true);
 })();
 </script>
 

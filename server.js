@@ -16,6 +16,8 @@ const games = new Map(); // id -> {state, clients:Set<res>}
 let liveGameId = null;
 let ingestActive = false;   // director currently streaming to FB/YT
 let bbaIngestActive = false; // director streaming to BBA TV itself (HLS render path)
+let bbaGen = 0, directorLatency = 'low';
+const hlsUrl = () => bbaIngestActive ? '/hls/' + bbaGen + '/live.m3u8' : null;
 const LIVE_HLS_DIR = '/tmp/bbn-live'; // ephemeral HLS segments, never the persistent disk
 
 const TEAMS = [
@@ -198,6 +200,9 @@ const server = http.createServer(async (req, res) => {
     let b=''; req.on('data',c=>b+=c); req.on('end',()=>{ try{ global.__guide = (JSON.parse(b).guide||[]).slice(0,100); }catch(_){} send(res,200,{ok:true}); }); return;
   }
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
+  if (url.pathname === '/api/speedtest' && req.method === 'POST') {
+    let n=0; req.on('data',c=>{n+=c.length;}); req.on('end',()=>send(res,200,{ok:true,bytes:n})); return;
+  }
   if (url.pathname === '/api/onair') {
     const g = liveGameId && games.get(liveGameId);
     const ch = url.searchParams.get('ch') || 'live';
@@ -207,14 +212,14 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       onAir: directorOnAir && viewerMatch(ch),
       directorOnAir, channel: directorChannel,
-      hls: bbaIngestActive ? '/hls/live.m3u8' : null,
+      hls: hlsUrl(), latency: directorLatency,
       game: g ? { away: g.state.away, home: g.state.home } : null });
   }
-  if (parts[0] === 'hls' && parts[1] && /^(live\.m3u8|seg\d+\.ts)$/.test(parts[1])) {
-    const f = path.join(LIVE_HLS_DIR, parts[1]);
+  if (parts[0] === 'hls' && /^\d+$/.test(parts[1]||'') && /^(live\.m3u8|seg\d+\.ts)$/.test(parts[2]||'')) {
+    const f = path.join(LIVE_HLS_DIR + '-' + parts[1], parts[2]);
     if (!fs.existsSync(f)) return send(res, 404, { error: 'live not ready' });
     res.writeHead(200, {
-      'Content-Type': parts[1].endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+      'Content-Type': parts[2].endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
       'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     return fs.createReadStream(f).pipe(res);
   }
@@ -377,7 +382,7 @@ function broadcastOnAir() {
   for (const v of viewers.values()) if (v.ws.readyState === 1)
     v.ws.send(JSON.stringify({ type: 'onair',
       onAir: directorOnAir && viewerMatch(v.channel), channel: directorChannel,
-      hls: bbaIngestActive ? '/hls/live.m3u8' : null }));
+      hls: hlsUrl(), latency: directorLatency }));
 }
 function signal(ws) {
   let me = null;
@@ -401,6 +406,9 @@ function signal(ws) {
       broadcastOnAir();
       for (const [id, v] of viewers)
         ws.send(JSON.stringify({ type: (directorOnAir && viewerMatch(v.channel)) ? 'viewer-joined' : 'viewer-left', id }));
+    } else if (m.type === 'set-latency' && me && me.role === 'director') {
+      if (['low','balanced','stable'].includes(m.latency)) directorLatency = m.latency;
+      broadcastOnAir();
     } else if (m.type === 'hello' && m.role === 'camera') {
       me = { role: 'camera', id: m.id };
       cameras.set(m.id, { ws, name: m.name || 'Camera' });
@@ -411,7 +419,7 @@ function signal(ws) {
       viewers.set(m.id, { ws, channel: m.channel || 'live' });
       ws.send(JSON.stringify({ type: 'onair',
         onAir: directorOnAir && viewerMatch(m.channel || 'live'),
-        channel: directorChannel, hls: bbaIngestActive ? '/hls/live.m3u8' : null }));
+        channel: directorChannel, hls: hlsUrl(), latency: directorLatency }));
       if (director && director.readyState === 1 && directorOnAir && viewerMatch(m.channel || 'live'))
         director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
     } else if (m.to === 'director') {
@@ -449,19 +457,31 @@ function ingest(ws, url) {
   if (!isBba && (!RTMP[dest] || !key)) { ws.send(JSON.stringify({ error: 'Missing destination or stream key.' })); return ws.close(); }
   const isMp4 = mime.includes('mp4');
   let args;
+  const gen = parseInt(url.searchParams.get('gen') || '0', 10) || 0;
   if (isBba) {
-    fs.mkdirSync(LIVE_HLS_DIR, { recursive: true });
-    for (const f of fs.readdirSync(LIVE_HLS_DIR)) { try { fs.unlinkSync(path.join(LIVE_HLS_DIR, f)); } catch (_) {} }
-    // Always transcode: MediaRecorder keyframes are too sparse for clean
-    // 2s HLS segments. superfast 720p keeps Render Starter CPU headroom.
-    args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
-      '-c:v', 'libx264', '-preset', 'superfast', '-b:v', '2800k', '-maxrate', '2800k',
-      '-bufsize', '5600k', '-pix_fmt', 'yuv420p', '-g', '60', '-keyint_min', '60',
-      '-sc_threshold', '0', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
-      '-f', 'hls', '-hls_time', '2', '-hls_list_size', '8',
-      '-hls_flags', 'delete_segments+omit_endlist+independent_segments',
-      '-hls_segment_filename', path.join(LIVE_HLS_DIR, 'seg%d.ts'),
-      path.join(LIVE_HLS_DIR, 'live.m3u8')];
+    // Seamless quality/latency handoff: each generation renders to its
+    // own HLS dir; viewers switch playlist, on-air never drops.
+    if (gen >= bbaGen) bbaGen = gen;
+    const seg = Math.min(4, Math.max(0.5, parseFloat(url.searchParams.get('seg')) || 1));
+    const vbps = Math.min(8000, Math.max(800, Math.round((parseInt(url.searchParams.get('vbps'),10)||3500000)/1000)));
+    const dir = LIVE_HLS_DIR + '-' + gen;
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) { try { fs.unlinkSync(path.join(dir, f)); } catch (_) {} }
+    // Low delay: short segments (1s Low), 1s keyframes, zerolatency.
+    // ffmpeg's HLS muxer has no LL-HLS parts, so segment length is the
+    // floor; WebRTC race on the channel beats it where it connects.
+    args = ['-hide_banner', '-loglevel', 'error',
+      '-fflags', 'nobuffer', '-flags', 'low_delay', '-i', 'pipe:0',
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency',
+      '-b:v', vbps + 'k', '-maxrate', vbps + 'k', '-bufsize', Math.round(vbps/2) + 'k',
+      '-pix_fmt', 'yuv420p', '-g', String(Math.max(15, Math.round(seg*30))),
+      '-keyint_min', String(Math.max(15, Math.round(seg*30))), '-sc_threshold', '0',
+      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
+      '-f', 'hls', '-hls_time', String(seg),
+      '-hls_list_size', String(Math.max(4, Math.round(12/seg))),
+      '-hls_flags', 'delete_segments+omit_endlist+independent_segments+temp_file',
+      '-hls_segment_filename', path.join(dir, 'seg%d.ts'),
+      path.join(dir, 'live.m3u8')];
   } else {
     args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
       ...(isMp4 ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-pix_fmt', 'yuv420p']),
@@ -482,7 +502,7 @@ function ingest(ws, url) {
   });
   ws.on('message', data => { if (ff.stdin.writable) ff.stdin.write(data); });
   ws.on('close', () => {
-    if (isBba) { bbaIngestActive = false; broadcastOnAir(); } else ingestActive = false;
+    if (isBba) { if (gen === bbaGen) { bbaIngestActive = false; broadcastOnAir(); } } else ingestActive = false;
     try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000);
   });
   if (isBba) { bbaIngestActive = true; broadcastOnAir(); } else ingestActive = true;
