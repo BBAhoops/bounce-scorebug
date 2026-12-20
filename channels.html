@@ -500,4 +500,113 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
   sync();
 })();
 </script>
+<style id="verticalTicker">
+/* Dec 20 vertical ticker (Trevill): no left/right roll. Each info
+   item drops down vertically into the permanent bottom bar, sits
+   still ~15s readable, then the next item drops in replacing it.
+   ESPN-style: the left label changes with the item's category
+   (SCORES / BOUNCE PREP / THE ASSOCIATION / BBA TV). Same full
+   network rotation on every channel and the main screen. Additive:
+   the old horizontal .scroll element is hidden, nothing removed;
+   TV simplify, phone/desktop guide, preview, hour flip untouched.
+   Bar height stays 44px so the still channel bar above it and all
+   bottom offsets keep lining up. */
+.ticker,.tickerbar{display:flex!important;align-items:stretch!important;
+  height:44px!important;padding:0!important;overflow:hidden!important;
+  white-space:normal!important}
+.ticker .scroll,.tickerbar .scroll{display:none!important;animation:none!important}
+.vtLabel{flex:0 0 clamp(96px,18vw,190px);display:flex;align-items:center;
+  justify-content:center;text-align:center;padding:2px 8px;
+  font-weight:900;letter-spacing:1.5px;line-height:1.05;
+  font-size:clamp(11px,1.4vw,16px);background:#C6A227;color:#000;
+  transition:background .3s,color .3s;z-index:2}
+.vtLabel.vtSwap{animation:vtLabelDrop .45s ease}
+@keyframes vtLabelDrop{from{transform:translateY(-100%);opacity:.2}
+  to{transform:translateY(0);opacity:1}}
+[data-vtcat="prep"] .vtLabel{background:#2E7DE1;color:#fff}
+[data-vtcat="assoc"] .vtLabel{background:#C00020;color:#fff}
+[data-vtcat="bbatv"] .vtLabel{background:#141418;color:#C6A227;
+  border-right:2px solid #C6A227}
+.vtView{position:relative;flex:1;min-width:0;overflow:hidden}
+.vtItem{position:absolute;inset:0;display:flex;align-items:center;
+  padding:2px 16px;font-weight:800;letter-spacing:.6px;line-height:1.15;
+  font-size:clamp(13px,1.6vw,19px);color:#f2f2f5;overflow:hidden;
+  transform:translateY(-115%);opacity:0;
+  transition:transform .65s cubic-bezier(.22,.9,.3,1),opacity .45s ease;
+  will-change:transform,opacity}
+.vtItem.vtIn{transform:translateY(0);opacity:1}
+.vtItem.vtOut{transform:translateY(115%);opacity:0}
+@media(max-width:640px){
+  .vtLabel{flex-basis:92px;font-size:11px;letter-spacing:1px;padding:2px 5px}
+  .vtItem{font-size:13px;padding:2px 10px;letter-spacing:.3px}
+}
+@media(prefers-reduced-motion:reduce){
+  .vtItem,.vtLabel.vtSwap{transition:none;animation:none}
+}
+</style>
+<script id="verticalTickerJs">
+/* Dec 20 vertical ticker. One rotation, identical on CH 1/2/3 and
+   the main network screen: full network info, category label on
+   the left changing as each item drops. Grind Academy 57-43 first.
+   PacWest scores only, no plus separators. Each item holds 15s;
+   the next drops down from above while the old one exits below.
+   Pauses while the tab/page is hidden so an item is not burned
+   unseen. The legacy horizontal ticker text (TICKS/setTicker) may
+   still update its now-hidden element; it is never shown. */
+(function(){
+  if(window.__vtTicker) return; window.__vtTicker=true;
+  var bar=document.querySelector('.ticker')||document.querySelector('.tickerbar');
+  if(!bar) return;
+  var ITEMS=[
+    ['scores','SCORES','GRIND ACADEMY 57, COOPER ACADEMY 43 · PACWEST SESSION 3 VEGAS'],
+    ['scores','SCORES','MACK ATTACK 58, ELITE PREP 49 · SESSION 3 VEGAS'],
+    ['scores','SCORES','PERAZEN ELITE 57, MACK ATTACK 55 · SESSION 3 VEGAS'],
+    ['scores','SCORES','GRIND ACADEMY OVER HILLCREST · SESSION 3 VEGAS'],
+    ['scores','SCORES','BOYKINS PREP 44, HILLCREST PREP 39 · PACWEST'],
+    ['prep','BOUNCE PREP','PHH PREP 4-0 AT SESSION 3 VEGAS · MVP JUSTICE HINDS'],
+    ['prep','BOUNCE PREP','MALACHI SNIDER (ELITE PREP) OFFERED BY CHRISTIAN COMMUNITY COLLEGE'],
+    ['prep','BOUNCE PREP','PACWEST SESSION 3 VEGAS FIRST TEAM HONORS ANNOUNCED'],
+    ['prep','BOUNCE PREP','PACWEST MOVEMENT UPDATES AS SCORES COME IN'],
+    ['assoc','THE ASSOCIATION','SIX FOUNDING TEAMS · SEASON ONE'],
+    ['bbatv','BBA TV','CH 1 LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · 24 HOURS']
+  ];
+  var HOLD=15000;
+  var label=document.getElementById('tickerTag');
+  if(!label){ label=document.createElement('div'); bar.insertBefore(label,bar.firstChild); }
+  label.className='vtLabel'; label.id='tickerTag';
+  var view=document.createElement('div'); view.className='vtView';
+  view.setAttribute('aria-live','off');
+  var slots=[document.createElement('div'),document.createElement('div')];
+  slots.forEach(function(s){ s.className='vtItem'; view.appendChild(s); });
+  bar.appendChild(view);
+  var idx=-1, cur=0, timer=null, shownAt=0, remaining=HOLD;
+  function show(i){
+    idx=((i%ITEMS.length)+ITEMS.length)%ITEMS.length;
+    var it=ITEMS[idx], next=slots[cur^1], old=slots[cur];
+    bar.setAttribute('data-vtcat',it[0]);
+    if(label.textContent!==it[1]){
+      label.textContent=it[1];
+      label.classList.remove('vtSwap'); void label.offsetWidth;
+      label.classList.add('vtSwap');
+    }
+    next.textContent=it[2];
+    next.className='vtItem';
+    void next.offsetWidth; /* start above the bar, then drop in */
+    next.className='vtItem vtIn';
+    if(old.textContent) old.className='vtItem vtOut';
+    cur^=1; shownAt=Date.now(); remaining=HOLD;
+  }
+  function schedule(ms){
+    clearTimeout(timer);
+    timer=setTimeout(function(){ show(idx+1); schedule(HOLD); },ms);
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){
+      remaining=Math.max(1000,HOLD-(Date.now()-shownAt));
+      clearTimeout(timer);
+    }else{ shownAt=Date.now()-(HOLD-remaining); schedule(remaining); }
+  });
+  show(0); schedule(HOLD);
+})();
+</script>
 </body></html>
