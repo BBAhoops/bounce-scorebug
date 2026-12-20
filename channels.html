@@ -90,10 +90,10 @@ a.card.blue{border-top-color:#2E7DE1}
 <div class="foot">BBANETWORK.COM · BBA TV LIVE</div>
 <script>
 const TICKS={
-  idle:'BBA NETWORK — PICK A CHANNEL TO START STREAMING +++ CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION +++ LIVE 24 HOURS +++ ',
-  live:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ ',
-  prep:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS +++ ',
-  assoc:'THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS +++ WEST: EMPIRE · SABERS · KINGS +++ EAST: OUTLAWS · CURRENT · PRIDE +++ SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS +++ '};
+  idle:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • BBA NETWORK — PICK A CHANNEL TO START STREAMING • CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION • LIVE 24 HOURS • ',
+  live:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE • ',
+  prep:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE • EVERY TEAM MAKES THE PLAYOFFS • ',
+  assoc:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS • WEST: EMPIRE · SABERS · KINGS • EAST: OUTLAWS · CURRENT · PRIDE • SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS • '};
 function setTicker(href){const k=href.includes('ch=prep')?'prep':href.includes('ch=assoc')?'assoc':'live';
   document.getElementById('ticker').textContent=TICKS[k]+TICKS[k];}
 document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
@@ -161,7 +161,7 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><script>document.querySelectorAll("*").forEach(e=>{if(e.children.length==0&&e.textContent.includes("+++")&&!e.textContent.includes("GRIND ACADEMY 57"))e.textContent+=" +++ SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39"})</script><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
+<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><!-- PacWest scores lead every ticker string; no plus separators --><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
 <style id="tvLayoutFix">
 /* TV layout first (Dec 19): undo tail hacks that froze the guide on TV.
    guideScrollFix set html,body{overflow:hidden} -> page could not scroll.
@@ -206,4 +206,185 @@ body.guideOnly .epg{max-height:calc(100vh - 190px)}
 </style>
 <script>if(new URLSearchParams(location.search).get('guide')==='1'){document.body.classList.add('guideOnly');
 document.addEventListener('click',e=>{if(!e.isTrusted)return;const a=e.target.closest('#epg a,.chanPick');if(a){e.preventDefault();e.stopPropagation();window.top.location.href=a.getAttribute('href');}},true);}</script>
+
+<style id="tvGuideRemoteFix">
+/* Dec 20 TV guide + ticker fix (Trevill): ticker flows left-to-right,
+   slower, bullet separators (pluses removed from the strings above).
+   Content is duplicated, so -50% -> 0 loops seamlessly rightward. */
+.tickerbar .scroll{animation:tickerLTR 90s linear infinite!important}
+@keyframes tickerLTR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+/* Remote focus: clear gold outline on the focused guide cell. */
+#epg a{outline:none;border-radius:6px}
+#epg a:focus{outline:3px solid #C6A227;outline-offset:-3px;background:rgba(198,162,39,.16)}
+#epg td:focus-within{box-shadow:inset 0 0 0 3px #C6A227}
+#chanSearch:focus{outline:3px solid #C6A227;outline-offset:1px}
+/* Hour flip: new columns slide in from the right as the old hour leaves. */
+@keyframes guideFlip{from{transform:translateX(60px);opacity:.35}to{transform:none;opacity:1}}
+#epg table.flipping{animation:guideFlip .7s ease}
+/* Guide-only (inside channel GUIDE panel): tighter so all 3 rows are
+   reachable by remote focus scrolling inside the guide. */
+body.guideOnly .section{padding:14px 22px 18px}
+body.guideOnly .section h2{font-size:26px;margin-bottom:8px}
+body.guideOnly #chanSearch{padding:10px 14px;margin-bottom:10px}
+body.guideOnly .epg{max-height:calc(100vh - 176px)}
+</style>
+<script id="tvGuideRemoteFixJs">
+/* Dec 20: (1) D-pad/arrow remote focus inside the guide grid - page
+   up/down movement outside the guide is untouched: arrows only steer
+   focus while focus is inside #epg, and Up from the top row / Down
+   from the bottom row (main page) hands control back to page scroll.
+   (2) Guide flips on the hour without reload: clock checked every
+   20s; at :00 the old hour column is gone, new hour is NOW, programs
+   rotate left with it, min-left counts down each check.
+   (3) Guide-open message from the channel page lands focus on the NOW
+   cell of the current channel; Escape/Back asks the parent to close. */
+(function(){
+  var epg=document.getElementById('epg'); if(!epg) return;
+  var guideOnly=document.body.classList.contains('guideOnly');
+  var ROWS=[
+    {num:'CH 1 \u00b7 \u25cf LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games \u00b7 Standings \u00b7 Power Four'],['BOUNCE PREP \u2014 WEEK 1','Opening night \u00b7 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific \u00b7 Mountain'],['TV GUIDE','What is on BBA TV']]},
+    {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs \u00b7 two divisions'],['WEEK 1','Mack Attack at Arizone \u00b7 7:00 PM'],['WEEK 1','Hillcrest at Perazen \u00b7 7:30 PM'],['THE POWER FOUR','Utah Prep \u00b7 Hillcrest \u00b7 IMPACT \u00b7 Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
+    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season \u00b7 5 home / 5 away'],['WEST','Empire \u00b7 Sabers \u00b7 Kings'],['EAST','Outlaws \u00b7 Current \u00b7 Pride'],['SEASON ONE','Every team makes the playoffs']]}
+  ];
+  function hourFloor(d){ d=new Date(d||Date.now()); d.setMinutes(0,0,0); return d.getTime(); }
+  var initialHour=hourFloor(), lastHour=initialHour;
+  function fmt(d){ return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); }
+  function grid(){
+    return Array.prototype.slice.call(epg.querySelectorAll('tr')).slice(1)
+      .filter(function(tr){ return tr.style.display!=='none'; })
+      .map(function(tr){ return Array.prototype.slice.call(tr.querySelectorAll('a')); });
+  }
+  function tagMinLeft(){
+    epg.querySelectorAll('.pm').forEach(function(el){
+      if(/min left/.test(el.textContent)) el.classList.add('minLeft');
+    });
+  }
+  function updateMinLeft(){
+    var left=Math.max(1,60-new Date().getMinutes());
+    epg.querySelectorAll('.minLeft').forEach(function(el){ el.textContent=left+' min left'; });
+  }
+  function setupRoving(){
+    var g=grid(), focused=epg.contains(document.activeElement);
+    g.forEach(function(row){ row.forEach(function(a){ a.tabIndex=-1; }); });
+    if(!focused && g[0] && g[0][1]) g[0][1].tabIndex=0; /* one Tab stop: NOW cell */
+  }
+  function scrollGuideTo(link){
+    var td=link.closest('td'); if(!td) return;
+    var box=epg.getBoundingClientRect(), r=td.getBoundingClientRect();
+    var chCell=td.parentNode.querySelector('td.ch');
+    var stickyW=chCell?chCell.getBoundingClientRect().width:0;
+    var head=epg.querySelector('th');
+    var headH=head?head.getBoundingClientRect().height:0;
+    if(r.left<box.left+stickyW) epg.scrollLeft-=(box.left+stickyW-r.left);
+    else if(r.right>box.right) epg.scrollLeft+=(r.right-box.right);
+    if(r.top<box.top+headH) epg.scrollTop-=(box.top+headH-r.top);
+    else if(r.bottom>box.bottom) epg.scrollTop+=(r.bottom-box.bottom);
+  }
+  function focusCell(r,c){
+    var g=grid(); if(!g.length) return;
+    r=Math.max(0,Math.min(g.length-1,r));
+    c=Math.max(0,Math.min(g[r].length-1,c));
+    g.forEach(function(row){ row.forEach(function(a){ a.tabIndex=-1; }); });
+    var link=g[r][c]; link.tabIndex=0;
+    link.focus({preventScroll:true});
+    scrollGuideTo(link);
+  }
+  function bindGuideLinks(){
+    epg.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click',function(e){
+        if(guideOnly) return; /* capture handler navigates top page */
+        e.preventDefault();
+        var href=a.getAttribute('href');
+        document.getElementById('previewFrame').src=href;
+        if(window.setTicker) setTicker(href);
+        document.getElementById('previewIdle').style.display='none';
+        document.getElementById('nowWatching').textContent='NOW STREAMING \u00b7 '+a.dataset.name;
+        document.getElementById('npTitle').textContent=a.dataset.prog||a.dataset.name;
+        document.getElementById('npMeta').textContent=a.dataset.meta||a.dataset.name;
+        var fs=document.getElementById('fullScreen'); fs.href=href; fs.style.display='block';
+        epg.querySelectorAll('tr').forEach(function(tr){ tr.classList.remove('active'); });
+        var tr=a.closest('tr'); if(tr) tr.classList.add('active');
+      });
+    });
+  }
+  function rebuild(elapsed){
+    var g=grid(), fr=-1, fc=-1;
+    g.forEach(function(row,r){ row.forEach(function(a,c){ if(a===document.activeElement){ fr=r; fc=c; } }); });
+    var activeIdx=-1;
+    Array.prototype.slice.call(epg.querySelectorAll('tr')).slice(1).forEach(function(tr,i){
+      if(tr.classList.contains('active')) activeIdx=i;
+    });
+    var now=new Date(); now.setMinutes(0,0,0);
+    var slots=[0,1,2,3,4].map(function(i){ return new Date(now.getTime()+i*3600000); });
+    var h='<table class="flipping"><tr><th>CHANNEL</th>'+slots.map(function(s,i){
+      return '<th>'+(i===0?'NOW \u00b7 ':'')+fmt(s)+'</th>'; }).join('')+'</tr>';
+    ROWS.forEach(function(r,ri){
+      h+='<tr'+(ri===activeIdx?' class="active"':'')+'><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' \u00b7 '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
+      slots.forEach(function(start,i){
+        var p=r.progs[(i+elapsed)%r.progs.length];
+        var end=new Date(start.getTime()+3600000);
+        var badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>'
+                       :'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
+        var left=i===0?'<div class="pm minLeft">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
+        h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+r.href+'" data-name="'+r.num+' \u00b7 '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' \u00b7 '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
+      });
+      h+='</tr>';
+    });
+    epg.innerHTML=h+'</table>';
+    epg.scrollLeft=0;
+    var q=(document.getElementById('chanSearch')||{}).value||'';
+    if(q) epg.querySelectorAll('tr').forEach(function(tr,i){
+      if(i===0) return;
+      tr.style.display=tr.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+    });
+    bindGuideLinks(); setupRoving();
+    if(fr>=0) focusCell(fr,fc);
+  }
+  epg.addEventListener('keydown',function(e){
+    var link=e.target.closest?e.target.closest('a'):null; if(!link) return;
+    var g=grid(), r=-1, c=-1;
+    g.forEach(function(row,ri){ row.forEach(function(a,ci){ if(a===link){ r=ri; c=ci; } }); });
+    if(r<0) return;
+    var back=(e.key==='Escape'||e.key==='BrowserBack'||e.key==='GoBack'||e.keyCode===461||e.keyCode===10009);
+    if(back){
+      e.preventDefault();
+      if(guideOnly && window.parent!==window) window.parent.postMessage({type:'guide-close'},'*');
+      else link.blur();
+      return;
+    }
+    if(e.key==='ArrowRight'){ e.preventDefault(); focusCell(r,c+1); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); focusCell(r,c-1); }
+    else if(e.key==='ArrowDown'){
+      if(r<g.length-1){ e.preventDefault(); focusCell(r+1,c); }
+      else if(guideOnly){ e.preventDefault(); }
+      else link.blur(); /* bottom row: page scroll takes over, as before */
+    }
+    else if(e.key==='ArrowUp'){
+      if(r>0){ e.preventDefault(); focusCell(r-1,c); }
+      else if(guideOnly){ e.preventDefault(); window.parent.postMessage({type:'guide-focus-close'},'*'); }
+      else link.blur(); /* top row: page scroll takes over, as before */
+    }
+    /* Enter/OK: native link click - preview on main page, top-page
+       navigation in guide-only mode. Expanding stays viewer's choice. */
+  });
+  window.addEventListener('message',function(e){
+    if(!e.data || e.data.type!=='guide-open') return;
+    var row=e.data.ch==='prep'?1:e.data.ch==='assoc'?2:0;
+    focusCell(row,1); /* NOW cell of the current channel */
+  });
+  var search=document.getElementById('chanSearch');
+  if(search) search.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){ e.preventDefault(); focusCell(0,1); }
+  });
+  tagMinLeft(); setupRoving();
+  setInterval(function(){
+    updateMinLeft();
+    var cur=hourFloor();
+    if(cur!==lastHour){
+      lastHour=cur;
+      rebuild(Math.round((cur-initialHour)/3600000));
+    }
+  },1000); /* 1s check: flip lands on the hour, not up to 20s late */
+})();
+</script>
 </body></html>

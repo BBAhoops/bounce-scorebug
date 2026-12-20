@@ -166,9 +166,9 @@ document.getElementById('game1').innerHTML =
   matchup('Hillcrest Prep','hillcrest-prep','Perazen Elite','perazen-elite','Las Vegas, NV · 7:30 PM','red') +
   matchup('IMPACT','impact','Layton Christian','layton-christian','Layton, UT · 7:30 PM','red');
 const TICKS = {
-  prep: 'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE +++ EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS +++ LIVE GAMES ON BBA TV ALL SEASON +++ ',
-  assoc: 'THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS +++ WEST: LAS VEGAS EMPIRE · CENTENNIAL SABERS · SUMMERLIN KINGS +++ EAST: BLUE DIAMOND OUTLAWS · BOULDER CITY CURRENT · EASTSIDE PRIDE +++ SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS +++ ',
-  live: 'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 +++ GRIND ACADEMY OVER HILLCREST +++ BOYKINS PREP 44, HILLCREST PREP 39 +++ BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS +++ BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION +++ THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE +++ '
+  prep: 'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE • EVERY TEAM MAKES THE PLAYOFFS — QUARTERFINALS, SEMIFINALS, DIVISION FINAL, FINALS • LIVE GAMES ON BBA TV ALL SEASON • ',
+  assoc: 'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS • WEST: LAS VEGAS EMPIRE · CENTENNIAL SABERS · SUMMERLIN KINGS • EAST: BLUE DIAMOND OUTLAWS · BOULDER CITY CURRENT · EASTSIDE PRIDE • SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS • ',
+  live: 'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • BOYKINS PREP 44, HILLCREST PREP 39 • BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE • '
 };
 const tick = TICKS[chMode] || TICKS.live;
 document.getElementById('ticker').textContent = tick + tick;
@@ -445,6 +445,101 @@ img,video{max-width:100%;height:auto}
     var v=document.getElementById('playoutVideo');
     if(v){ v.muted=false; v.play().catch(function(){}); um.style.display='none'; }
   },true); }
+})();
+</script>
+
+<style id="tvGuideRemoteFix">
+/* Dec 20 TV guide + ticker fix (Trevill).
+   Ticker: left-to-right, slower, bullet separators (pluses removed
+   from the strings above). Duplicated content, -50% -> 0 seamless. */
+.ticker .scroll{animation:tickerLTR 90s linear infinite!important;padding-left:0!important}
+@keyframes tickerLTR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+/* Remote focus outlines for GUIDE / CLOSE. */
+#guideBtn:focus,#guideClose:focus{outline:3px solid #C6A227!important;outline-offset:2px;
+  color:#fff!important;opacity:1!important}
+/* CLOSE stays top-right of the screen (beside the preview), not
+   top-right of the lowered guide panel where it would cover the
+   guide header/search. */
+#guideClose{position:fixed!important;top:18px!important;right:24px!important;z-index:65!important}
+/* Guide open: preview stays top-left, still playing; guide below it;
+   channel strip + one permanent ticker stay at the very bottom and
+   the guide disappears underneath them (panel stops above both).
+   The still strip above the ticker is kept as an option, untouched. */
+#guidePanel{inset:calc(20.25vw + 36px) 0 92px 0!important;z-index:60!important;
+  border-right:0!important;border-top:3px solid #C6A227}
+body.guideOpen #playoutVideo,body.guideOpen #liveVideo{
+  left:24px!important;top:18px!important;right:auto!important;bottom:auto!important;
+  width:36vw!important;height:20.25vw!important;z-index:62!important;
+  border:2px solid #C6A227;background:#000}
+body.guideOpen .seg{inset:18px auto auto 24px!important;width:36vw;height:20.25vw;
+  padding:12px!important;overflow:hidden;z-index:61;background:#000;border:2px solid #C6A227}
+body.guideOpen .seg h1{font-size:clamp(20px,3vw,44px)!important}
+body.guideOpen .seg .rows{display:none}
+body.guideOpen .bug{left:calc(36vw - 64px);right:auto;top:26px;z-index:63}
+body.guideOpen .bug img{width:40px;height:40px}
+body.guideOpen #swivelBtn,body.guideOpen #unmute{display:none!important}
+@media(max-width:640px){
+  #guidePanel{inset:calc(34.875vw + 36px) 0 92px 0!important}
+  body.guideOpen #playoutVideo,body.guideOpen #liveVideo{width:62vw!important;height:34.875vw!important}
+  body.guideOpen .seg{width:62vw;height:34.875vw}
+  body.guideOpen .bug{left:calc(62vw - 52px)}
+}
+</style>
+<script id="tvGuideRemoteFixJs">
+/* Dec 20: GUIDE/CLOSE remote flow. Opening the guide moves focus into
+   the guide grid (NOW cell of this channel, handled in channels.html);
+   ArrowUp from the top guide row focuses CLOSE; ArrowDown/Left on
+   CLOSE returns into the guide; Escape/Back closes and returns focus
+   to GUIDE. Existing click/tap behaviour is untouched. */
+(function(){
+  var panel=document.getElementById('guidePanel');
+  var btn=document.getElementById('guideBtn');
+  var frame=document.getElementById('guideFrame');
+  if(!panel||!btn||!frame) return;
+  var closeBtn=panel.querySelector('button');
+  if(closeBtn) closeBtn.id='guideClose';
+  var ch=new URLSearchParams(location.search).get('ch')||'live';
+  var wasOpen=false;
+  function postOpen(){
+    try{ frame.contentWindow.postMessage({type:'guide-open',ch:ch},'*'); }catch(_){}
+  }
+  function onOpen(){
+    document.body.classList.add('guideOpen');
+    frame.focus();
+    setTimeout(postOpen,60);
+  }
+  function onClose(){
+    document.body.classList.remove('guideOpen');
+    if(document.activeElement===closeBtn||document.activeElement===frame||document.activeElement===document.body) btn.focus();
+  }
+  function closeGuide(){
+    panel.style.display='none';
+    btn.style.display='block';
+  }
+  frame.addEventListener('load',function(){ if(panel.style.display==='block') postOpen(); });
+  new MutationObserver(function(){
+    var open=panel.style.display==='block';
+    if(open&&!wasOpen) onOpen();
+    if(!open&&wasOpen) onClose();
+    wasOpen=open;
+  }).observe(panel,{attributes:true,attributeFilter:['style']});
+  window.addEventListener('message',function(e){
+    if(!e.data) return;
+    if(e.data.type==='guide-close') closeGuide();
+    else if(e.data.type==='guide-focus-close'&&closeBtn) closeBtn.focus();
+  });
+  document.addEventListener('keydown',function(e){
+    var back=(e.key==='Escape'||e.key==='BrowserBack'||e.key==='GoBack'||e.keyCode===461||e.keyCode===10009);
+    if(back&&panel.style.display==='block'){ e.preventDefault(); closeGuide(); }
+    else if(panel.style.display!=='block'&&/^Arrow/.test(e.key)&&
+      [btn,closeBtn].indexOf(document.activeElement)<0&&
+      !(document.activeElement&&document.activeElement.tagName==='BUTTON')){
+      e.preventDefault(); btn.focus(); /* first D-pad press lands on GUIDE */
+    }
+  });
+  if(closeBtn) closeBtn.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'||e.key==='ArrowLeft'){ e.preventDefault(); frame.focus(); postOpen(); }
+  });
 })();
 </script>
 </body></html>
