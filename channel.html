@@ -54,7 +54,7 @@ video,img{object-fit:contain !important;background:#000}
 .stage{width:100vw;height:100dvh;overflow:hidden}
 </style></head><body>
 <div class="stage">
-  <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000"></video>
+  <video id="liveVideo" playsinline autoplay muted style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:8;background:#000"></video>
   <button id="unmute" style="display:none;position:absolute;left:18px;bottom:76px;z-index:45;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border:0;border-radius:10px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">TAP FOR SOUND</button>
   <div class="bug"><span class="live" id="liveTag">● LIVE</span><img src="/logos/bbn.png" alt="BBN"></div>
 
@@ -213,7 +213,7 @@ async function checkPlayout() {
     const now = Date.now();
     const active = (guide||[]).filter(g => g.file && (g.channel||'live') === chMode && g.time <= now).sort((a,b)=>b.time-a.time)[0] || (chMode==='live' ? {file:'bounce-network-loop-v4.mp4',channel:'live',time:0} : null);
     const liveFeed = document.getElementById('liveVideo');
-    if (active && !(liveFeed && liveFeed.srcObject)) {
+    if (active && !window.__bbaOnAir && !(liveFeed && liveFeed.srcObject)) {
       if (playoutFile !== active.file) {
         playoutFile = active.file;
         if (!playoutEl) {
@@ -232,7 +232,7 @@ async function checkPlayout() {
   } catch (_) {}
 }
 window.__stopPlayout = () => { if (playoutEl) { playoutEl.pause(); playoutEl.remove(); playoutEl=null; playoutFile=''; } };
-window.__restartPlayout = () => checkPlayout();
+window.__restartPlayout = () => { if (!window.__bbaOnAir) checkPlayout(); };
 checkPlayout(); setInterval(checkPlayout, 20000);
 
 // rotate programming
@@ -277,6 +277,7 @@ poll();
         pendingIce = [];
         pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
         pc.ontrack = ev => {
+          if (window.__hlsPrimary) return; // HLS is rendering; WebRTC is fallback only
           try { ev.receiver.jitterBufferTarget = 0; } catch (_) {}
           // Collect every track into ONE stream. Assigning ev.streams[0]
           // per track lets a later audio-only stream replace the video.
@@ -314,9 +315,15 @@ poll();
         else pendingIce.push(m.candidate);
       }
     };
-    ws.onclose = () => setTimeout(connect, 3000);
+    ws.onclose = () => { if (!window.__hlsPrimary) setTimeout(connect, 3000); };
   }
-  connect();
+  window.__connectViewer = connect;
+  // TVs/Safari render HLS natively — don't make the director phone send a
+  // separate WebRTC stream to every TV. Desktop Chrome (no native HLS)
+  // keeps the WebRTC path exactly as before.
+  const probe = document.createElement('video');
+  window.__hlsPrimary = !!probe.canPlayType('application/vnd.apple.mpegurl');
+  if (!window.__hlsPrimary) connect();
 })();
 </script>
 <button id="swivelBtn" style="position:fixed;right:14px;bottom:76px;z-index:60;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:800;letter-spacing:1px;font-size:16px">⟳ SWIVEL</button>
@@ -783,6 +790,180 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     }else{ shownAt=Date.now()-(HOLD-remaining); schedule(remaining); }
   });
   show(0); schedule(HOLD);
+})();
+</script>
+
+<script id="liveTakeover">
+/* Dec 20 URGENT (Trevill): GO LIVE must take over the channel — nothing
+   else playing — until TAKE OFF AIR returns it to the loop. Before this,
+   takeover depended on a WebRTC track arriving on the TV; when it never
+   arrived the loop just kept playing. Now the server's on-air state is
+   authoritative (polled + pushed): on air stops the loop immediately
+   and renders the live HLS picture; off air restores the loop.
+   TV layout + vertical ticker untouched. */
+(function(){
+  var vid=document.getElementById('liveVideo');
+  var unmute=document.getElementById('unmute');
+  var onAir=false, hlsUrl=null, retryT=null, failT=null, session=0;
+  function showLiveTag(on){ var t=document.getElementById('liveTag'); if(t)t.style.display=on?'block':'none'; }
+  function playHls(){
+    if(!onAir||!window.__hlsPrimary) return;
+    if(!vid.getAttribute('src')){
+      vid.srcObject=null;
+      vid.src='/hls/live.m3u8?s='+session;
+      vid.load();
+    }
+    vid.style.display='block';
+    var p=vid.play(); if(p&&p.catch)p.catch(function(){ vid.muted=true; if(unmute)unmute.style.display='block'; vid.play().catch(function(){}); });
+    if(unmute){ unmute.onclick=function(){ vid.muted=false; unmute.style.display='none'; }; if(vid.muted)unmute.style.display='block'; }
+  }
+  function armHlsRetry(){
+    clearTimeout(retryT); clearTimeout(failT);
+    retryT=setInterval(function(){
+      if(!onAir){ clearInterval(retryT); return; }
+      if(vid.readyState>=2 && !vid.paused){ clearInterval(retryT); return; }
+      if(vid.error||vid.readyState===0){ vid.removeAttribute('src'); vid.load(); playHls(); }
+      else playHls();
+    },2000);
+    // HLS never rendered (old TV browser): fall back to WebRTC viewer.
+    failT=setTimeout(function(){
+      if(onAir && vid.readyState<2 && window.__connectViewer){
+        window.__hlsPrimary=false; window.__connectViewer();
+      }
+    },10000);
+  }
+  function setOnAir(next, hls){
+    if(next===onAir){ if(next) playHls(); return; }
+    onAir=next; window.__bbaOnAir=next; hlsUrl=hls||hlsUrl;
+    if(next){
+      session++;
+      if(window.__stopPlayout)window.__stopPlayout(); // loop OFF, immediately
+      showLiveTag(true);
+      vid.style.display='block'; // live slate, nothing else playing
+      playHls(); armHlsRetry();
+    }else{
+      clearInterval(retryT); clearTimeout(failT);
+      vid.pause(); vid.removeAttribute('src'); vid.srcObject=null; vid.load();
+      vid.style.display='none'; if(unmute)unmute.style.display='none';
+      showLiveTag(false);
+      if(window.__restartPlayout)window.__restartPlayout(); // loop returns
+    }
+  }
+  window.__setBbaOnAir=setOnAir;
+  function pollOnAir(){
+    fetch('/api/onair?ch='+encodeURIComponent(chMode)).then(function(r){return r.json();})
+      .then(function(r){ setOnAir(!!r.onAir, r.hls); }).catch(function(){});
+  }
+  pollOnAir(); setInterval(pollOnAir,2000);
+  vid.addEventListener('error',function(){ if(onAir&&window.__hlsPrimary){ vid.removeAttribute('src'); } },true);
+})();
+</script>
+
+<style id="mirrorToTvCss">
+/* Dec 20 MIRROR TO TV (Trevill): phone only. Transparent like GUIDE,
+   fades out, tap/hover brings it back. Never on TV/desktop/embed. */
+#mirrorBtn{position:fixed;left:16px;top:16px;z-index:67;background:rgba(0,0,0,.18);
+  color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.6);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  padding:12px 16px;font-weight:800;letter-spacing:1px;font-size:14px;
+  border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s}
+#mirrorBtn.mirrorShow{opacity:1;pointer-events:auto}
+body.guideOpen #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
+#mirrorSheet{position:fixed;left:12px;right:12px;bottom:56px;z-index:80;
+  background:rgba(5,5,10,.94);color:#fff;border:1px solid rgba(198,162,39,.7);
+  border-radius:14px;padding:16px 18px 14px;font-family:Arial,sans-serif;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);display:none}
+#mirrorSheet.mirrorOpen{display:block}
+#mirrorSheet h3{margin:0 44px 10px 0;font-size:17px;letter-spacing:2px;color:#C6A227}
+#mirrorSheet ol{margin:0;padding-left:22px;font-size:16px;line-height:1.45;font-weight:700}
+#mirrorSheet li{margin:6px 0}
+#mirrorSheet .mirrorNote{margin-top:10px;font-size:13px;color:#b9b9c2;font-weight:700;line-height:1.4}
+#mirrorClose{position:absolute;right:10px;top:10px;background:transparent;color:#fff;
+  border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:8px 12px;
+  font-weight:800;letter-spacing:1px}
+</style>
+
+<script id="mirrorToTvJs">
+/* Dec 20 MIRROR TO TV (Trevill): smoothest route to the big screen is
+   the phone's own screen mirroring. A web page cannot force mirroring,
+   so: (1) where the browser supports it, open the AirPlay / Cast picker
+   for the playing video; (2) always show the 2-step mirroring guide,
+   which mirrors the whole screen (slides, ticker and all).
+   Phone only: never on TV (layout is perfect, untouched), never on
+   desktop, never inside the preview/guide iframe. */
+(function(){
+  if(window.__mirrorToTv) return; window.__mirrorToTv=true;
+  if(window.self!==window.top) return; /* embed/preview/guide iframe */
+  var q=new URLSearchParams(location.search);
+  if(q.get('tv')==='1'||q.get('guide')==='1') return;
+  var ua=navigator.userAgent||'';
+  if(/SmartTV|SMART-TV|Tizen|Web0S|webOS|Android TV|GoogleTV|BRAVIA|AFT[A-Z]|FireTV|AppleTV|HbbTV|NetCast|VIDAA|Roku|CrKey|PlayStation|Xbox/i.test(ua)) return;
+  var isIOS=/iPhone|iPod/.test(ua)||(/iPad/.test(ua)&&navigator.maxTouchPoints>1);
+  var isAndroid=/Android/i.test(ua)&&/Mobile/i.test(ua);
+  var coarse=false;
+  try{ coarse=window.matchMedia('(pointer:coarse)').matches; }catch(_){}
+  var phone=isIOS||isAndroid||(coarse&&navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=540);
+  if(q.get('mirror')==='1') phone=true;
+  if(!phone) return;
+  if(document.body.classList.contains('tvSimplify')||document.body.classList.contains('guideOnly')) return;
+
+  var btn=document.createElement('button');
+  btn.id='mirrorBtn'; btn.type='button'; btn.textContent='MIRROR TO TV';
+  btn.setAttribute('aria-label','Mirror this screen to your TV');
+  document.body.appendChild(btn);
+
+  var sheet=document.createElement('div');
+  sheet.id='mirrorSheet'; sheet.setAttribute('role','dialog');
+  sheet.setAttribute('aria-label','Mirror to TV steps');
+  var steps=isIOS
+    ? '<li>Swipe down from the top of your phone, tap <b>Screen Mirroring</b> (two rectangles).</li><li>Tap your TV. Done — this screen is on the big screen.</li>'
+    : '<li>Swipe down twice from the top of your phone, tap <b>Cast</b> / <b>Smart View</b> / <b>Screen Cast</b>.</li><li>Tap your TV. Done — this screen is on the big screen.</li>';
+  sheet.innerHTML='<button id="mirrorClose" type="button">CLOSE</button>'
+    +'<h3>MIRROR TO TV</h3><ol>'+steps+'</ol>'
+    +'<div class="mirrorNote">Phone and TV on the same Wi-Fi. '
+    +'If an AirPlay/Cast picker opened, picking your TV there sends just the video; '
+    +'the steps above mirror the whole screen.</div>';
+  document.body.appendChild(sheet);
+  sheet.querySelector('#mirrorClose').addEventListener('click',function(e){
+    e.stopPropagation(); sheet.classList.remove('mirrorOpen'); showBtn();
+  });
+
+  var hideT=null;
+  function showBtn(){
+    btn.classList.add('mirrorShow');
+    clearTimeout(hideT);
+    hideT=setTimeout(function(){ btn.classList.remove('mirrorShow'); },3500);
+  }
+  /* Hover/tap reveals, then it fades like SWIVEL/GUIDE. Brief show on
+     load so viewers know it exists. */
+  ['click','touchstart','pointermove','mousemove'].forEach(function(ev){
+    document.addEventListener(ev,showBtn,{passive:true});
+  });
+  showBtn();
+
+  function playingVideo(){
+    return [document.getElementById('liveVideo'),document.getElementById('playoutVideo')]
+      .find(function(v){ return v&&v.style.display!=='none'&&(v.srcObject||v.currentSrc); })
+      || document.querySelector('video');
+  }
+  function tryPicker(){
+    var v=playingVideo(); if(!v) return;
+    try{ v.setAttribute('x-webkit-airplay','allow'); v.removeAttribute('disableRemotePlayback'); }catch(_){}
+    /* iPhone/iPad Safari: system AirPlay picker for the video. */
+    if(typeof v.webkitShowPlaybackTargetPicker==='function'){
+      try{ v.webkitShowPlaybackTargetPicker(); return; }catch(_){}
+    }
+    /* Chrome (Android): Remote Playback / Cast prompt. */
+    if(v.remote&&typeof v.remote.prompt==='function'){
+      try{ var p=v.remote.prompt(); if(p&&p.catch)p.catch(function(){}); }catch(_){}
+    }
+  }
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    tryPicker();
+    sheet.classList.add('mirrorOpen');
+    btn.classList.remove('mirrorShow');
+  });
 })();
 </script>
 </body></html>

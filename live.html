@@ -660,8 +660,61 @@ showTab('game');
 
 window.__onAir = false;
 function channelLabel(v){ return {'live':'BBA TV LIVE','prep':'BOUNCE PREP + BBA TV LIVE','assoc':'THE ASSOCIATION + BBA TV LIVE','prep-only':'BOUNCE PREP only','assoc-only':'THE ASSOCIATION only'}[v] || 'BBA TV LIVE'; }
+// --- BBA TV render path: Studio -> server -> HLS -> every channel ---
+// WebRTC peer-to-peer alone never rendered on the TV (TV browsers / NAT /
+// STUN-only). GO LIVE now also records the program canvas to the server,
+// which renders HLS the TV already knows how to play. One upload from
+// this phone serves every viewer; WebRTC stays as low-latency fallback.
+let bbaWs = null, bbaRecorder = null, bbaRetry = null;
+function startBbaIngest() {
+  if (bbaWs && bbaWs.readyState <= 1) return;
+  const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime || !canvas.captureStream) {
+    document.getElementById('onAirStatus').textContent =
+      'This browser cannot send the live picture. Open bbanetwork.com/live in Safari or Chrome, updated.';
+    return;
+  }
+  getAudioMix(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  const out = canvas.captureStream(30);
+  const audio = getAudioMix() || (localStream && localStream.getAudioTracks()[0]);
+  if (audio) out.addTrack(audio);
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  bbaWs = new WebSocket(proto + '//' + location.host + '/ingest?dest=bba&mime=' + encodeURIComponent(mime));
+  bbaWs.binaryType = 'arraybuffer';
+  bbaWs.onopen = () => {
+    bbaRecorder = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 2800000, audioBitsPerSecond: 128000 });
+    bbaRecorder.ondataavailable = async e => {
+      if (e.data.size && bbaWs && bbaWs.readyState === 1) bbaWs.send(await e.data.arrayBuffer());
+    };
+    bbaRecorder.start(1000);
+    if (window.__onAir) document.getElementById('onAirStatus').textContent =
+      '● ON AIR on ' + channelLabel(document.getElementById('streamChannel').value) +
+      ' — live picture is rendering to the channel (a few seconds behind real time on TV).';
+  };
+  bbaWs.onmessage = e => { try { const m = JSON.parse(e.data);
+    if (m.error) document.getElementById('onAirStatus').textContent = m.error; } catch (_) {} };
+  bbaWs.onclose = () => {
+    bbaWs = null;
+    if (bbaRecorder && bbaRecorder.state !== 'inactive') { try { bbaRecorder.stop(); } catch (_) {} }
+    bbaRecorder = null;
+    if (window.__onAir) { // still on air: reconnect the render path
+      document.getElementById('onAirStatus').textContent = 'Live connection dropped — reconnecting to the channel…';
+      clearTimeout(bbaRetry); bbaRetry = setTimeout(startBbaIngest, 3000);
+    }
+  };
+  bbaWs.onerror = () => { try { bbaWs.close(); } catch (_) {} };
+}
+function stopBbaIngest() {
+  clearTimeout(bbaRetry);
+  if (bbaRecorder && bbaRecorder.state !== 'inactive') { try { bbaRecorder.stop(); } catch (_) {} }
+  bbaRecorder = null;
+  if (bbaWs && bbaWs.readyState <= 1) bbaWs.close();
+  bbaWs = null;
+}
 function toggleOnAir(){
   window.__onAir = !window.__onAir;
+  if (window.__onAir) startBbaIngest(); else stopBbaIngest();
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir }));
   const b = document.getElementById('onAirBtn'), st = document.getElementById('onAirStatus');

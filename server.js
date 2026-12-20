@@ -14,7 +14,9 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const games = new Map(); // id -> {state, clients:Set<res>}
 let liveGameId = null;
-let ingestActive = false;   // director currently streaming to FB/YT    // permanent /overlay/live follows this game
+let ingestActive = false;   // director currently streaming to FB/YT
+let bbaIngestActive = false; // director streaming to BBA TV itself (HLS render path)
+const LIVE_HLS_DIR = '/tmp/bbn-live'; // ephemeral HLS segments, never the persistent disk
 
 const TEAMS = [
   { name: 'Mack Attack Prep', logo: '/logos/mack-attack-prep.png', abbr: 'MACK', color: '#C8102E', division: 'Pacific' },
@@ -198,7 +200,23 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
   if (url.pathname === '/api/onair') {
     const g = liveGameId && games.get(liveGameId);
-    return send(res, 200, { onAir: ingestActive, game: g ? { away: g.state.away, home: g.state.home } : null });
+    const ch = url.searchParams.get('ch') || 'live';
+    // BUG FIXED Dec 20: this used to return ingestActive (Facebook/YouTube
+    // only), so a channel never knew Studio had gone live on BBA TV and
+    // the loop kept playing. Director on-air state is authoritative now.
+    return send(res, 200, {
+      onAir: directorOnAir && viewerMatch(ch),
+      directorOnAir, channel: directorChannel,
+      hls: bbaIngestActive ? '/hls/live.m3u8' : null,
+      game: g ? { away: g.state.away, home: g.state.home } : null });
+  }
+  if (parts[0] === 'hls' && parts[1] && /^(live\.m3u8|seg\d+\.ts)$/.test(parts[1])) {
+    const f = path.join(LIVE_HLS_DIR, parts[1]);
+    if (!fs.existsSync(f)) return send(res, 404, { error: 'live not ready' });
+    res.writeHead(200, {
+      'Content-Type': parts[1].endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+      'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+    return fs.createReadStream(f).pipe(res);
   }
 
   if (parts[0] === 'api' && parts[1] === 'games' && parts[2]) {
@@ -355,6 +373,12 @@ server.on('upgrade', (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, ws =>
     url.pathname === '/ingest' ? ingest(ws, url) : signal(ws));
 });
+function broadcastOnAir() {
+  for (const v of viewers.values()) if (v.ws.readyState === 1)
+    v.ws.send(JSON.stringify({ type: 'onair',
+      onAir: directorOnAir && viewerMatch(v.channel), channel: directorChannel,
+      hls: bbaIngestActive ? '/hls/live.m3u8' : null }));
+}
 function signal(ws) {
   let me = null;
   ws.on('message', raw => {
@@ -366,12 +390,15 @@ function signal(ws) {
       for (const [id, c] of cameras) ws.send(JSON.stringify({ type: 'camera-joined', id, name: c.name }));
       if (directorOnAir) for (const [id, v] of viewers) if (viewerMatch(v.channel))
         ws.send(JSON.stringify({ type: 'viewer-joined', id }));
+      broadcastOnAir();
     } else if (m.type === 'set-channel' && me && me.role === 'director') {
       directorChannel = m.channel || 'live';
+      broadcastOnAir();
       if (directorOnAir) for (const [id, v] of viewers)
         ws.send(JSON.stringify({ type: viewerMatch(v.channel) ? 'viewer-joined' : 'viewer-left', id }));
     } else if (m.type === 'set-onair' && me && me.role === 'director') {
       directorOnAir = m.onAir === true;
+      broadcastOnAir();
       for (const [id, v] of viewers)
         ws.send(JSON.stringify({ type: (directorOnAir && viewerMatch(v.channel)) ? 'viewer-joined' : 'viewer-left', id }));
     } else if (m.type === 'hello' && m.role === 'camera') {
@@ -382,6 +409,9 @@ function signal(ws) {
     } else if (m.type === 'hello' && m.role === 'viewer') {
       me = { role: 'viewer', id: m.id };
       viewers.set(m.id, { ws, channel: m.channel || 'live' });
+      ws.send(JSON.stringify({ type: 'onair',
+        onAir: directorOnAir && viewerMatch(m.channel || 'live'),
+        channel: directorChannel, hls: bbaIngestActive ? '/hls/live.m3u8' : null }));
       if (director && director.readyState === 1 && directorOnAir && viewerMatch(m.channel || 'live'))
         director.send(JSON.stringify({ type: 'viewer-joined', id: m.id }));
     } else if (m.to === 'director') {
@@ -398,7 +428,7 @@ function signal(ws) {
   });
   ws.on('close', () => {
     if (!me) return;
-    if (me.role === 'director' && director === ws) { director = null; directorOnAir = false; }
+    if (me.role === 'director' && director === ws) { director = null; directorOnAir = false; broadcastOnAir(); }
     if (me.role === 'viewer') {
       viewers.delete(me.id);
       if (director && director.readyState === 1)
@@ -415,11 +445,28 @@ function ingest(ws, url) {
   const dest = url.searchParams.get('dest');
   const key = (url.searchParams.get('key') || '').trim();
   const mime = url.searchParams.get('mime') || '';
-  if (!RTMP[dest] || !key) { ws.send(JSON.stringify({ error: 'Missing destination or stream key.' })); return ws.close(); }
+  const isBba = dest === 'bba'; // BBA TV itself: render to HLS every TV/phone can play
+  if (!isBba && (!RTMP[dest] || !key)) { ws.send(JSON.stringify({ error: 'Missing destination or stream key.' })); return ws.close(); }
   const isMp4 = mime.includes('mp4');
-  const args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
-    ...(isMp4 ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-pix_fmt', 'yuv420p']),
-    '-c:a', 'aac', '-b:a', '128k', '-f', 'flv', RTMP[dest](key)];
+  let args;
+  if (isBba) {
+    fs.mkdirSync(LIVE_HLS_DIR, { recursive: true });
+    for (const f of fs.readdirSync(LIVE_HLS_DIR)) { try { fs.unlinkSync(path.join(LIVE_HLS_DIR, f)); } catch (_) {} }
+    // Always transcode: MediaRecorder keyframes are too sparse for clean
+    // 2s HLS segments. superfast 720p keeps Render Starter CPU headroom.
+    args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
+      '-c:v', 'libx264', '-preset', 'superfast', '-b:v', '2800k', '-maxrate', '2800k',
+      '-bufsize', '5600k', '-pix_fmt', 'yuv420p', '-g', '60', '-keyint_min', '60',
+      '-sc_threshold', '0', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
+      '-f', 'hls', '-hls_time', '2', '-hls_list_size', '8',
+      '-hls_flags', 'delete_segments+omit_endlist+independent_segments',
+      '-hls_segment_filename', path.join(LIVE_HLS_DIR, 'seg%d.ts'),
+      path.join(LIVE_HLS_DIR, 'live.m3u8')];
+  } else {
+    args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
+      ...(isMp4 ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-pix_fmt', 'yuv420p']),
+      '-c:a', 'aac', '-b:a', '128k', '-f', 'flv', RTMP[dest](key)];
+  }
   const ff = spawn(FFMPEG, args);
   let err = '';
   ff.stderr.on('data', d => { err = (err + d).slice(-500); });
@@ -434,8 +481,11 @@ function ingest(ws, url) {
     ws.close();
   });
   ws.on('message', data => { if (ff.stdin.writable) ff.stdin.write(data); });
-  ws.on('close', () => { ingestActive = false; try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000); });
-  ingestActive = true;
+  ws.on('close', () => {
+    if (isBba) { bbaIngestActive = false; broadcastOnAir(); } else ingestActive = false;
+    try { ff.stdin.end(); } catch (_) {} setTimeout(() => ff.kill('SIGKILL'), 3000);
+  });
+  if (isBba) { bbaIngestActive = true; broadcastOnAir(); } else ingestActive = true;
   console.log('ingest start', dest, isMp4 ? 'mp4-copy' : 'webm-transcode');
 }
 
