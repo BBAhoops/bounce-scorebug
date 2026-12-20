@@ -1071,4 +1071,22 @@ body.bbaOnAir #liveVideo{display:block!important}
 /* Centered score overlay, above ticker+strip. */
 .scorebar{left:50%!important;right:auto!important;transform:translateX(-50%);text-align:center;max-width:94vw;white-space:nowrap}
 </style>
+<script id="phoneDoubleTickerFix">
+/* Dec 20 phone double ticker (Trevill): the homepage preview embeds
+   this channel page, so the preview showed this page's ticker inside
+   the player while the homepage showed its own vertical ticker at
+   the bottom — the same SCORES bar twice. An earlier embed rule hid
+   .ticker, but the later vertical-ticker style (.ticker{display:flex
+   !important}) overrode it. When embedded, re-hide this page's ticker
+   with higher specificity so only the homepage's one vertical ticker
+   remains. Standalone channel (TV/phone/desktop opened directly) is
+   untouched: its one vertical ticker stays exactly as approved. */
+(function(){
+  if(window.self===window.top) return; /* standalone: keep ticker */
+  var s=document.createElement('style');
+  s.id='embeddedTickerOff';
+  s.textContent='body .ticker,body .tickerbar{display:none !important}';
+  document.head.appendChild(s);
+})();
+</script>
 </body></html>
