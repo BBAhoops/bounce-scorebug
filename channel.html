@@ -542,4 +542,138 @@ body.guideOpen #swivelBtn,body.guideOpen #unmute{display:none!important}
   });
 })();
 </script>
+<style id="tvSimplify">
+/* Dec 20 TV-only simplify (Trevill): TV landscape/large only.
+   Gold focus bar out, GUIDE list overlay disabled, GUIDE button only
+   on hover/focus, click GUIDE pops a STILL channel bar above the
+   ticker (same CH 1/2/3 on every channel), pick a station and the
+   bar is gone, bar auto-hides. Nothing rolls except the ticker
+   (left-to-right, unchanged). Phone/desktop untouched: every rule
+   is scoped to body.tvSimplify, added by the script below only on
+   a TV (TV user-agent, or large landscape with no hover/coarse
+   pointer; ?tv=1 forces it, ?tv=0 disables it for testing). */
+/* No gold focus bar anywhere on TV. */
+body.tvSimplify #guideBtn:focus,body.tvSimplify #guideClose:focus,
+body.tvSimplify a:focus,body.tvSimplify button:focus{
+  outline:none!important;box-shadow:none!important}
+/* GUIDE list overlay never shows on TV. */
+body.tvSimplify #guidePanel{display:none!important}
+/* GUIDE / TAP FOR SOUND / SWIVEL: invisible until hover/focus/move. */
+body.tvSimplify #guideBtn,body.tvSimplify #unmute,body.tvSimplify #swivelBtn{
+  opacity:0!important;transition:opacity .25s}
+body.tvSimplify.tvControls #guideBtn,body.tvSimplify.tvControls #unmute,
+body.tvSimplify.tvControls #swivelBtn,
+body.tvSimplify #guideBtn:hover,body.tvSimplify #guideBtn:focus,
+body.tvSimplify #unmute:hover,body.tvSimplify #unmute:focus,
+body.tvSimplify #swivelBtn:hover,body.tvSimplify #swivelBtn:focus{
+  opacity:1!important}
+/* Still channel bar: hidden until GUIDE, sits above the ticker,
+   never scrolls/rolls, same on CH 1/2/3. */
+body.tvSimplify #bottomGuide{
+  display:none!important;overflow:hidden!important;animation:none!important;
+  justify-content:space-evenly;align-items:center;gap:12px;
+  font-size:clamp(15px,1.6vw,22px)!important;padding:14px 20px!important}
+body.tvSimplify.tvBarOpen #bottomGuide{display:flex!important}
+body.tvSimplify #bottomGuide a{color:#fff;text-decoration:none;font-weight:800;
+  letter-spacing:1px;padding:6px 10px;border-radius:8px}
+body.tvSimplify #bottomGuide a:hover,body.tvSimplify #bottomGuide a:focus{
+  background:rgba(255,255,255,.16);outline:none!important;box-shadow:none!important}
+body.tvSimplify #bottomGuide .tvCur{color:#ff3b30}
+body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-spacing:2px}
+</style>
+<script id="tvSimplifyJs">
+/* Dec 20 TV-only simplify. Detection: TV user-agent, or large
+   landscape screen with no hover / coarse-or-no pointer (a desktop
+   mouse reports hover:hover + pointer:fine, so desktop is left
+   alone; phones are small/portrait, left alone). ?tv=1 / ?tv=0
+   override for testing. Re-checked on resize; leaving TV mode
+   restores the original GUIDE behaviour and strip exactly. */
+(function(){
+  var btn=document.getElementById('guideBtn');
+  var panel=document.getElementById('guidePanel');
+  var bar=document.getElementById('bottomGuide');
+  if(!btn||!panel||!bar) return;
+  var origOnclick=btn.onclick;
+  var origBarHTML=bar.innerHTML;
+  var ch=new URLSearchParams(location.search).get('ch')||'live';
+  var stations=[
+    {key:'live',label:'CH 1 BBA TV LIVE',href:'/channel'},
+    {key:'prep',label:'CH 2 BOUNCE PREP',href:'/channel?ch=prep'},
+    {key:'assoc',label:'CH 3 THE ASSOCIATION',href:'/channel?ch=assoc'}
+  ];
+  function isTV(){
+    var q=new URLSearchParams(location.search).get('tv');
+    if(q==='1') return true;
+    if(q==='0') return false;
+    var ua=navigator.userAgent||'';
+    if(/SmartTV|SMART-TV|Tizen|Web0S|webOS|Android TV|GoogleTV|BRAVIA|AFT[A-Z]|FireTV|AppleTV|HbbTV|NetCast|VIDAA|Roku|CrKey|PlayStation|Xbox/i.test(ua)) return true;
+    var largeLandscape=window.innerWidth>=1280&&window.innerWidth>window.innerHeight;
+    var noHover=window.matchMedia&&window.matchMedia('(hover: none)').matches;
+    var coarse=window.matchMedia&&window.matchMedia('(pointer: coarse), (pointer: none)').matches;
+    return largeLandscape&&(noHover||coarse);
+  }
+  var barTimer=null,ctlTimer=null;
+  function hideBar(){ document.body.classList.remove('tvBarOpen'); clearTimeout(barTimer); }
+  function showBar(){
+    document.body.classList.add('tvBarOpen');
+    bar.scrollLeft=0; /* still: never rolled, always at rest */
+    clearTimeout(barTimer);
+    barTimer=setTimeout(hideBar,8000); /* auto-hide */
+  }
+  function showControls(){
+    if(!document.body.classList.contains('tvSimplify')) return;
+    document.body.classList.add('tvControls');
+    clearTimeout(ctlTimer);
+    ctlTimer=setTimeout(function(){ document.body.classList.remove('tvControls'); },3500);
+  }
+  function buildBar(){
+    var h='<span class="tvGuideTag">TV GUIDE</span>';
+    stations.forEach(function(s){
+      var cur=(s.key===ch);
+      h+='<a href="'+s.href+'" data-tvch="'+s.key+'"'+(cur?' class="tvCur" aria-current="true"':'')+'>'+
+         (cur?'● ':'')+s.label+'</a>';
+    });
+    bar.innerHTML=h;
+    bar.querySelectorAll('a[data-tvch]').forEach(function(a){
+      a.addEventListener('click',function(e){
+        hideBar(); /* bar is gone the moment a station is picked */
+        if(a.getAttribute('data-tvch')===ch) e.preventDefault(); /* already here */
+        /* other stations: normal navigation; new page starts bar-hidden */
+      });
+    });
+  }
+  function applyTV(){
+    document.body.classList.add('tvSimplify');
+    document.body.classList.remove('guideOpen');
+    panel.style.display='none'; /* GUIDE list overlay disabled on TV */
+    buildBar();
+    hideBar();
+    btn.style.display='block';
+    btn.onclick=function(e){ /* GUIDE pops the still bar, nothing else */
+      if(e) e.preventDefault();
+      if(document.body.classList.contains('tvBarOpen')) hideBar(); else showBar();
+      showControls();
+    };
+  }
+  function removeTV(){
+    document.body.classList.remove('tvSimplify','tvBarOpen','tvControls','guideOpen');
+    panel.style.display='none';
+    btn.style.display='block';
+    btn.onclick=origOnclick; /* phone/desktop GUIDE list, as before */
+    bar.innerHTML=origBarHTML;
+    bar.scrollLeft=0;
+  }
+  function sync(){ if(isTV()) applyTV(); else if(document.body.classList.contains('tvSimplify')) removeTV(); }
+  document.addEventListener('mousemove',showControls,{passive:true});
+  document.addEventListener('keydown',function(e){
+    showControls();
+    if(!document.body.classList.contains('tvSimplify')) return;
+    var back=(e.key==='Escape'||e.key==='BrowserBack'||e.key==='GoBack'||e.keyCode===461||e.keyCode===10009);
+    if(back&&document.body.classList.contains('tvBarOpen')){ e.preventDefault(); hideBar(); }
+  });
+  btn.addEventListener('focus',showControls);
+  window.addEventListener('resize',sync);
+  sync();
+})();
+</script>
 </body></html>

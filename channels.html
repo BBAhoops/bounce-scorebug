@@ -387,4 +387,117 @@ body.guideOnly .epg{max-height:calc(100vh - 176px)}
   },1000); /* 1s check: flip lands on the hour, not up to 20s late */
 })();
 </script>
+<style id="tvSimplify">
+/* Dec 20 TV-only simplify (Trevill): TV landscape/large only.
+   Gold focus bar out, GUIDE list (EPG) disabled on TV, GUIDE button
+   only on hover/focus, click GUIDE pops a STILL channel bar above
+   the ticker (same CH 1/2/3 across the network), pick a station
+   and the bar is gone, bar auto-hides. Nothing rolls except the
+   ticker (left-to-right, unchanged) and the preview picture.
+   Phone/desktop untouched: every rule is scoped to
+   body.tvSimplify, added by the script below only on a TV (TV
+   user-agent, or large landscape with no hover/coarse pointer;
+   ?tv=1 forces it, ?tv=0 disables it for testing). The hour-flip
+   guide logic keeps running underneath, so phone/desktop guide
+   behaviour is preserved exactly. */
+body.tvSimplify #epg a:focus,body.tvSimplify #chanSearch:focus,
+body.tvSimplify a:focus,body.tvSimplify button:focus{
+  outline:none!important;box-shadow:none!important;background:transparent!important}
+body.tvSimplify #epg td:focus-within{box-shadow:none!important}
+body.tvSimplify #epg td.now{border-left:1px solid #26262c}
+/* GUIDE list disabled on TV (section tagged by the script below). */
+body.tvSimplify .tvGuideSection{display:none!important}
+/* TV GUIDE button: invisible until hover/focus/move. */
+#tvGuideBtn{display:none}
+body.tvSimplify #tvGuideBtn{
+  display:block;position:fixed;right:24px;bottom:104px;z-index:66;
+  background:rgba(0,0,0,.18);color:rgba(255,255,255,.85);opacity:0;
+  border:0;padding:14px 22px;font-weight:800;border-radius:8px;
+  transition:opacity .25s;cursor:pointer}
+body.tvSimplify.tvControls #tvGuideBtn,
+body.tvSimplify #tvGuideBtn:hover,body.tvSimplify #tvGuideBtn:focus{opacity:1}
+/* Still channel bar above the ticker, hidden until GUIDE. */
+#tvChannelBar{display:none}
+body.tvSimplify.tvBarOpen #tvChannelBar{
+  display:flex;position:fixed;left:0;right:0;bottom:44px;z-index:65;
+  background:rgba(0,0,0,.88);color:#fff;font-family:Arial,sans-serif;
+  padding:14px 20px;justify-content:space-evenly;align-items:center;gap:12px;
+  overflow:hidden;white-space:nowrap;animation:none;
+  font-size:clamp(15px,1.6vw,22px)}
+body.tvSimplify #tvChannelBar a{color:#fff;text-decoration:none;font-weight:800;
+  letter-spacing:1px;padding:6px 10px;border-radius:8px}
+body.tvSimplify #tvChannelBar a:hover,body.tvSimplify #tvChannelBar a:focus{
+  background:rgba(255,255,255,.16);outline:none!important;box-shadow:none!important}
+body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-spacing:2px}
+</style>
+<script id="tvSimplifyJs">
+/* Dec 20 TV-only simplify for the main network screen. Same TV
+   detection as channel.html; desktop mouse (hover:hover,
+   pointer:fine) and phones are left alone. ?tv=1 / ?tv=0 override.
+   On TV the EPG guide list section is hidden, a hover-only GUIDE
+   button appears, and GUIDE pops the still CH 1/2/3 bar above the
+   ticker; picking a station navigates and the bar is gone; the
+   bar auto-hides. Preview, ticker and hour-flip logic untouched. */
+(function(){
+  var epg=document.getElementById('epg');
+  if(!epg) return;
+  var guideSection=epg.closest?epg.closest('.section'):null;
+  if(guideSection) guideSection.classList.add('tvGuideSection');
+  var btn=document.createElement('button');
+  btn.id='tvGuideBtn'; btn.type='button'; btn.textContent='GUIDE';
+  var bar=document.createElement('div');
+  bar.id='tvChannelBar';
+  bar.innerHTML='<span class="tvGuideTag">TV GUIDE</span>'+
+    '<a href="/channel">CH 1 BBA TV LIVE</a>'+
+    '<a href="/channel?ch=prep">CH 2 BOUNCE PREP</a>'+
+    '<a href="/channel?ch=assoc">CH 3 THE ASSOCIATION</a>';
+  document.body.appendChild(btn);
+  document.body.appendChild(bar);
+  function isTV(){
+    var q=new URLSearchParams(location.search).get('tv');
+    if(q==='1') return true;
+    if(q==='0') return false;
+    var ua=navigator.userAgent||'';
+    if(/SmartTV|SMART-TV|Tizen|Web0S|webOS|Android TV|GoogleTV|BRAVIA|AFT[A-Z]|FireTV|AppleTV|HbbTV|NetCast|VIDAA|Roku|CrKey|PlayStation|Xbox/i.test(ua)) return true;
+    var largeLandscape=window.innerWidth>=1280&&window.innerWidth>window.innerHeight;
+    var noHover=window.matchMedia&&window.matchMedia('(hover: none)').matches;
+    var coarse=window.matchMedia&&window.matchMedia('(pointer: coarse), (pointer: none)').matches;
+    return largeLandscape&&(noHover||coarse);
+  }
+  var barTimer=null,ctlTimer=null;
+  function hideBar(){ document.body.classList.remove('tvBarOpen'); clearTimeout(barTimer); }
+  function showBar(){
+    document.body.classList.add('tvBarOpen');
+    clearTimeout(barTimer);
+    barTimer=setTimeout(hideBar,8000); /* auto-hide */
+  }
+  function showControls(){
+    if(!document.body.classList.contains('tvSimplify')) return;
+    document.body.classList.add('tvControls');
+    clearTimeout(ctlTimer);
+    ctlTimer=setTimeout(function(){ document.body.classList.remove('tvControls'); },3500);
+  }
+  btn.addEventListener('click',function(){
+    if(document.body.classList.contains('tvBarOpen')) hideBar(); else showBar();
+    showControls();
+  });
+  bar.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click',function(){ hideBar(); /* gone on pick; navigation proceeds */ });
+  });
+  document.addEventListener('mousemove',showControls,{passive:true});
+  document.addEventListener('keydown',function(e){
+    showControls();
+    if(!document.body.classList.contains('tvSimplify')) return;
+    var back=(e.key==='Escape'||e.key==='BrowserBack'||e.key==='GoBack'||e.keyCode===461||e.keyCode===10009);
+    if(back&&document.body.classList.contains('tvBarOpen')){ e.preventDefault(); hideBar(); }
+  });
+  btn.addEventListener('focus',showControls);
+  function sync(){
+    if(isTV()) document.body.classList.add('tvSimplify');
+    else document.body.classList.remove('tvSimplify','tvBarOpen','tvControls');
+  }
+  window.addEventListener('resize',sync);
+  sync();
+})();
+</script>
 </body></html>
