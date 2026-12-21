@@ -1222,5 +1222,23 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<script>if(location.search.includes("tv=1")){document.querySelectorAll("header,nav,.ticker,.topbar,.siteHead").forEach(e=>e.style.display="none");document.body.style.pointerEvents="none"}</script><script>if(location.search.includes("tv=1"))setInterval(()=>{document.querySelectorAll("body>*:not(main)").forEach(e=>e.style.display="none")},500)</script></body>
+<script>if(location.search.includes("tv=1")){document.querySelectorAll("header,nav,.ticker,.topbar,.siteHead").forEach(e=>e.style.display="none");document.body.style.pointerEvents="none"}</script><script>if(location.search.includes("tv=1"))setInterval(()=>{document.querySelectorAll("body>*:not(main)").forEach(e=>e.style.display="none")},500)</script><!-- BOUNCE PREP HIGHLIGHT LOOP — PUBLIC (PacWest partnership confirmed Dec 21, 2026).
+     Content itself only: autoplay muted 16:9 MP4, no Instagram embed/overlay UI.
+     Grind first in cut; Boykins excluded. Video file: /assets/bounce-prep-highlights-loop.mp4 (cut from partner
+     originals — see README; section hides itself if file is missing).
+     Additive tail; tv=1 hides non-main, TV bracket untouched. -->
+<section id="bbaPrepHighlights" style="background:#050505;color:#fff;padding:28px 12px;text-align:center;font-family:Arial,Helvetica,sans-serif">
+  <h2 style="margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em">Bounce Prep Highlights</h2>
+  <p style="color:#bbb;margin:0 0 14px">Official PacWest partner content</p>
+  <video id="bbaPrepHighlightVideo" src="/assets/bounce-prep-highlights-loop.mp4" autoplay muted loop playsinline preload="metadata"
+    style="width:min(1100px,100%);aspect-ratio:16/9;object-fit:contain;background:#000;display:block;margin:0 auto"></video>
+  <p style="color:#999;font-size:13px">Grind Academy · Perazen Elite · Elite Prep · Layton Christian · Arizone Academy — footage PacWest / @capturedbylogan_ / program accounts</p>
+</section>
+<script>
+(function(){var v=document.getElementById("bbaPrepHighlightVideo");
+ v.addEventListener("error",function(){document.getElementById("bbaPrepHighlights").style.display="none";},true);
+ var p=v.play();if(p&&p.catch)p.catch(function(){});
+})();
+</script>
+</body>
 </html>
