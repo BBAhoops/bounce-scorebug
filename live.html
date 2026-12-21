@@ -70,7 +70,13 @@
   </div>
   <div id="cams" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
 
-  </div><div class="tabsec" data-sec="content"><div class="label" style="margin-top:14px">CONTENT SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
+  </div><div class="tabsec" data-sec="content"><div class="label" style="margin-top:14px">COMMERCIAL SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
+  <div class="hint" style="margin:0 0 10px">Airing content takes over the program: live camera + commentary sound are muted, only the commercial is heard. PAUSE holds it; END returns instantly to the main camera with sound restored.</div>
+  <div id="commercialBar" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+    <button id="commercialPauseBtn" onclick="toggleCommercialPause()" disabled style="background:#2a2a30;color:#777">⏸ PAUSE COMMERCIAL</button>
+    <button id="commercialEndBtn" onclick="endCommercial()" disabled style="background:#2a2a30;color:#777">■ END — BACK TO LIVE</button>
+  </div>
+  <div id="commercialStatus" class="hint" style="margin:0 0 10px;color:#c9c9d1;font-size:15px">No commercial on air — live camera sound is on.</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
     <label class="slotBtn">30 SEC<input type="file" accept="video/*" multiple data-slot="30 SEC" ></label>
     <label class="slotBtn">15 MIN<input type="file" accept="video/*" multiple data-slot="15 MIN" ></label>
@@ -214,7 +220,9 @@ const canvas = $('stage'), ctx = canvas.getContext('2d');
 let S = null, offset = 0, logos = {};
 let stream = null, recorder = null, ws = null, live = false, overlayOn = true;
 let programVideo = null;           // video element currently on air
-const camTiles = {};               // id -> {video, pc, name}
+const camTiles = {};               // id -> {video, box, tag, name}
+let commercialId = null;           // content tile id currently taking over program
+let commercialPaused = false;
 document.getElementById('camLink').textContent = location.host + '/camera';
 (function () {
   const box = document.getElementById('camLinkBox'), btn = document.getElementById('copyCamLink');
@@ -257,9 +265,10 @@ async function startCamera() {
       audio: { deviceId: micDeviceId ? { exact: micDeviceId } : undefined, noiseSuppression: document.getElementById('nsOn')?.checked !== false, echoCancellation: document.getElementById('ecOn')?.checked !== false, autoGainControl: true }
     });
     localStream = stream;
-    if (typeof micOn !== 'undefined') stream.getAudioTracks().forEach(t => t.enabled = micOn);
+    if (typeof micOn !== 'undefined') stream.getAudioTracks().forEach(t => t.enabled = micOn && !commercialId);
     $('cam').srcObject = stream; $('cam').play().catch(()=>{});
-    programVideo = $('cam'); noteCamera(); probeUplink();
+    if (!commercialId) programVideo = $('cam'); // mic switch mid-commercial must not steal program
+    noteCamera(); probeUplink();
     addTile('local', 'This Phone', stream, true);
     if (typeof listMics === 'function') listMics(); if (audioCtx) { micMixed = false; getAudioMix(); }
     setStatus('Camera ready.'); document.getElementById('camStatus').textContent='● Camera ready — you are Angle 1.'; document.getElementById('camStartBtn').style.display='none';
@@ -353,19 +362,121 @@ function addTile(id, name, mediaStream, isLocal, targetId) {
   if (!programVideo) switchTo(id);
   return camTiles[id];
 }
+// --- commercial break: content owns program + audio until ended ---
+function commercialTile() { return commercialId ? camTiles[commercialId] : null; }
+function updateCommercialUI() {
+  const t = commercialTile();
+  const pauseBtn = $('commercialPauseBtn'), endBtn = $('commercialEndBtn'), st = $('commercialStatus');
+  if (pauseBtn) {
+    pauseBtn.disabled = !t;
+    pauseBtn.textContent = commercialPaused ? '▶ RESUME COMMERCIAL' : '⏸ PAUSE COMMERCIAL';
+    pauseBtn.style.background = t ? '#C6A227' : '#2a2a30';
+    pauseBtn.style.color = t ? '#0a0a0c' : '#777';
+  }
+  if (endBtn) {
+    endBtn.disabled = !t;
+    endBtn.style.background = t ? '#C00020' : '#2a2a30';
+    endBtn.style.color = t ? '#fff' : '#777';
+  }
+  if (st) st.textContent = t
+    ? (commercialPaused ? '⏸ Commercial paused: ' : '● Commercial on air: ') + t.name +
+      ' — live camera/commentary sound muted.'
+    : 'No commercial on air — live camera sound is on.';
+}
+function applyAudioState() {
+  // One place decides what is heard: commercial only, or live only.
+  const active = commercialTile();
+  if (micGain) {
+    const mv = document.getElementById('micVol');
+    micGain.gain.value = active ? 0 : (mv ? mv.value / 100 : 1);
+  }
+  // Belt and braces: also disable the mic track itself during a break,
+  // so no fallback path (direct track add) can leak live sound.
+  let micWanted = true;
+  try { micWanted = micOn; } catch (_) {}
+  if (localStream) localStream.getAudioTracks().forEach(tr => { tr.enabled = micWanted && !active; });
+  for (const [id, tile] of Object.entries(camTiles)) {
+    if (!tile.isContent) continue;
+    const isActive = !!active && id === commercialId;
+    tile.video.muted = !isActive;
+    const g = contentGains.get(tile.video);
+    if (g) g.gain.value = isActive && !commercialPaused ? 1 : 0;
+  }
+  updateCommercialUI();
+}
+function toggleCommercialPause() {
+  const t = commercialTile();
+  if (!t) return;
+  commercialPaused = !commercialPaused;
+  t.video.dataset.commercialPaused = commercialPaused ? '1' : '';
+  if (commercialPaused) { t.video.pause(); }
+  else { t.video.muted = false; t.video.play().catch(()=>{}); }
+  applyAudioState();
+  setStatus(commercialPaused ? 'Commercial paused — live sound stays muted.' : 'Commercial resumed.');
+}
+function endCommercial(reason) {
+  const t = commercialTile();
+  if (!t) { applyAudioState(); return; }
+  t.video.dataset.commercialPaused = '1'; // hold tile; keep-playing guard must not restart it
+  t.video.muted = true;
+  t.video.pause();
+  commercialId = null;
+  commercialPaused = false;
+  // Instant return to the main (this-phone) camera angle.
+  if (camTiles['local']) switchTo('local');
+  else {
+    programVideo = $('cam');
+    for (const tile of Object.values(camTiles)) {
+      tile.onAir = false;
+      if (tile.box) tile.box.style.borderColor = '#2a2a30';
+    }
+    if (signalWs && signalWs.readyState === 1)
+      signalWs.send(JSON.stringify({ type: 'tally', onAir: 'local' }));
+  }
+  applyAudioState();
+  setStatus(reason === 'ended'
+    ? 'Commercial finished — back to live main camera, sound restored.'
+    : 'Commercial ended — back to live main camera, sound restored.');
+}
 function switchTo(id) {
   const t = camTiles[id];
   if (!t) return;
-  programVideo = t.video;
-  for (const tile of Object.values(camTiles)) if (tile.isContent && tile.video !== t.video) tile.video.muted = true;
-  if (t.isContent) { t.video.muted = false; t.video.play().catch(()=>{}); getAudioMix(); }
+  const wasCommercial = commercialId;
+  if (t.isContent) {
+    // Airing content = commercial break. Pause any other content so
+    // nothing else progresses/heard, start this one from the top.
+    for (const [cid, tile] of Object.entries(camTiles)) {
+      if (tile.isContent && cid !== id) { tile.video.dataset.commercialPaused = '1'; tile.video.muted = true; tile.video.pause(); }
+    }
+    commercialId = id;
+    commercialPaused = false;
+    t.video.dataset.commercialPaused = '';
+    if (wasCommercial !== id) { try { t.video.currentTime = 0; } catch (_) {} }
+    programVideo = t.video;
+    t.video.muted = false;
+    t.video.play().catch(()=>{});
+    getAudioMix();
+  } else {
+    // Switching to any camera ends the break and restores live sound.
+    if (wasCommercial && camTiles[wasCommercial]) {
+      camTiles[wasCommercial].video.dataset.commercialPaused = '1';
+      camTiles[wasCommercial].video.muted = true;
+      camTiles[wasCommercial].video.pause();
+    }
+    commercialId = null;
+    commercialPaused = false;
+    programVideo = t.video;
+  }
   for (const [cid, tile] of Object.entries(camTiles)) {
     tile.onAir = cid === id;
     if (tile.box) tile.box.style.borderColor = cid === id ? '#ff2a3c' : '#2a2a30';
   }
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'tally', onAir: id }));
-  setStatus('On air: ' + t.name);
+  applyAudioState();
+  setStatus(t.isContent
+    ? 'Commercial on air: ' + t.name + ' — live sound muted. PAUSE or END in CONTENT.'
+    : 'On air: ' + t.name);
 }
 // --- director signaling: receive camera phones over WebRTC ---
 let signalWs = null;
@@ -423,7 +534,7 @@ function connectDirector() {
       // an audio-only stream (black picture) when the audio track arrives.
       const mix = getAudioMix();
       if (mix) pc.addTrack(mix, out);
-      else if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
+      else if (localStream && !commercialId) localStream.getAudioTracks().forEach(t => pc.addTrack(t, out));
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
       applySenderParams(pc);
       try { for (const tr of pc.getTransceivers()) {
@@ -472,6 +583,7 @@ connectDirector();
 // --- audio mixer: mic + content sound in one track for BBA TV ---
 let audioCtx = null, audioDest = null, micMixed = false, micGain = null, micSource = null;
 const mixedEls = new WeakSet();
+const contentGains = new Map(); // content video -> gain (1 only for on-air commercial)
 function getAudioMix() {
   try {
     if (!audioCtx) {
@@ -492,10 +604,15 @@ function getAudioMix() {
       if (tile.isContent && !mixedEls.has(tile.video)) {
         mixedEls.add(tile.video);
         const s = audioCtx.createMediaElementSource(tile.video);
-        s.connect(audioDest);
-        s.connect(audioCtx.destination);
+        const g = audioCtx.createGain();
+        g.gain.value = 0; // applyAudioState raises only the on-air commercial
+        s.connect(g);
+        g.connect(audioDest);
+        g.connect(audioCtx.destination);
+        contentGains.set(tile.video, g);
       }
     }
+    applyAudioState();
     return audioDest.stream.getAudioTracks()[0];
   } catch (_) { return null; }
 }
@@ -509,10 +626,19 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
     let idx = 0;
     const urls = files.map(f => URL.createObjectURL(f));
     const v = document.createElement('video');
-    inlineVideo(v); v.loop = files.length === 1;
+    inlineVideo(v);
+    // 30 SEC is the commercial slot: play through once, then come off
+    // air straight back to the live main camera. Longer slots are
+    // programming lineups and keep looping until END is tapped.
+    const oneShot = label === '30 SEC';
+    v.loop = !oneShot && files.length === 1;
     v.controls = false;
     const play = i => { v.src = urls[i]; v.play().catch(()=>{}); };
-    v.onended = () => { idx = (idx + 1) % files.length; play(idx); };
+    v.onended = () => {
+      if (idx + 1 < files.length) { idx++; play(idx); }
+      else if (oneShot) { if (commercialId === id) endCommercial('ended'); }
+      else { idx = 0; play(idx); }
+    };
     play(0);
     const wasOnAir = !programVideo || !!(camTiles[id] && programVideo === camTiles[id].video);
     if (camTiles[id]) {
@@ -607,14 +733,16 @@ function loadFromLibrary(name) {
   const label = $('guideSlot').value;
   const id = 'slot-' + label.replace(/[^A-Z0-9]/g, '');
   const v = document.createElement('video');
-  inlineVideo(v); v.loop = true; v.controls = false;
+  inlineVideo(v); v.controls = false;
+  v.loop = label !== '30 SEC'; // commercial slot ends back to live
+  v.onended = () => { if (commercialId === id) endCommercial('ended'); };
   v.src = '/media/' + encodeURIComponent(name);
   v.onerror = () => { $('contentStatus').textContent = 'Could not play ' + name + ' from server.'; };
   if (camTiles[id]) { const old = camTiles[id].video; old.muted=true; old.pause(); old.replaceWith(v); }
   else { addTile(id, label, null, false, 'contentTiles'); camTiles[id].video.replaceWith(v); }
   v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
   camTiles[id].video = v; camTiles[id].isContent = true;
-  v.play().catch(()=>{});
+  if (commercialId === id) switchTo(id); else v.play().catch(()=>{});
   $('contentStatus').textContent = label + ' loaded from library: ' + name + ' — tap the tile in CONTENT to air it.';
   showTab('content');
 }
@@ -632,7 +760,7 @@ function draw(ts) {
     const w = v.videoWidth * scale, h = v.videoHeight * scale;
     ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
   }
-  if (overlayOn) drawBug();
+  if (overlayOn && !commercialId) drawBug(); // no score bug over a commercial
 }
 draw();
 
@@ -753,8 +881,8 @@ function goLive() {
   // Content slots have no srcObject, so picking audio from the program
   // stream sent Facebook/YouTube mic-only while a slot was airing.
   // The mixer carries mic + content sound, same as BBA TV.
-  const remoteAudio = (progStream && progStream !== stream) ? progStream.getAudioTracks()[0] : null;
-  const audio = remoteAudio || getAudioMix() || stream.getAudioTracks()[0];
+  const remoteAudio = (!commercialId && progStream && progStream !== stream) ? progStream.getAudioTracks()[0] : null;
+  const audio = remoteAudio || getAudioMix() || (!commercialId && stream.getAudioTracks()[0]);
   if (audio) canvasStream.addTrack(audio);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ingest?dest=' + $('dest').value +
@@ -825,7 +953,8 @@ function inlineVideo(v){ v.playsInline=true; v.muted=true; v.defaultMuted=true; 
   v.style.pointerEvents='none';
   // iOS draws its native play/fullscreen/AirPlay overlay on a PAUSED
   // inline video even with controls off — keep every tile playing.
-  const keepPlaying=()=>{ if(v.paused && !v.ended && (v.srcObject||v.currentSrc)) v.play().catch(()=>{}); };
+  const keepPlaying=()=>{ if(v.dataset && v.dataset.commercialPaused) return; // PAUSE commercial must hold
+    if(v.paused && !v.ended && (v.srcObject||v.currentSrc)) v.play().catch(()=>{}); };
   v.addEventListener('loadedmetadata',keepPlaying);
   v.addEventListener('canplay',keepPlaying);
   v.addEventListener('pause',()=>setTimeout(keepPlaying,50));
@@ -887,7 +1016,7 @@ function startBbaIngest(handoff) {
   }
   getAudioMix(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   const out = canvas.captureStream(30);
-  const audio = getAudioMix() || (localStream && localStream.getAudioTracks()[0]);
+  const audio = getAudioMix() || (!commercialId && localStream && localStream.getAudioTracks()[0]);
   if (audio) out.addTrack(audio);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const gen = ++bbaGen, oldWs = bbaWs, oldRec = bbaRecorder;
@@ -943,6 +1072,7 @@ function stopBbaIngest() {
 }
 function toggleOnAir(){
   window.__onAir = !window.__onAir;
+  if (!window.__onAir && commercialId) endCommercial(); // off air = back to main camera, sound restored
   if (window.__onAir) { sendControlState(); startBbaIngest(); } else stopBbaIngest();
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir }));
@@ -961,13 +1091,13 @@ document.getElementById('streamChannel').addEventListener('change', () => {
 let micOn = true;
 function toggleMic(){
   micOn = !micOn;
-  if (localStream) localStream.getAudioTracks().forEach(t=>t.enabled=micOn);
+  applyAudioState(); // during a commercial the mic stays muted regardless
   const b=document.getElementById('micBtn');
   b.textContent = micOn ? '🎙 MIC ON' : '🔇 MIC MUTED';
   b.style.background = micOn ? '#1d7a3a' : '#C00020';
 }
 document.getElementById('micVol').addEventListener('input', e=>{
-  if (micGain) micGain.gain.value = e.target.value/100;
+  if (micGain && !commercialId) micGain.gain.value = e.target.value/100;
 });
 
 let micDeviceId = '';

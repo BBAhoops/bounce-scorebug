@@ -229,15 +229,46 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/channel') return send(res, 200, { gameId: liveGameId });
   if (url.pathname === '/api/ice') {
     // WebRTC ICE servers. STUN alone cannot cross symmetric NAT / carrier
-    // NAT (director phone) to a home TV — that is why WebRTC never won on
-    // the TV and HLS carried the picture. Set TURN_URLS (comma-separated),
-    // TURN_USERNAME, TURN_CREDENTIAL in Render env to add a relay; no code
-    // change needed. Credentials are short-lived/static per provider.
+    // NAT — a camera phone on cellular at a gym may never reach the Studio
+    // phone directly, so a TURN relay is the game-day path. Preferred:
+    // Cloudflare Realtime TURN — set CF_TURN_KEY_ID + CF_TURN_API_TOKEN in
+    // Render env and short-lived credentials are generated + cached here
+    // (the token never reaches a browser). Fallback: static TURN_URLS
+    // (comma-separated) + TURN_USERNAME + TURN_CREDENTIAL. With neither
+    // set, behavior is exactly as before: STUN only.
     const iceServers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-    const turnUrls = (process.env.TURN_URLS || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (turnUrls.length) iceServers.push({ urls: turnUrls,
-      username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
-    return send(res, 200, { iceServers, turn: turnUrls.length > 0 });
+    let turn = false;
+    const cfId = process.env.CF_TURN_KEY_ID, cfTok = process.env.CF_TURN_API_TOKEN;
+    if (cfId && cfTok) {
+      try {
+        if (!global.__cfIce || global.__cfIce.exp < Date.now()) {
+          const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' +
+            encodeURIComponent(cfId) + '/credentials/generate-ice-servers', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + cfTok, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ttl: 86400 }),
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!r.ok) throw new Error('cf turn ' + r.status);
+          const j = await r.json();
+          const list = Array.isArray(j.iceServers) ? j.iceServers : [j.iceServers].filter(Boolean);
+          if (!list.length) throw new Error('cf turn empty');
+          // Refresh at half-life so a game never starts on dying credentials.
+          global.__cfIce = { list, exp: Date.now() + 12 * 3600 * 1000 };
+        }
+        iceServers.push(...global.__cfIce.list);
+        turn = true;
+      } catch (e) { console.error('TURN credential generation failed:', e.message); }
+    }
+    if (!turn) {
+      const turnUrls = (process.env.TURN_URLS || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (turnUrls.length) {
+        iceServers.push({ urls: turnUrls,
+          username: process.env.TURN_USERNAME || '', credential: process.env.TURN_CREDENTIAL || '' });
+        turn = true;
+      }
+    }
+    return send(res, 200, { iceServers, turn });
   }
   if (url.pathname === '/api/speedtest' && req.method === 'POST') {
     let n=0; req.on('data',c=>{n+=c.length;}); req.on('end',()=>send(res,200,{ok:true,bytes:n})); return;
