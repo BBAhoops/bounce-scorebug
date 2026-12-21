@@ -1097,11 +1097,15 @@ body.bbaOnAir #liveVideo{display:block!important}
 <div id="prepHighlights" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);z-index:16;background:#000">
 <video id="prepHighlightVideo" src="/assets/bounce-prep-highlights-loop.mp4" muted loop playsinline preload="metadata"
   style="width:100%;height:100%;object-fit:contain;background:#000;display:block"></video>
-<div style="position:absolute;left:12px;bottom:10px;color:#fff;font:700 13px Arial;letter-spacing:.06em;text-shadow:0 1px 4px #000">BOUNCE PREP HIGHLIGHTS · PACWEST</div></div>
+<div style="position:absolute;left:12px;bottom:10px;color:#fff;font:700 13px Arial;letter-spacing:.06em;text-shadow:0 1px 4px #000">BOUNCE PREP HIGHLIGHTS · PACWEST</div>
+<button id="prepHighlightSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
 <script>
 (function(){
   if(new URLSearchParams(location.search).get("ch")!=="prep")return;
-  var box=document.getElementById("prepHighlights"),v=document.getElementById("prepHighlightVideo"),dead=false;
+  var box=document.getElementById("prepHighlights"),v=document.getElementById("prepHighlightVideo"),b=document.getElementById("prepHighlightSound"),dead=false;
+  function sync(){b.textContent=v.muted?"TAP FOR SOUND":"SOUND OFF";b.setAttribute("aria-pressed",v.muted?"false":"true");}
+  b.addEventListener("click",function(){v.muted=!v.muted;if(!v.muted){v.volume=1;var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;sync();});}sync();});
+  v.addEventListener("volumechange",sync);sync();
   v.addEventListener("error",function(){dead=true;box.style.display="none";},true);
   function onAir(){return window.__bbaOnAir||document.body.classList.contains("bbaOnAir");}
   function show(){if(dead)return;
