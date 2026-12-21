@@ -1091,18 +1091,18 @@ body.bbaOnAir #liveVideo{display:block!important}
 </script>
 <!-- BOUNCE PREP HIGHLIGHT LOOP — PUBLIC CH2 (PacWest partnership confirmed Dec 21, 2026).
      Content itself only: autoplay muted 16:9 MP4 filling area above ticker, no
-     Instagram embed/overlay UI. Plays 45s, hides 60s so Prep loop/bracket shows;
+     Instagram embed/overlay UI. Opens CH2 first, plays FULL 84s, then other Prep content 60s, repeats; never cut mid-play;
      hidden/paused on air. File: /assets/bounce-prep-highlights-loop.mp4 (see README; hides if missing).
      Additive tail; TV layout/vertical ticker untouched. -->
 <div id="prepHighlights" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);z-index:16;background:#000">
-<video id="prepHighlightVideo" src="/assets/bounce-prep-highlights-loop.mp4" muted loop playsinline preload="metadata"
+<video id="prepHighlightVideo" src="/assets/bounce-prep-highlights-loop.mp4" autoplay muted playsinline preload="auto"
   style="width:100%;height:100%;object-fit:contain;background:#000;display:block"></video>
 <div style="position:absolute;left:12px;bottom:10px;color:#fff;font:700 13px Arial;letter-spacing:.06em;text-shadow:0 1px 4px #000">BOUNCE PREP HIGHLIGHTS · PACWEST</div>
 <button id="prepHighlightSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
 <script>
 (function(){
   if(new URLSearchParams(location.search).get("ch")!=="prep")return;
-  var box=document.getElementById("prepHighlights"),v=document.getElementById("prepHighlightVideo"),b=document.getElementById("prepHighlightSound"),dead=false;
+  var box=document.getElementById("prepHighlights"),v=document.getElementById("prepHighlightVideo"),b=document.getElementById("prepHighlightSound"),dead=false,waiting=false;
   function sync(){b.textContent=v.muted?"TAP FOR SOUND":"SOUND OFF";b.setAttribute("aria-pressed",v.muted?"false":"true");}
   b.addEventListener("click",function(){v.muted=!v.muted;if(!v.muted){v.volume=1;var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;sync();});}sync();});
   v.addEventListener("volumechange",sync);sync();
@@ -1110,10 +1110,9 @@ body.bbaOnAir #liveVideo{display:block!important}
   function onAir(){return window.__bbaOnAir||document.body.classList.contains("bbaOnAir");}
   function show(){if(dead)return;
     if(onAir()){box.style.display="none";v.pause();setTimeout(show,2000);return;}
-    box.style.display="block";var p=v.play();if(p&&p.catch)p.catch(function(){});
-    setTimeout(hide,45000);}
-  function hide(){box.style.display="none";v.pause();setTimeout(show,60000);}
-  setInterval(function(){if(onAir()&&box.style.display!=="none"){box.style.display="none";v.pause();}},500);
+    box.style.display="block";var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  v.addEventListener("ended",function(){waiting=true;box.style.display="none";setTimeout(function(){waiting=false;v.currentTime=0;show();},60000);});
+  setInterval(function(){if(onAir()&&box.style.display!=="none"){box.style.display="none";v.pause();}else if(!onAir()&&!waiting&&!dead&&box.style.display==="none"){show();}},500);
   show();
 })();
 </script>
