@@ -67,13 +67,16 @@
 
   </div><div class="tabsec" data-sec="content"><div class="label" style="margin-top:14px">CONTENT SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
-    <label class="slotBtn">30 SEC<input type="file" accept="video/*" multiple data-slot="30 SEC" style="display:none"></label>
-    <label class="slotBtn">15 MIN<input type="file" accept="video/*" multiple data-slot="15 MIN" style="display:none"></label>
-    <label class="slotBtn">30 MIN<input type="file" accept="video/*" multiple data-slot="30 MIN" style="display:none"></label>
-    <label class="slotBtn">1 HOUR<input type="file" accept="video/*" multiple data-slot="1 HOUR" style="display:none"></label>
-    <label class="slotBtn">24-HOUR LINEUP<input type="file" accept="video/*" multiple data-slot="24-HOUR LINEUP" style="display:none"></label>
+    <label class="slotBtn">30 SEC<input type="file" accept="video/*" multiple data-slot="30 SEC" ></label>
+    <label class="slotBtn">15 MIN<input type="file" accept="video/*" multiple data-slot="15 MIN" ></label>
+    <label class="slotBtn">30 MIN<input type="file" accept="video/*" multiple data-slot="30 MIN" ></label>
+    <label class="slotBtn">1 HOUR<input type="file" accept="video/*" multiple data-slot="1 HOUR" ></label>
+    <label class="slotBtn">24-HOUR LINEUP<input type="file" accept="video/*" multiple data-slot="24-HOUR LINEUP" ></label>
   </div>
-  <style>.slotBtn{background:#141418;color:#C6A227;border:1px solid #C6A227;border-radius:10px;padding:16px 6px;text-align:center;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:15px}</style>
+  <style>.slotBtn{position:relative;background:#141418;color:#C6A227;border:1px solid #C6A227;border-radius:10px;padding:16px 6px;text-align:center;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:15px}
+  .slotBtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}</style>
+  <div id="contentStatus" class="hint" style="color:#c9c9d1;font-size:15px">No content loaded yet — tap a slot above and pick videos.</div>
+  <div id="contentTiles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px"></div>
 
   
   </div><div class="tabsec" data-sec="guide"><div class="label" style="margin-top:14px">TV GUIDE — SCHEDULE CONTENT TO AUTO-PLAY</div>
@@ -86,8 +89,10 @@
         <option>1 HOUR</option><option selected>24-HOUR LINEUP</option>
       </select>
     </div>
-    <label class="slotBtn" style="display:block;margin-top:10px">UPLOAD PROGRAM VIDEO TO SERVER<input id="guideFile" type="file" accept="video/*" style="display:none"></label>
+    <label class="slotBtn" style="display:block;margin-top:10px">UPLOAD PROGRAM VIDEO TO SERVER<input id="guideFile" type="file" accept="video/*" ></label>
     <div id="guideFileName" class="hint"></div>
+    <button onclick="loadLibrary()" style="background:#141418;color:#C6A227;border:1px solid #C6A227;margin-top:10px">LOAD FROM SERVER LIBRARY</button>
+    <div id="libraryList" style="margin-top:10px;color:#c9c9cf;font-size:15px;line-height:1.9"></div>
     <button onclick="addGuide()" style="background:#C6A227;color:#0a0a0c;margin-top:10px">+ ADD TO GUIDE</button>
     <div id="guideList" style="margin-top:12px;color:#c9c9cf;font-size:15px;line-height:1.8"></div>
     <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBA TV shows it in the guide.</div>
@@ -298,7 +303,7 @@ function drawBug() {
   ctx.fillText(Math.max(0, Math.ceil(shot / 1000)), cx + 242, y + 42); ctx.textAlign = 'left';
   ctx.restore();
 }
-function addTile(id, name, mediaStream, isLocal) {
+function addTile(id, name, mediaStream, isLocal, targetId) {
   if (camTiles[id]) return;
   const box = document.createElement('div');
   box.style.cssText = 'position:relative;cursor:pointer;border:3px solid #2a2a30;border-radius:10px;overflow:hidden;background:#000';
@@ -313,7 +318,7 @@ function addTile(id, name, mediaStream, isLocal) {
   box.append(v, shield, tag);
   v.play().catch(()=>{}); // a paused tile is what makes iOS draw native controls
   box.onclick = () => switchTo(id);
-  $('cams').appendChild(box);
+  $(targetId || 'cams').appendChild(box);
   camTiles[id] = { video: v, box, name, stream: mediaStream };
   if (!programVideo) switchTo(id);
 }
@@ -465,7 +470,7 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
       (camTiles[id]._urls || []).forEach(u => URL.revokeObjectURL(u));
       old.replaceWith(v);
     } else {
-      addTile(id, label, null, false);
+      addTile(id, label, null, false, 'contentTiles');
       camTiles[id].video.replaceWith(v);
     }
     v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
@@ -474,7 +479,10 @@ document.querySelectorAll('input[data-slot]').forEach(inp => {
     camTiles[id].isContent = true;
     camTiles[id]._urls = urls;
     if (wasOnAir || !programVideo) switchTo(id);
-    setStatus(label + ' loaded (' + files.length + ' video' + (files.length>1?'s':'') + ') — tap the tile to put it on air with sound.');
+    const msg = label + ' loaded: ' + files.map(f=>f.name).join(', ') + ' — tap the tile below to put it on air with sound.';
+    setStatus(msg); $('contentStatus').textContent = msg;
+    v.onerror = () => { $('contentStatus').textContent = 'Could not play ' + files[idx].name + ' — this phone/browser cannot decode that file (try MP4 H.264).'; };
+    inp.value = ''; // allow picking the same file again (iOS fires no change otherwise)
   });
 });
 
@@ -514,15 +522,49 @@ setInterval(() => {
   });
 }, 15000);
 renderGuide(); saveGuide();
-document.getElementById('guideFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
+document.getElementById('guideFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value=''; if (!f) return;
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload?name=' + encodeURIComponent(f.name));
+  xhr.upload.onprogress = ev => { if (ev.lengthComputable)
+    $('guideFileName').textContent = 'Uploading ' + f.name + ' — ' + Math.round(ev.loaded/ev.total*100) + '%'; };
+  xhr.onload = () => {
+    let j = {}; try { j = JSON.parse(xhr.responseText); } catch(_){}
+    if (xhr.status !== 200 || !j.file) { $('guideFileName').textContent = 'Upload failed (' + xhr.status + ') — check connection and try again.'; return; }
+    window.__guideFile = j.file;
+    $('guideFileName').textContent = 'On server: ' + j.file + ' — now add it to the guide, or load it from the library into a content slot.';
+    if (!$('guideTitle').value) $('guideTitle').value = f.name.replace(/\.[^.]+$/,'');
+  };
+  xhr.onerror = () => { $('guideFileName').textContent = 'Upload failed — connection dropped. Try again on Wi-Fi.'; };
   $('guideFileName').textContent = 'Uploading ' + f.name + '...';
-  const r = await fetch('/api/upload?name=' + encodeURIComponent(f.name), { method:'POST', body: f });
-  const j = await r.json();
-  window.__guideFile = j.file;
-  $('guideFileName').textContent = 'On server: ' + j.file + ' — now add it to the guide.';
-  if (!$('guideTitle').value) $('guideTitle').value = f.name.replace(/\.[^.]+$/,'');
+  xhr.send(f);
 });
+async function loadLibrary() {
+  const el = $('libraryList'); el.textContent = 'Loading library…';
+  try {
+    const j = await (await fetch('/api/media')).json();
+    if (!j.files || !j.files.length) { el.textContent = 'Library empty — upload a program video first.'; return; }
+    el.innerHTML = j.files.map(f =>
+      '<div>' + f.name + ' (' + Math.round(f.size/1048576*10)/10 + ' MB) ' +
+      '<a href="#" data-lib="' + f.name + '" style="color:#C6A227;font-weight:800">LOAD INTO SLOT</a></div>').join('');
+    el.querySelectorAll('[data-lib]').forEach(a => a.onclick = ev => { ev.preventDefault(); loadFromLibrary(a.dataset.lib); });
+  } catch(_) { el.textContent = 'Library failed to load — check connection.'; }
+}
+function loadFromLibrary(name) {
+  const label = $('guideSlot').value;
+  const id = 'slot-' + label.replace(/[^A-Z0-9]/g, '');
+  const v = document.createElement('video');
+  inlineVideo(v); v.loop = true; v.controls = false;
+  v.src = '/media/' + encodeURIComponent(name);
+  v.onerror = () => { $('contentStatus').textContent = 'Could not play ' + name + ' from server.'; };
+  if (camTiles[id]) { const old = camTiles[id].video; old.muted=true; old.pause(); old.replaceWith(v); }
+  else { addTile(id, label, null, false, 'contentTiles'); camTiles[id].video.replaceWith(v); }
+  v.style.cssText = 'width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
+  camTiles[id].video = v; camTiles[id].isContent = true;
+  v.play().catch(()=>{});
+  $('contentStatus').textContent = label + ' loaded from library: ' + name + ' — tap the tile in CONTENT to air it.';
+  showTab('content');
+}
 
 let lastDraw = 0;
 function draw(ts) {

@@ -175,11 +175,38 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if (url.pathname === '/api/teams') return send(res, 200, TEAMS);
+  const mediaDir = () => { const d = fs.existsSync('/data') ? '/data/bbn-media' : '/tmp/bbn-media'; fs.mkdirSync(d,{recursive:true}); return d; };
   if (url.pathname === '/api/upload' && req.method === 'POST') {
     const name = (url.searchParams.get('name')||'video.mp4').replace(/[^a-zA-Z0-9._-]/g,'_');
-    const dir = fs.existsSync('/data') ? '/data/bbn-media' : '/tmp/bbn-media'; fs.mkdirSync(dir,{recursive:true});
-    const out = fs.createWriteStream(path.join(dir,name));
-    req.pipe(out); out.on('finish',()=>send(res,200,{ok:true,file:name})); return;
+    const out = fs.createWriteStream(path.join(mediaDir(),name));
+    let bytes = 0;
+    req.on('data', c => { bytes += c.length; });
+    req.on('error', () => { out.destroy(); send(res,500,{error:'upload interrupted'}); });
+    out.on('error', () => send(res,500,{error:'could not save upload'}));
+    req.pipe(out);
+    out.on('finish',()=> bytes ? send(res,200,{ok:true,file:name,size:bytes}) : send(res,400,{error:'empty upload'}));
+    return;
+  }
+  if (url.pathname === '/api/media' && req.method === 'GET') {
+    const files = fs.readdirSync(mediaDir())
+      .filter(n => /\.(mp4|mov|m4v|webm)$/i.test(n))
+      .map(n => ({ name:n, size:fs.statSync(path.join(mediaDir(),n)).size }))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+    return send(res, 200, { files });
+  }
+  // Highlights/intro MP4s in assets/ (deployed Dec 21, commit eca73a2 — kept so this deploy cannot regress them)
+  if (parts[0] === 'assets' && parts[1] && /^[a-z0-9-]+\.mp4$/.test(parts[1])) {
+    const file = [path.join(__dirname,'assets',parts[1]), path.join(__dirname,'public','assets',parts[1]), path.join(__dirname,parts[1])].find(f=>fs.existsSync(f));
+    if (!file) return send(res,404,{error:'not found'});
+    const size = fs.statSync(file).size, range = req.headers.range;
+    if (range) {
+      const [a,b] = range.replace('bytes=','').split('-');
+      const start = parseInt(a)||0, end = b?Math.min(parseInt(b),size-1):size-1;
+      res.writeHead(206,{'Content-Type':'video/mp4','Content-Range':`bytes ${start}-${end}/${size}`,'Accept-Ranges':'bytes','Content-Length':end-start+1});
+      return fs.createReadStream(file,{start,end}).pipe(res);
+    }
+    res.writeHead(200,{'Content-Type':'video/mp4','Content-Length':size,'Accept-Ranges':'bytes'});
+    return fs.createReadStream(file).pipe(res);
   }
   if (parts[0]==='media' && parts[1]) {
     const f = path.join(fs.existsSync('/data') ? '/data/bbn-media' : '/tmp/bbn-media', parts[1].replace(/[^a-zA-Z0-9._-]/g,'_'));
@@ -293,32 +320,6 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     return fs.createReadStream(file).pipe(res);
   }
-   //Videoassets
-   if(parts[0]==='assets'&&parts[1]&&/^[a-z0-9-]+\.mp4$/.test(parts[1])){
-      const
-         vfile=path.join(__dirname,'assets',parts[1]);
-      if(!fs.existsSync(vfile))return(send(res,404,{error:'video'}));
-      const
-         size=fs.statSync(vfile).size;
-      const
-         m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
-      let
-         start=0,end=size-1;
-      if(m&&(m[1]||m[2])){
-         start=m[1]?+m[1]:Math.max(0,size-(+m[2]));
-         if(m[1]&&m[2])end=Math.min(+m[2],size-1);
-         if(start>end){
-            res.writeHead(416,{'Content-Range':'bytes*/'+size});
-            return(res.end());
-         }
-      }
-      const
-         headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1,'Cache-Control':'public,max-age=86400'};
-      if(m)headers['Content-Range']='bytes\x20'+start+'-'+end+'/'+size;
-      res.writeHead(m?206:200,headers);
-      return(fs.createReadStream(vfile,{start,end}).pipe(res));
-   }
-   
 
 
   // Separate installable apps per channel

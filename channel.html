@@ -1116,23 +1116,23 @@ body.bbaOnAir #liveVideo{display:block!important}
   show();
 })();
 </script>
-<style id="oneTickerCh23">
-/* Dec 21 (Trevill): two tickers on CH2 Prep / CH3 Association — the
+<style id="oneTickerAll">
+/* Dec 21 (Trevill): two tickers on CH2/CH3, then CH1 Live too — the
    auto-scrolling bottom guide strip above the vertical ticker read
-   as a second ticker. Off on those two channels: exactly one ticker
-   (the permanent vertical ticker) remains. TV unchanged: GUIDE still
-   pops the still CH1/2/3 bar above the ticker (tvBarOpen rule below
-   outranks the hide). CH1 untouched. */
+   as a second ticker. Off on all channels incl. ch=live/default:
+   exactly one ticker (the permanent vertical ticker) remains.
+   TV unchanged: GUIDE still pops the still CH1/2/3 bar above the
+   ticker (tvBarOpen rule below outranks the hide).
+   Live loop untouched. */
 body.oneTicker #bottomGuide{display:none!important}
 body.oneTicker.tvSimplify.tvBarOpen #bottomGuide{display:flex!important}
 body.oneTicker #prepHighlights{height:calc(100% - 44px)!important}
 body.oneTicker #prepBracket{height:calc(100% - 44px)!important}
 body.oneTicker .seg{padding-bottom:90px!important}
 </style>
-<script id="oneTickerCh23Js">
+<script id="oneTickerAllJs">
 (function(){
-  var ch=new URLSearchParams(location.search).get('ch')||'live';
-  if(ch==='prep'||ch==='assoc') document.body.classList.add('oneTicker');
+  document.body.classList.add('oneTicker');
 })();
 </script>
 </body></html>
