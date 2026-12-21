@@ -333,7 +333,9 @@ const server = http.createServer(async (req, res) => {
     '/': { name:'BBA Network', short:'BBA Network', start:'/', manifest:'/app/network/manifest.json', icon:'app-network' },
     '/prep': { name:'Bounce Prep Site', short:'Prep Site', start:'/prep', manifest:'/app/prep-site/manifest.json', icon:'app-prep-site' },
     '/association': { name:'The Association Site', short:'Assoc Site', start:'/association', manifest:'/app/association-site/manifest.json', icon:'app-association-site' },
-    '/scorekeepers': { name:'BBN Scorekeepers', short:'Scorekeepers', start:'/scorekeepers', manifest:'/app/scorekeepers/manifest.json', icon:'app-scorekeepers' }
+    '/scorekeepers': { name:'BBN Scorekeepers', short:'Scorekeepers', start:'/scorekeepers', manifest:'/app/scorekeepers/manifest.json', icon:'app-scorekeepers' },
+    '/live': { name:'BBA Studio', short:'Studio', start:'/live', manifest:'/app/studio/manifest.json', icon:'app-studio' },
+    '/camera': { name:'BBA Camera Angle', short:'Camera', start:'/camera', manifest:'/app/camera/manifest.json', icon:'app-camera' }
   };
   const siteApp = Object.values(SITE_APPS).find(a => a.manifest === url.pathname);
   if (siteApp) return send(res, 200, JSON.stringify({
@@ -492,14 +494,23 @@ function signal(ws) {
     if (!me) return;
     if (me.role === 'director' && director === ws) { director = null; directorOnAir = false; broadcastOnAir(); }
     if (me.role === 'viewer') {
-      viewers.delete(me.id);
-      if (director && director.readyState === 1)
-        director.send(JSON.stringify({ type: 'viewer-left', id: me.id }));
+      // Identity guard: a stale socket closing must not delete the
+      // fresh socket that re-registered under the same id (reconnect
+      // race — same for cameras below).
+      const cur = viewers.get(me.id);
+      if (cur && cur.ws === ws) {
+        viewers.delete(me.id);
+        if (director && director.readyState === 1)
+          director.send(JSON.stringify({ type: 'viewer-left', id: me.id }));
+      }
     }
     if (me.role === 'camera') {
-      cameras.delete(me.id);
-      if (director && director.readyState === 1)
-        director.send(JSON.stringify({ type: 'camera-left', id: me.id }));
+      const cur = cameras.get(me.id);
+      if (cur && cur.ws === ws) {
+        cameras.delete(me.id);
+        if (director && director.readyState === 1)
+          director.send(JSON.stringify({ type: 'camera-left', id: me.id }));
+      }
     }
   });
 }

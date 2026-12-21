@@ -63,6 +63,11 @@
 .tabBtn.on{background:#C6A227;color:#0a0a0c;border-color:#C6A227}</style>
 
   <div class="tabsec" data-sec="cameras"><div class="label" style="margin-top:14px">CAMERA ANGLES — TAP TO SWITCH</div>
+  <div class="hint" style="margin:0 0 10px">Add an angle: send this link to another phone, open it in Safari, tap JOIN AS CAMERA. It appears below and the CAMERAS tab shows the count.</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <input id="camLinkBox" readonly style="margin:0;flex:1" aria-label="Camera angle link">
+    <button id="copyCamLink" style="width:auto;padding:12px 18px;background:#C6A227;color:#0a0a0c">COPY LINK</button>
+  </div>
   <div id="cams" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
 
   </div><div class="tabsec" data-sec="content"><div class="label" style="margin-top:14px">CONTENT SLOTS — TAP A SLOT, ADD CONTENT, TAP TILE TO AIR IT</div>
@@ -211,6 +216,16 @@ let stream = null, recorder = null, ws = null, live = false, overlayOn = true;
 let programVideo = null;           // video element currently on air
 const camTiles = {};               // id -> {video, pc, name}
 document.getElementById('camLink').textContent = location.host + '/camera';
+(function () {
+  const box = document.getElementById('camLinkBox'), btn = document.getElementById('copyCamLink');
+  if (!box || !btn) return;
+  box.value = location.origin + '/camera';
+  btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(box.value); btn.textContent = 'COPIED ✓'; }
+    catch (_) { box.select(); try { document.execCommand('copy'); btn.textContent = 'COPIED ✓'; } catch (e) { btn.textContent = 'LONG-PRESS LINK'; } }
+    setTimeout(() => { btn.textContent = 'COPY LINK'; }, 2500);
+  };
+})();
 
 // saved key per destination, on this phone only
 $('dest').value = localStorage.getItem('sb_dest') || 'youtube';
@@ -304,7 +319,22 @@ function drawBug() {
   ctx.restore();
 }
 function addTile(id, name, mediaStream, isLocal, targetId) {
-  if (camTiles[id]) return;
+  // A remote angle rejoining (or director reconnect replaying
+  // camera-joined) must refresh the existing tile's stream, not be
+  // dropped. The old code stored a {pc,pending} placeholder in
+  // camTiles before ontrack fired, so this guard returned early and
+  // the angle tile was NEVER created — that was the Dec 21 bug.
+  const existing = camTiles[id];
+  if (existing && existing.box) {
+    if (existing.stream !== mediaStream) {
+      existing.stream = mediaStream;
+      existing.video.srcObject = mediaStream;
+      existing.video.play().catch(()=>{});
+      if (programVideo && programVideo !== existing.video && existing.onAir) programVideo = existing.video;
+    }
+    if (name && existing.name !== name) { existing.name = name; if (existing.tag) existing.tag.textContent = name; }
+    return existing;
+  }
   const box = document.createElement('div');
   box.style.cssText = 'position:relative;cursor:pointer;border:3px solid #2a2a30;border-radius:10px;overflow:hidden;background:#000';
   const v = document.createElement('video');
@@ -319,8 +349,9 @@ function addTile(id, name, mediaStream, isLocal, targetId) {
   v.play().catch(()=>{}); // a paused tile is what makes iOS draw native controls
   box.onclick = () => switchTo(id);
   $(targetId || 'cams').appendChild(box);
-  camTiles[id] = { video: v, box, name, stream: mediaStream };
+  camTiles[id] = { video: v, box, tag, name, stream: mediaStream };
   if (!programVideo) switchTo(id);
+  return camTiles[id];
 }
 function switchTo(id) {
   const t = camTiles[id];
@@ -328,8 +359,10 @@ function switchTo(id) {
   programVideo = t.video;
   for (const tile of Object.values(camTiles)) if (tile.isContent && tile.video !== t.video) tile.video.muted = true;
   if (t.isContent) { t.video.muted = false; t.video.play().catch(()=>{}); getAudioMix(); }
-  for (const [cid, tile] of Object.entries(camTiles))
-    tile.box.style.borderColor = cid === id ? '#ff2a3c' : '#2a2a30';
+  for (const [cid, tile] of Object.entries(camTiles)) {
+    tile.onAir = cid === id;
+    if (tile.box) tile.box.style.borderColor = cid === id ? '#ff2a3c' : '#2a2a30';
+  }
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'tally', onAir: id }));
   setStatus('On air: ' + t.name);
@@ -337,7 +370,17 @@ function switchTo(id) {
 // --- director signaling: receive camera phones over WebRTC ---
 let signalWs = null;
 const viewerPcs = {};
+const cameraPcs = {};   // camera id -> RTCPeerConnection (kept OUT of camTiles: a placeholder there blocked tile creation)
 let localStream = null;
+function noteAngle(name, left) {
+  const n = Object.keys(cameraPcs).length;
+  const btn = document.querySelector('[data-tab="cameras"]');
+  if (btn) btn.textContent = n ? 'CAMERAS (' + (n + 1) + ')' : 'CAMERAS';
+  const msg = left ? 'Angle disconnected — ' + (n + 1) + ' camera(s) in Studio.'
+    : '● Angle joined: ' + name + ' — tap CAMERAS to see/switch it.';
+  const cs = document.getElementById('camStatus'); if (cs) cs.textContent = msg;
+  setStatus(msg);
+}
 // ICE from server (/api/ice): TURN relay switches on by Render env var
 // alone. STUN-only cannot cross symmetric/carrier NAT to a home TV.
 let ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
@@ -349,15 +392,18 @@ function connectDirector() {
   signalWs.onmessage = async e => {
     const m = JSON.parse(e.data);
     if (m.type === 'camera-joined') {
+      if (cameraPcs[m.id]) { try { cameraPcs[m.id].close(); } catch (_) {} }
       const pc = new RTCPeerConnection(ICE);
-      pc.ontrack = ev => addTile(m.id, m.name, ev.streams[0]);
+      pc._pendingIce = [];
+      cameraPcs[m.id] = pc;
+      pc.ontrack = ev => { if (ev.streams && ev.streams[0]) addTile(m.id, m.name, ev.streams[0]); };
       pc.onicecandidate = ev => { if (ev.candidate) signalWs.send(JSON.stringify({ type: 'ice', to: m.id, candidate: ev.candidate })); };
       pc.addTransceiver('video', { direction: 'recvonly' });
       pc.addTransceiver('audio', { direction: 'recvonly' });
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      if (camTiles[m.id]) camTiles[m.id].pc = pc; else camTiles[m.id] = { pc, pending: true };
       signalWs.send(JSON.stringify({ type: 'offer', to: m.id, sdp: pc.localDescription }));
+      noteAngle(m.name || 'Camera');
     } else if (m.type === 'viewer-joined') {
       if (viewerPcs[m.id]) viewerPcs[m.id].close();
       const pc = new RTCPeerConnection({ ...ICE, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require', iceCandidatePoolSize: 2 });
@@ -403,14 +449,21 @@ function connectDirector() {
     } else if (m.type === 'viewer-left') {
       if (viewerPcs[m.id]) { viewerPcs[m.id].close(); delete viewerPcs[m.id]; }
     } else if (m.type === 'answer') {
-      const t = camTiles[m.from];
-      if (t && t.pc) await t.pc.setRemoteDescription(m.sdp);
+      const pc = cameraPcs[m.from];
+      if (pc) {
+        await pc.setRemoteDescription(m.sdp);
+        for (const c of pc._pendingIce || []) { try { await pc.addIceCandidate(c); } catch (_) {} }
+        pc._pendingIce = [];
+      }
     } else if (m.type === 'ice' && m.candidate) {
-      const t = camTiles[m.from];
-      if (t && t.pc) { try { await t.pc.addIceCandidate(m.candidate); } catch (_) {} }
+      const pc = cameraPcs[m.from];
+      if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch (_) {} }
+      else if (pc) pc._pendingIce.push(m.candidate);
     } else if (m.type === 'camera-left') {
+      if (cameraPcs[m.id]) { try { cameraPcs[m.id].close(); } catch (_) {} delete cameraPcs[m.id]; }
       const t = camTiles[m.id];
       if (t) { if (t.box) t.box.remove(); if (programVideo === t.video) programVideo = $('cam'); delete camTiles[m.id]; }
+      noteAngle(null, true);
     }
   };
   signalWs.onclose = () => setTimeout(connectDirector, 3000);
