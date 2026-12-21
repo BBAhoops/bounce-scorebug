@@ -293,6 +293,32 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
     return fs.createReadStream(file).pipe(res);
   }
+   //Videoassets
+   if(parts[0]==='assets'&&parts[1]&&/^[a-z0-9-]+\.mp4$/.test(parts[1])){
+      const
+         vfile=path.join(__dirname,'assets',parts[1]);
+      if(!fs.existsSync(vfile))return(send(res,404,{error:'video'}));
+      const
+         size=fs.statSync(vfile).size;
+      const
+         m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
+      let
+         start=0,end=size-1;
+      if(m&&(m[1]||m[2])){
+         start=m[1]?+m[1]:Math.max(0,size-(+m[2]));
+         if(m[1]&&m[2])end=Math.min(+m[2],size-1);
+         if(start>end){
+            res.writeHead(416,{'Content-Range':'bytes*/'+size});
+            return(res.end());
+         }
+      }
+      const
+         headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Length':end-start+1,'Cache-Control':'public,max-age=86400'};
+      if(m)headers['Content-Range']='bytes\x20'+start+'-'+end+'/'+size;
+      res.writeHead(m?206:200,headers);
+      return(fs.createReadStream(vfile,{start,end}).pipe(res));
+   }
+   
 
 
   // Separate installable apps per channel
