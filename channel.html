@@ -1135,4 +1135,45 @@ body.oneTicker .seg{padding-bottom:90px!important}
   document.body.classList.add('oneTicker');
 })();
 </script>
+
+<style id="prepOpenFixStyle">
+/* Dec 22 (Trevill): Prep channel glitching badly on open. While the
+   highlight loop is on, it is the ONLY thing decoding/showing:
+   slides, bracket iframe and playout loop are removed from display
+   underneath it. They return for the 60s content window after the
+   full 84s loop ends. TV layout/ticker/live loop untouched. */
+body.prepHighlightsOn .seg,body.prepHighlightsOn #prepBracket,body.prepHighlightsOn #playoutVideo{display:none!important}
+body.prepHighlightsOn{background:#000}
+</style>
+<script id="prepOpenFix">
+(function(){
+  var ch=new URLSearchParams(location.search).get("ch");
+  var v=document.getElementById("prepHighlightVideo");
+  if(ch!=="prep"){ if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(_){}} return; }
+  var br=document.getElementById("prepBracket");
+  var brSrc=br?br.getAttribute("src"):null;
+  if(br){br.removeAttribute("src");br.style.display="none";}
+  document.body.classList.add("prepHighlightsOn");
+  function pauseUnder(){
+    var pv=document.getElementById("playoutVideo");
+    if(pv){try{pv.pause();}catch(_){}}
+  }
+  pauseUnder();
+  var iv=setInterval(function(){
+    if(document.body.classList.contains("prepHighlightsOn")) pauseUnder();
+  },500);
+  if(v){
+    v.muted=true; v.defaultMuted=true;
+    v.setAttribute("muted",""); v.setAttribute("playsinline","");
+    function tryPlay(){ if(!window.__bbaOnAir){var p=v.play(); if(p&&p.catch)p.catch(function(){});} }
+    v.addEventListener("canplay",tryPlay);
+    v.addEventListener("playing",function(){document.body.classList.add("prepHighlightsOn");pauseUnder();});
+    v.addEventListener("ended",function(){
+      document.body.classList.remove("prepHighlightsOn");
+      if(br&&brSrc&&!br.getAttribute("src")) br.setAttribute("src",brSrc);
+    });
+    tryPlay();
+  }
+})();
+</script>
 </body></html>
