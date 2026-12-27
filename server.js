@@ -331,11 +331,13 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (parts[0] === 'logos' && parts[1] && /^[a-z0-9-]+\.png$/.test(parts[1])) {
+  // Team/app logos PNG + guide channel logos SVG (vector rule Dec 27, 2026)
+  if (parts[0] === 'logos' && parts[1] && /^[a-z0-9-]+\.(png|svg)$/.test(parts[1])) {
     const candidates = [path.join(__dirname, 'logos', parts[1]), path.join(__dirname, parts[1])];
     const file = candidates.find(f => fs.existsSync(f));
     if (!file) return send(res, 404, { error: 'logo not found' });
-    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    const type = parts[1].endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' });
     return fs.createReadStream(file).pipe(res);
   }
 
