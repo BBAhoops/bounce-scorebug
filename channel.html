@@ -1338,16 +1338,28 @@ body.runItLoopOn{background:#000}
    air takes the channel; when it comes off, the full game returns.
    Slates (Run it League @RunitLeaguelv, permission confirmed):
    Dec 20=IISFf6N31Bo slots 0-3, Dec 13=af3GDmz89UQ slots 4-7,
-   Dec 6=K-EHfUGqq80 slots 8-10. Whole-slate streams, per-game
-   offsets not published, embed starts at slate start. */
+   Dec 6=K-EHfUGqq80 slots 8-10. Whole-slate streams, no chapters;
+   per-game tip offsets below measured Dec 27 from YouTube storyboard
+   frames (1/min sampling, jersey/break identification, +/-60s).
+   Dec 20 chronological order Run It/Hustle/J.O.E/Old Vegas (pink
+   Se7en first, pink Get Busy last); guide slot order differs.
+   LIVE-SYNC (Trevill Dec 27): current slot opens at offset + elapsed
+   seconds in the clock hour, so the next game starts on time at the
+   hour flip (auto-advance). Clicking a non-current slot starts at
+   that game's tip. */
 (function(){
   var q=new URLSearchParams(location.search);
   if(q.get('ch')!=='runit')return;
   var SLATES=['IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo',
               'af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ',
               'K-EHfUGqq80','K-EHfUGqq80','K-EHfUGqq80'];
+  var OFFSETS=[11040,7740,360,4020,420,4560,8280,11760,0,3180,6480];
   var g=parseInt(q.get('game'),10);
-  var idx=(g>=0&&g<11)?g:Math.floor(Date.now()/3600000)%11;
+  var curSlot=Math.floor(Date.now()/3600000)%11;
+  var idx=(g>=0&&g<11)?g:curSlot;
+  var elapsed=(idx===curSlot)?Math.floor((Date.now()%3600000)/1000):0;
+  var startAt=OFFSETS[idx]+elapsed;
+  window.__runItStart=startAt;
   var box=document.getElementById('runItLoop'),v=document.getElementById('runItVideo');
   if(!box)return;
   if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(_){} v.style.display='none';}
@@ -1355,7 +1367,7 @@ body.runItLoopOn{background:#000}
   frame.id='runItFullGameFrame';frame.title='RUN IT full game';
   frame.allow='autoplay; encrypted-media';frame.allowFullscreen=false;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
   frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block;z-index:1';
-  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&color=white&origin='+encodeURIComponent(location.origin);
+  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?start='+startAt+'&autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&color=white&origin='+encodeURIComponent(location.origin);
   box.appendChild(frame);
   /* No audio underneath: pause+mute+hide every other media element,
      watchdog keeps playout/prep/live/highlight loops silent on CH4. */
@@ -1388,6 +1400,8 @@ body.runItLoopOn{background:#000}
       if(wasOnAir){wasOnAir=false;playing=true;cmd('playVideo');} }
   }
   sync(); setInterval(sync,700);
+  if(idx===curSlot){var msLeft=3600000-(Date.now()%3600000);
+    setTimeout(function(){if(!onAir())location.href='/channel?ch=runit&game='+((idx+1)%11);},msLeft+500);}
   /* TAP FOR SOUND controls the game (no restart): unmute via player API */
   var b=document.getElementById('runItSound'),muted=true;
   if(b){ b.textContent='TAP FOR SOUND';
