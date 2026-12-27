@@ -1276,7 +1276,7 @@ body.prepHighlightsOn{background:#000}
 <div id="runItLoop" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 44px);z-index:16;background:#000">
 <video id="runItVideo" src="/assets/run-it-loop.mp4" autoplay muted playsinline preload="auto"
   style="width:100%;height:100%;object-fit:contain;background:#000;display:block"></video>
-<button id="runItSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
+<button id="runItSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:3;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
 <style id="runItLoopStyle">
 body.runItLoopOn .seg,body.runItLoopOn #playoutVideo{display:none!important}
 body.runItLoopOn{background:#000}
@@ -1284,7 +1284,10 @@ body.runItLoopOn{background:#000}
 <script id="runItLoopJs">
 (function(){
   var v=document.getElementById("runItVideo");
-  if(new URLSearchParams(location.search).get("ch")!=="runit"){ if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(_){}} return; }
+  /* Dec 27 clean player: CH4 full game owns channel; highlight loop
+     must never play/make sound underneath it. Kill it on every channel. */
+  if(v){try{v.pause();v.muted=true;v.volume=0;v.removeAttribute("autoplay");v.removeAttribute("src");v.load();}catch(_){} v.style.display="none";}
+  return;
   var box=document.getElementById("runItLoop"),b=document.getElementById("runItSound"),dead=false,waiting=false;
   document.body.classList.add("runItLoopOn");
   function sync(){b.textContent=v.muted?"TAP FOR SOUND":"SOUND OFF";b.setAttribute("aria-pressed",v.muted?"false":"true");}
@@ -1350,10 +1353,31 @@ body.runItLoopOn{background:#000}
   if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(_){} v.style.display='none';}
   var frame=document.createElement('iframe');
   frame.id='runItFullGameFrame';frame.title='RUN IT full game';
-  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+  frame.allow='autoplay; encrypted-media';frame.allowFullscreen=false;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
   frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block;z-index:1';
-  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1';
+  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&color=white&origin='+encodeURIComponent(location.origin);
   box.appendChild(frame);
+  /* No audio underneath: pause+mute+hide every other media element,
+     watchdog keeps playout/prep/live/highlight loops silent on CH4. */
+  function killUnder(){
+    var air=window.__bbaOnAir||document.body.classList.contains('bbaOnAir');
+    document.querySelectorAll('video,audio').forEach(function(m){
+      if(air&&m.id==='liveVideo')return; /* live feed owns channel on air */
+      try{m.pause();m.muted=true;m.volume=0;}catch(_){}
+      if(m.id==='runItVideo'){m.removeAttribute('src');m.style.display='none';}
+    });
+    var ph=document.getElementById('prepHighlights'); if(ph)ph.style.display='none';
+  }
+  killUnder(); setInterval(killUnder,500);
+  /* Hover shield: pointer never reaches YouTube iframe, so no hover
+     links/Copy link/Watch on YouTube chrome. Center click toggles
+     play/pause via API. TAP FOR SOUND (z3) + GUIDE (fixed z66) above. */
+  var shield=document.createElement('div');
+  shield.id='runItShield';shield.title='Play / pause';
+  shield.style.cssText='position:absolute;inset:0;z-index:2;background:transparent;cursor:pointer';
+  box.appendChild(shield);
+  var playing=true;
+  shield.addEventListener('click',function(){playing=!playing;cmd(playing?'playVideo':'pauseVideo');});
   function cmd(func){try{frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'*');}catch(_){}}
   function onAir(){return window.__bbaOnAir||document.body.classList.contains('bbaOnAir');}
   var wasOnAir=false;
@@ -1361,7 +1385,7 @@ body.runItLoopOn{background:#000}
     if(onAir()){ if(!wasOnAir){wasOnAir=true;cmd('pauseVideo');}
       box.style.display='none';document.body.classList.remove('runItLoopOn'); }
     else{ box.style.display='block';document.body.classList.add('runItLoopOn');
-      if(wasOnAir){wasOnAir=false;cmd('playVideo');} }
+      if(wasOnAir){wasOnAir=false;playing=true;cmd('playVideo');} }
   }
   sync(); setInterval(sync,700);
   /* TAP FOR SOUND controls the game (no restart): unmute via player API */
