@@ -126,6 +126,21 @@ video,img{object-fit:contain !important;background:#000}
 
   
 
+  
+  <section class="seg" data-ch="runit">
+    <img src="/logos/run-it.svg" alt="RUN IT" style="width:min(680px,88vw);border-radius:14px">
+    <div class="kicker" style="margin-top:16px">ADULT PRO-AM · LAS VEGAS</div>
+    <h1>RUN <span class="red">IT</span></h1>
+    <div class="kicker">BEST IN VEGAS</div>
+  </section>
+  <section class="seg" data-ch="runit">
+    <div class="kicker">CH 4 · BBN</div><h1>PRO-AM <span class="gold">BASKETBALL</span></h1>
+    <div class="rows">
+      <div class="row"><div class="name">RUN IT</div><div class="meta">Adult pro-am · Las Vegas</div></div>
+      <div class="row red"><div class="name">BEST IN VEGAS</div><div class="meta">On the Bounce Basketball Network</div></div>
+    </div>
+  </section>
+
   <div class="scorebar" id="scorebar"></div>
   <div class="ticker"><div class="tag" id="tickerTag">BBA TV</div><div class="scroll" id="ticker"></div></div>
 </div>
@@ -172,12 +187,13 @@ const TICKS = {
 };
 const tick = TICKS[chMode] || TICKS.live;
 document.getElementById('ticker').textContent = tick + tick;
-const IDENT = { prep:'12 PROGRAMS · TWO DIVISIONS', assoc:'SIX FOUNDING TEAMS · SEASON ONE', live:'' };
-const TAG = { prep:'BOUNCE PREP', assoc:'ASSOCIATION', live:'BBA TV' };
+const IDENT = { prep:'12 PROGRAMS · TWO DIVISIONS', assoc:'SIX FOUNDING TEAMS · SEASON ONE', runit:'ADULT PRO-AM · BEST IN VEGAS', live:'' };
+const TAG = { prep:'BOUNCE PREP', assoc:'ASSOCIATION', runit:'RUN IT', live:'BBA TV' };
 document.getElementById('tickerTag').textContent = TAG[chMode] || TAG.live;
 document.getElementById('identKicker').textContent = IDENT[chMode] || '';
 if (chMode==='prep') document.getElementById('identTitle').innerHTML = 'BOUNCE <span class="red">PREP</span>';
 if (chMode==='assoc') document.getElementById('identTitle').innerHTML = 'THE <span class="red">ASSOCIATION</span>';
+if (chMode==='runit') document.getElementById('identTitle').innerHTML = 'RUN <span class="red">IT</span>';
 
 
 async function loadGuide() {
@@ -192,6 +208,9 @@ async function loadGuide() {
           '<div class="row"><div class="name">WEST</div><div class="meta">Empire · Sabers · Kings</div></div>' +
           '<div class="row red"><div class="name">EAST</div><div class="meta">Outlaws · Current · Pride</div></div>' +
           '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
+        : chMode === 'runit'
+        ? '<div class="row"><div class="name">RUN IT</div><div class="meta">Adult pro-am · Best in Vegas</div></div>' +
+          '<div class="row red"><div class="name">PRO-AM BASKETBALL</div><div class="meta">Las Vegas · CH 4 on BBN</div></div>'
         : chMode === 'live'
         ? '<div class="row"><div class="name">BBA TV LIVE</div><div class="meta">Live games and all programming · 24 hours</div></div>' +
           '<div class="row"><div class="name">BOUNCE PREP — WEEK 1</div><div class="meta">Opening night · 5 games</div></div>' +
@@ -397,9 +416,10 @@ if (window.self !== window.top) {
 <script>
 (function(){const ch=new URLSearchParams(location.search).get('ch')||'live';const g=document.getElementById('bottomGuide');
 const guides={
-live:'<span style="color:#C6A227;font-weight:900">TV GUIDE</span><span><b style="color:#ff3b30">● LIVE</b> CH 1 BBA TV LIVE</span><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><span>UP NEXT: LIVE GAMES</span>',
-prep:'<span style="color:#C6A227;font-weight:900">BOUNCE PREP GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><span>UTAH PREP</span><span>HILLCREST PREP</span><span>IMPACT</span><span>PERAZEN ELITE</span><span>MACK ATTACK</span><span>CSA</span><span>DA TRAP</span><span>GRIND</span><span>LAYTON CHRISTIAN</span><span>ASCENDING LIFE</span><span>ELITE PREP</span><span>ARIZONE</span>',
-assoc:'<span style="color:#C6A227;font-weight:900">ASSOCIATION GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><span>LAS VEGAS EMPIRE</span><span>CENTENNIAL SABERS</span><span>SUMMERLIN KINGS</span><span>BLUE DIAMOND OUTLAWS</span><span>BOULDER CITY CURRENT</span><span>EASTSIDE PRIDE</span><span>SEASON ONE JUNE 2027</span>'};
+live:'<span style="color:#C6A227;font-weight:900">TV GUIDE</span><span><b style="color:#ff3b30">● LIVE</b> CH 1 BBA TV LIVE</span><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UP NEXT: LIVE GAMES</span>',
+prep:'<span style="color:#C6A227;font-weight:900">BOUNCE PREP GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UTAH PREP</span><span>HILLCREST PREP</span><span>IMPACT</span><span>PERAZEN ELITE</span><span>MACK ATTACK</span><span>CSA</span><span>DA TRAP</span><span>GRIND</span><span>LAYTON CHRISTIAN</span><span>ASCENDING LIFE</span><span>ELITE PREP</span><span>ARIZONE</span>',
+assoc:'<span style="color:#C6A227;font-weight:900">ASSOCIATION GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>LAS VEGAS EMPIRE</span><span>CENTENNIAL SABERS</span><span>SUMMERLIN KINGS</span><span>BLUE DIAMOND OUTLAWS</span><span>BOULDER CITY CURRENT</span><span>EASTSIDE PRIDE</span><span>SEASON ONE JUNE 2027</span>'};
+guides.runit='<span style="color:#C6A227;font-weight:900">RUN IT GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><span>ADULT PRO-AM</span><span>BEST IN VEGAS</span>';
 g.innerHTML=guides[ch]||guides.live;
 let pausedUntil=0;
 ['touchstart','mousedown','wheel'].forEach(ev=>g.addEventListener(ev,()=>{pausedUntil=Date.now()+6000;},{passive:true}));
@@ -634,7 +654,8 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
   var stations=[
     {key:'live',label:'CH 1 BBA TV LIVE',href:'/channel'},
     {key:'prep',label:'CH 2 BOUNCE PREP',href:'/channel?ch=prep'},
-    {key:'assoc',label:'CH 3 THE ASSOCIATION',href:'/channel?ch=assoc'}
+    {key:'assoc',label:'CH 3 THE ASSOCIATION',href:'/channel?ch=assoc'},
+    {key:'runit',label:'CH 4 RUN IT',href:'/channel?ch=runit'}
   ];
   function isTV(){
     var q=new URLSearchParams(location.search).get('tv');
@@ -1174,6 +1195,29 @@ body.prepHighlightsOn{background:#000}
     });
     tryPlay();
   }
+})();
+</script>
+
+<style id="bbnGuideLogosStyle">
+/* Dec 27 BBN guide logos on channel TV still bar: clickable logo +
+   small label. Additive; TV layout/ticker/GUIDE behaviour untouched. */
+#bottomGuide a{display:inline-flex!important;flex-direction:column;align-items:center;gap:4px}
+#bottomGuide .chanLogo{width:104px;height:62px;object-fit:contain;border-radius:8px;background:#000;display:block}
+</style>
+<script id="bbnGuideLogos">
+(function(){
+  var LOGOS={'/channel':'/logos/bba-tv-live.svg','/channel?ch=prep':'/logos/bounce-prep.svg',
+             '/channel?ch=assoc':'/logos/association.svg','/channel?ch=runit':'/logos/run-it.svg'};
+  function apply(){
+    document.querySelectorAll('#bottomGuide a').forEach(function(a){
+      if(a.querySelector('.chanLogo'))return;
+      var src=LOGOS[a.getAttribute('href')];if(!src)return;
+      var img=document.createElement('img');img.className='chanLogo';img.src=src;img.alt='';
+      a.insertBefore(img,a.firstChild);
+    });
+  }
+  apply();setTimeout(apply,800);setTimeout(apply,2000);
+  if(window.MutationObserver){new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});}
 })();
 </script>
 </body></html>

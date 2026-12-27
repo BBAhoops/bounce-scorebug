@@ -88,6 +88,19 @@
   .slotBtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}</style>
   <div id="contentStatus" class="hint" style="color:#c9c9d1;font-size:15px">No content loaded yet — tap a slot above and pick videos.</div>
   <div id="contentTiles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px"></div>
+  <div class="label" style="margin-top:20px">ALL SERVER CONTENT — TAP TO SELECT MULTIPLE</div>
+  <div class="hint" style="margin:0 0 10px">Every uploaded video shows below at once. Tap several to select them (number = play order), pick a slot, then ADD SELECTED — they load together in that order.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+    <select id="libSlot" style="background:#141418;color:#fff;border:1px solid #C6A227;border-radius:10px;padding:14px;font-weight:800">
+      <option>30 SEC</option><option>15 MIN</option><option>30 MIN</option><option>1 HOUR</option><option selected>24-HOUR LINEUP</option>
+    </select>
+    <button id="libAddBtn" onclick="addSelectedLibrary()" style="background:#C6A227;color:#000;font-weight:900">ADD SELECTED (0)</button>
+    <button onclick="selectAllLibrary()" style="background:#141418;color:#C6A227;border:1px solid #C6A227">SELECT ALL</button>
+    <button onclick="refreshLibraryGrid()" style="background:#141418;color:#C6A227;border:1px solid #C6A227">↻ REFRESH LIBRARY</button>
+  </div>
+  <div id="libGridStatus" class="hint" style="color:#c9c9d1;font-size:15px">Loading server library…</div>
+  <div id="libGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px"></div>
+
 
   
   </div><div class="tabsec" data-sec="guide"><div class="label" style="margin-top:14px">TV GUIDE — SCHEDULE CONTENT TO AUTO-PLAY</div>
@@ -1165,5 +1178,79 @@ canvas#stage{position:relative;top:auto;flex:none;display:block;margin:0 auto;
     if(sec){ var y=sec.scrollTop; requestAnimationFrame(function(){ sec.scrollTop=y; window.scrollTo(0,0); }); }
   });
 })();
+</script>
+
+<script id="libraryGridMulti">
+/* Dec 27 (Trevill): CONTENT shows ALL server files at once in a grid,
+   multi-select, add several to a slot/lineup in tap order.
+   Additive: existing slot pickers, commercial pause/end/back-to-live
+   and live-sound cut untouched (same tile/commercial machinery). */
+var libFiles=[], libSelected=[];
+function libEsc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function updateLibUI(){
+  var b=document.getElementById('libAddBtn');
+  if(b)b.textContent='ADD SELECTED ('+libSelected.length+')';
+  document.querySelectorAll('#libGrid .libCard').forEach(function(card){
+    var i=libSelected.indexOf(card.dataset.name);
+    card.style.outline=i>=0?'3px solid #C6A227':'1px solid #2a2a30';
+    var badge=card.querySelector('.libBadge');
+    if(badge){badge.textContent=i>=0?String(i+1):'';badge.style.display=i>=0?'flex':'none';}
+  });
+}
+function toggleLibrarySelect(name){
+  var i=libSelected.indexOf(name);
+  if(i>=0)libSelected.splice(i,1);else libSelected.push(name);
+  updateLibUI();
+}
+function selectAllLibrary(){libSelected=libFiles.map(function(f){return f.name;});updateLibUI();}
+async function refreshLibraryGrid(){
+  var grid=document.getElementById('libGrid'),st=document.getElementById('libGridStatus');
+  if(!grid)return;
+  try{
+    var j=await (await fetch('/api/media')).json();
+    libFiles=(j.files||[]).slice();
+    libSelected=libSelected.filter(function(n){return libFiles.some(function(f){return f.name===n;});});
+    if(!libFiles.length){grid.innerHTML='';st.textContent='Library empty — upload program videos in TV GUIDE first.';updateLibUI();return;}
+    st.textContent=libFiles.length+' video'+(libFiles.length===1?'':'s')+' in library — tap to select multiple.';
+    grid.innerHTML=libFiles.map(function(f){
+      return '<div class="libCard" data-name="'+libEsc(f.name)+'" role="button" tabindex="0" style="position:relative;background:#141418;border-radius:10px;overflow:hidden;cursor:pointer;outline:1px solid #2a2a30">'
+      +'<video muted playsinline preload="metadata" src="/media/'+encodeURIComponent(f.name)+'#t=1" style="width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#000;pointer-events:none"></video>'
+      +'<div class="libBadge" style="display:none;position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#C6A227;color:#000;font-weight:900;align-items:center;justify-content:center"></div>'
+      +'<div style="padding:8px;font-size:13px;font-weight:700;word-break:break-all">'+libEsc(f.name)+'</div>'
+      +'<div style="padding:0 8px 8px;color:#9a9aa2;font-size:12px">'+(Math.round(f.size/1048576*10)/10)+' MB</div></div>';
+    }).join('');
+    grid.querySelectorAll('.libCard').forEach(function(card){
+      card.addEventListener('click',function(){toggleLibrarySelect(card.dataset.name);});
+    });
+    updateLibUI();
+  }catch(_){st.textContent='Library failed to load — check connection, tap REFRESH LIBRARY.';}
+}
+function addSelectedLibrary(){
+  if(!libSelected.length){document.getElementById('libGridStatus').textContent='Tap videos above to select them first.';return;}
+  var label=document.getElementById('libSlot').value;
+  var names=libSelected.slice();
+  var id='slot-'+label.replace(/[^A-Z0-9]/g,'');
+  var idx=0, oneShot=(label==='30 SEC');
+  var v=document.createElement('video');
+  inlineVideo(v);v.controls=false;
+  v.loop=!oneShot&&names.length===1;
+  var play=function(i){v.src='/media/'+encodeURIComponent(names[i]);v.play().catch(function(){});};
+  v.onended=function(){
+    if(idx+1<names.length){idx++;play(idx);}
+    else if(oneShot){if(commercialId===id)endCommercial('ended');}
+    else{idx=0;play(idx);}
+  };
+  v.onerror=function(){document.getElementById('contentStatus').textContent='Could not play '+names[idx]+' from server.';};
+  if(camTiles[id]){var old=camTiles[id].video;old.muted=true;old.pause();old.removeAttribute('src');old.load();old.replaceWith(v);}
+  else{addTile(id,label,null,false,'contentTiles');camTiles[id].video.replaceWith(v);}
+  v.style.cssText='width:100%;aspect-ratio:16/9;display:block;object-fit:cover;pointer-events:none';
+  camTiles[id].video=v;camTiles[id].isContent=true;camTiles[id]._libNames=names;
+  play(0);
+  if(commercialId===id)switchTo(id);
+  var msg=label+' loaded '+names.length+' video'+(names.length===1?'':'s')+' in order: '+names.join(', ')+' — tap the tile above to air it.';
+  setStatus(msg);document.getElementById('contentStatus').textContent=msg;
+  libSelected=[];updateLibUI();
+}
+refreshLibraryGrid();
 </script>
 </body></html>

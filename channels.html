@@ -71,7 +71,7 @@ a.card.blue{border-top-color:#2E7DE1}
 <div style="padding:14px 4px 0">
 <div style="color:#C6A227;font-weight:800;letter-spacing:3px;font-size:12px">NOW PLAYING</div>
 <div id="npTitle" style="font-size:clamp(24px,5vw,36px);font-weight:700;letter-spacing:1px;line-height:1.15">Pick a channel from the guide</div>
-<div id="npMeta" style="color:#9a9aa2;font-size:15px;margin-top:4px">BBA Network · 3 channels · live 24 hours</div>
+<div id="npMeta" style="color:#9a9aa2;font-size:15px;margin-top:4px">BBN · Bounce Basketball Network · 4 channels · live 24 hours</div>
 </div>
 <div class="nowbar"><div id="nowWatching">NOTHING STREAMING</div>
 <a id="fullScreen" href="/channel">⛶ EXPAND / FULL SCREEN ›</a></div>
@@ -85,6 +85,7 @@ a.card.blue{border-top-color:#2E7DE1}
 <a class="card red chanPick" href="/channel" data-name="CH 1 · ● LIVE · BBA TV LIVE" data-prog="LIVE PROGRAMMING" data-meta="BBA TV LIVE · Games · Standings · Power Four"><div class="t">● BBA TV LIVE</div><div class="d">CH 1 — The 24-hour channel. Live games and all programming, rolling all day.</div></a>
 <a class="card blue chanPick" href="/channel?ch=prep" data-name="CH 2 · BOUNCE PREP" data-prog="BOUNCE PREP" data-meta="BOUNCE PREP · 12 programs · two divisions"><div class="t">BOUNCE PREP</div><div class="d">CH 2 — The BBA prep division. 12 programs, two divisions, one champion.</div></a>
 <a class="card chanPick" href="/channel?ch=assoc" data-name="CH 3 · THE ASSOCIATION" data-prog="THE ASSOCIATION" data-meta="THE ASSOCIATION · Six founding teams"><div class="t">THE ASSOCIATION</div><div class="d">CH 3 — Bounce Basketball Association. Six founding teams, Season One.</div></a>
+<a class="card chanPick" href="/channel?ch=runit" data-name="CH 4 · RUN IT" data-prog="RUN IT" data-meta="RUN IT · Adult pro-am · Best in Vegas"><div class="t">RUN IT</div><div class="d">CH 4 — Adult pro-am basketball. Best in Vegas.</div></a>
 </div></div>
 <div class="tickerbar"><div class="scroll" id="ticker"></div></div>
 <div class="foot">BBANETWORK.COM · BBA TV LIVE</div>
@@ -104,7 +105,8 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   const rows=[
     {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['WEEK 1','Mack Attack at Arizone · 7:00 PM'],['WEEK 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
-    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]}
+    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]},
+    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',progs:[['RUN IT','Adult pro-am · Best in Vegas'],['PRO-AM BASKETBALL','Las Vegas'],['RUN IT','Best in Vegas'],['RUN IT','Adult pro-am'],['RUN IT','Las Vegas']]}
   ];
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
   rows.forEach(r=>{
@@ -244,7 +246,8 @@ body.guideOnly .epg{max-height:calc(100vh - 176px)}
   var ROWS=[
     {num:'CH 1 \u00b7 \u25cf LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games \u00b7 Standings \u00b7 Power Four'],['BOUNCE PREP \u2014 WEEK 1','Opening night \u00b7 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific \u00b7 Mountain'],['TV GUIDE','What is on BBA TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs \u00b7 two divisions'],['WEEK 1','Mack Attack at Arizone \u00b7 7:00 PM'],['WEEK 1','Hillcrest at Perazen \u00b7 7:30 PM'],['THE POWER FOUR','Utah Prep \u00b7 Hillcrest \u00b7 IMPACT \u00b7 Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
-    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season \u00b7 5 home / 5 away'],['WEST','Empire \u00b7 Sabers \u00b7 Kings'],['EAST','Outlaws \u00b7 Current \u00b7 Pride'],['SEASON ONE','Every team makes the playoffs']]}
+    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season \u00b7 5 home / 5 away'],['WEST','Empire \u00b7 Sabers \u00b7 Kings'],['EAST','Outlaws \u00b7 Current \u00b7 Pride'],['SEASON ONE','Every team makes the playoffs']]},
+    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',progs:[['RUN IT','Adult pro-am \u00b7 Best in Vegas'],['PRO-AM BASKETBALL','Las Vegas'],['RUN IT','Best in Vegas'],['RUN IT','Adult pro-am'],['RUN IT','Las Vegas']]}
   ];
   function hourFloor(d){ d=new Date(d||Date.now()); d.setMinutes(0,0,0); return d.getTime(); }
   var initialHour=hourFloor(), lastHour=initialHour;
@@ -450,7 +453,8 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
   bar.innerHTML='<span class="tvGuideTag">TV GUIDE</span>'+
     '<a href="/channel">CH 1 BBA TV LIVE</a>'+
     '<a href="/channel?ch=prep">CH 2 BOUNCE PREP</a>'+
-    '<a href="/channel?ch=assoc">CH 3 THE ASSOCIATION</a>';
+    '<a href="/channel?ch=assoc">CH 3 THE ASSOCIATION</a>'+
+    '<a href="/channel?ch=runit">CH 4 RUN IT</a>';
   document.body.appendChild(btn);
   document.body.appendChild(bar);
   function isTV(){
@@ -740,6 +744,50 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
   var h=document.getElementById('hoverOpts');
   var ex=document.getElementById('optExpand');
   if(b&&h){ if(ex) h.insertBefore(b,ex); else h.appendChild(b); }
+})();
+</script>
+
+<style id="bbnGuideLogosStyle">
+/* Dec 27 BBN guide logos: clickable channel logos in guide boxes +
+   network cards + TV still bar. Additive; layout/ticker/guide logic
+   untouched. Small text label kept under each logo. */
+.chanLogo{display:block;width:132px;max-width:100%;height:76px;object-fit:contain;border-radius:8px;background:#000}
+#epg td.ch .chanLogo{width:128px}
+#epg td.ch .name{font-size:13px;letter-spacing:1px;margin-top:5px}
+.card .chanLogo{width:190px;height:112px;margin-bottom:12px}
+.card .t{font-size:17px;letter-spacing:2px}
+#tvChannelBar a{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+#tvChannelBar .chanLogo{width:104px;height:62px;object-fit:contain}
+@media(max-width:640px){#epg td.ch .chanLogo{width:104px}.card .chanLogo{width:160px}}
+</style>
+<script id="bbnGuideLogos">
+/* Dec 27: guide boxes show clickable channel LOGOS (small label kept).
+   Re-applies after hour-flip rebuilds via MutationObserver. */
+(function(){
+  var LOGOS={'/channel':'/logos/bba-tv-live.svg','/channel?ch=prep':'/logos/bounce-prep.svg',
+             '/channel?ch=assoc':'/logos/association.svg','/channel?ch=runit':'/logos/run-it.svg'};
+  function logoFor(a){var h=a.getAttribute('href');return LOGOS[h]||null;}
+  function apply(){
+    document.querySelectorAll('#epg td.ch a').forEach(function(a){
+      if(a.querySelector('.chanLogo'))return;var src=logoFor(a);if(!src)return;
+      var img=document.createElement('img');img.className='chanLogo';img.src=src;
+      img.alt=a.textContent.trim();a.insertBefore(img,a.querySelector('.name'));
+    });
+    document.querySelectorAll('a.card.chanPick').forEach(function(a){
+      if(a.querySelector('.chanLogo'))return;var src=logoFor(a);if(!src)return;
+      var img=document.createElement('img');img.className='chanLogo';img.src=src;
+      img.alt=a.textContent.trim();a.insertBefore(img,a.firstChild);
+    });
+    document.querySelectorAll('#tvChannelBar a').forEach(function(a){
+      if(a.querySelector('.chanLogo'))return;var src=logoFor(a);if(!src)return;
+      var img=document.createElement('img');img.className='chanLogo';img.src=src;img.alt='';
+      a.insertBefore(img,a.firstChild);
+    });
+  }
+  apply();
+  var epg=document.getElementById('epg');
+  if(epg&&window.MutationObserver){new MutationObserver(function(){apply();}).observe(epg,{childList:true,subtree:true});}
+  setTimeout(apply,1200);
 })();
 </script>
 </body></html>
