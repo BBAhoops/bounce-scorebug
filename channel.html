@@ -197,6 +197,22 @@ if (chMode==='assoc') document.getElementById('identTitle').innerHTML = 'THE <sp
 if (chMode==='runit') document.getElementById('identTitle').innerHTML = 'RUN <span class="red">IT</span>';
 
 
+
+/* Dec 27 (Trevill): RUN IT games/interviews in time slots — same
+   hourly clock-anchored mapping as channels.html EPG (11 loop games
+   in loop order, NOW = current hour). */
+const RUNIT_SLOTS=[['OLD VEGAS 86, GET BUSY 75','Dec 20 highlights + Grant Dressler 27 pts interview'],['J.O.E 71, BUCKET LIST 61','Dec 20 highlights + @nahjpappi 35 pts interview'],['RUN IT 77, SE7EN 72','Dec 20 highlights + @jloyd10 26 pts interview'],['HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['PLAYHOUSE 69, J.O.E 67','Dec 13 highlights + Demario Butler 20 pts interview'],['GET BUSY 88, RUN IT 73','Dec 13 highlights + @datboii_.jai 31 pts interview'],['NHM 58, BUCKET LIST 50','Dec 13 highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['OLD VEGAS 82, HUSTLE 3S 75','Dec 13 highlights + @talld0m 39 pts interview'],['J.O.E 76, SE7EN 52','Dec 6 highlights + @nahjpappi 19 pts interview'],['HUSTLE 3S 61, RUN IT 59','Dec 6 highlights + Jordan Pellum 15 pts interview'],['NHM 74, GET BUSY 68','Dec 6 highlights + @pappygawd 19 pts interview']];
+function runItSlotRows(){
+  const base=new Date(); base.setMinutes(0,0,0);
+  const off=Math.floor(base.getTime()/3600000)%11;
+  const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return [0,1,2,3,4].map(i=>{
+    const g=RUNIT_SLOTS[(off+i)%11], t=new Date(base.getTime()+i*3600000);
+    return '<div class="row'+(i===0?' red':'')+'"><div class="name">'+g[0]+'</div><div class="meta">'+
+      (i===0?'NOW · ':'')+fmt(t)+' · '+g[1]+'</div></div>';
+  }).join('');
+}
+
 async function loadGuide() {
   try {
     const { guide } = await (await fetch('/api/guide')).json();
@@ -209,11 +225,7 @@ async function loadGuide() {
           '<div class="row"><div class="name">WEST</div><div class="meta">Empire · Sabers · Kings</div></div>' +
           '<div class="row red"><div class="name">EAST</div><div class="meta">Outlaws · Current · Pride</div></div>' +
           '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
-        : chMode === 'runit'
-        ? '<div class="row"><div class="name">OLD VEGAS 86, GET BUSY 75</div><div class="meta">Highlights + Grant Dressler interview</div></div>' +
-          '<div class="row"><div class="name">J.O.E 71, BUCKET LIST 61</div><div class="meta">Highlights + @nahjpappi 35 pts interview</div></div>' +
-          '<div class="row"><div class="name">RUN IT 77, SE7EN 72</div><div class="meta">Highlights + @jloyd10 interview</div></div>' +
-          '<div class="row red"><div class="name">NHM 5-0 · SEASON 5</div><div class="meta">Sunday slate 4-7 PM · CH 4 on BBN</div></div>'
+        : chMode === 'runit' ? runItSlotRows()
         : chMode === 'live'
         ? '<div class="row"><div class="name">BBA TV LIVE</div><div class="meta">Live games and all programming · 24 hours</div></div>' +
           '<div class="row"><div class="name">BOUNCE PREP — WEEK 1</div><div class="meta">Opening night · 5 games</div></div>' +
@@ -1282,6 +1294,32 @@ body.runItLoopOn{background:#000}
   v.addEventListener("ended",function(){waiting=true;box.style.display="none";document.body.classList.remove("runItLoopOn");setTimeout(function(){waiting=false;v.currentTime=0;show();},60000);});
   setInterval(function(){if(onAir()&&box.style.display!=="none"){box.style.display="none";v.pause();}else if(!onAir()&&!waiting&&!dead&&box.style.display==="none"){show();}},500);
   show();
+})();
+</script>
+
+<script id="runItTimeSlotsBar">
+/* Dec 27: bottom guide strip (phone/desktop) shows RUN IT time slots
+   NOW + next, same clock anchor. TV still bar rebuilds station names
+   only (TV layout perfect, untouched) and overwrites this. */
+(function(){
+  if(new URLSearchParams(location.search).get('ch')!=='runit')return;
+  if(typeof RUNIT_SLOTS==='undefined')return;
+  var bar=document.getElementById('bottomGuide'); if(!bar)return;
+  function sync(){
+    if(document.body.classList.contains('tvSimplify'))return;
+    var base=new Date(); base.setMinutes(0,0,0);
+    var off=Math.floor(base.getTime()/3600000)%11;
+    var fmt=function(d){return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});};
+    var spans=bar.querySelectorAll('span:not(.tvGuideTag)');
+    /* spans after guide tag: replace text of last 4 info spans */
+    var info=[0,1,2,3].map(function(i){
+      var g=RUNIT_SLOTS[(off+i)%11];
+      return (i===0?'NOW ':'')+fmt(new Date(base.getTime()+i*3600000))+' '+g[0];
+    });
+    var targets=Array.prototype.slice.call(spans).filter(function(x){return !x.querySelector('a');});
+    targets.slice(-4).forEach(function(el,i){ if(info[i]) el.textContent=info[i]; });
+  }
+  sync(); setInterval(sync,60000);
 })();
 </script>
 </body></html>
