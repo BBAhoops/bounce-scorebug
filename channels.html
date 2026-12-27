@@ -513,7 +513,7 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
    item drops down vertically into the permanent bottom bar, sits
    still ~15s readable, then the next item drops in replacing it.
    ESPN-style: the left label changes with the item's category
-   (SCORES / BOUNCE PREP / THE ASSOCIATION / BBN TV). Same full
+   (SCORES / BOUNCE PREP / BBA TV / BBN TV / RUN IT). Same full
    network rotation on every channel and the main screen. Additive:
    the old horizontal .scroll element is hidden, nothing removed;
    TV simplify, phone/desktop guide, preview, hour flip untouched.
@@ -527,7 +527,7 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
   justify-content:center;text-align:center;padding:2px 8px;
   font-weight:900;letter-spacing:1.5px;line-height:1.05;
   font-size:clamp(11px,1.4vw,16px);background:#C6A227;color:#000;
-  transition:background .3s,color .3s;z-index:2}
+  z-index:2}
 .vtLabel.vtSwap{animation:vtLabelDrop .45s ease}
 @keyframes vtLabelDrop{from{transform:translateY(-100%);opacity:.2}
   to{transform:translateY(0);opacity:1}}
@@ -535,6 +535,8 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
 [data-vtcat="assoc"] .vtLabel{background:#C00020;color:#fff}
 [data-vtcat="bbntv"] .vtLabel{background:#141418;color:#C6A227;
   border-right:2px solid #C6A227}
+[data-vtcat="scores"] .vtLabel{background:#C6A227;color:#000}
+[data-vtcat="runit"] .vtLabel{background:#C75100;color:#fff}
 .vtView{position:relative;flex:1;min-width:0;overflow:hidden}
 .vtItem{position:absolute;inset:0;display:flex;align-items:center;
   padding:2px 16px;font-weight:800;letter-spacing:.6px;line-height:1.15;
@@ -571,6 +573,11 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
     ['scores','SCORES','ELITE PREP AZ 56, GRIND ACADEMY 46 · TARKANIAN CLASSIC · DEC 15'],
     ['prep','BOUNCE PREP','PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS · NEW ZEALAND AND CANADA AT TARK CLASSIC, TEAM AUSTRALIA AT HBCU EVENT'],
     ['scores','SCORES','PERAZEN ELITE 76, TEAM AUSTRALIA 74 · JAMARI 27 PTS · FREDDY BANKS HBCU TOURNAMENT · DEC 23'],
+    ['runit','RUN IT','RUN IT LEAGUE SEASON 5 · NHM UNDEFEATED 5-0 · GET BUSY AND J.O.E 4-2'],
+    ['runit','RUN IT','OLD VEGAS 86, GET BUSY 75 · GRANT DRESSLER 27 PTS · DEC 20'],
+    ['runit','RUN IT','J.O.E 71, BUCKET LIST 61 · @NAHJPAPPI 35 PTS · DEC 20'],
+    ['runit','RUN IT','RUN IT 77, SE7EN 72 · @JLOYD10 26 PTS · DEC 20'],
+    ['runit','RUN IT','HUSTLE 3S 81, PLAYHOUSE 72 · @JAYDENBELOTI_ 20 PTS 10 REB · DEC 20'],
     ['scores','SCORES','HILLCREST PREP 87, VERITAS ACADEMY 31 · AOG POWER 32 SESSION 3 VEGAS'],
     ['scores','SCORES','HILLCREST PREP 68, UTAH PREP ELITE 56 · AOG SESSION 3 · JAIDEEP GILL 24 PTS, 7 THREES'],
     ['scores','SCORES','HILLCREST PREP 75, ABQ PREP 52 · HILLCREST 3-0 VEGAS SWEEP · AOG SESSION 3'],
@@ -596,11 +603,6 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
     ['prep','BOUNCE PREP','ASCENDING LIFE ENROLLING MID-YEAR HIGH SCHOOL AND POST-GRAD ATHLETES'],
     ['assoc','BBA TV','SIX FOUNDING TEAMS · SEASON ONE'],
     ['bbntv','BBN TV','CH 1 BBN TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · BBA TV · CH 4 RUN IT · 24 HOURS'],
-    ['runit','RUN IT','RUN IT LEAGUE SEASON 5 · NHM UNDEFEATED 5-0 · GET BUSY AND J.O.E 4-2'],
-    ['runit','RUN IT','OLD VEGAS 86, GET BUSY 75 · GRANT DRESSLER 27 PTS · DEC 20'],
-    ['runit','RUN IT','J.O.E 71, BUCKET LIST 61 · @NAHJPAPPI 35 PTS · DEC 20'],
-    ['runit','RUN IT','RUN IT 77, SE7EN 72 · @JLOYD10 26 PTS · DEC 20'],
-    ['runit','RUN IT','HUSTLE 3S 81, PLAYHOUSE 72 · @JAYDENBELOTI_ 20 PTS 10 REB · DEC 20'],
     ['runit','RUN IT','SUNDAY DEC 27 · OLD VEGAS VS SE7EN 4PM · NHM VS RUN IT 5PM · GET BUSY VS J.O.E 6PM · BUCKET LIST VS HUSTLE 3S 7PM'],
     ['runit','RUN IT','RUN IT BASKETBALL LEAGUE LAS VEGAS · ADULT PRO-AM · BEST IN VEGAS']
   ];
@@ -618,11 +620,13 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
     idx=((i%ITEMS.length)+ITEMS.length)%ITEMS.length;
     var it=ITEMS[idx], next=slots[cur^1], old=slots[cur];
     bar.setAttribute('data-vtcat',it[0]);
+    bar.setAttribute('data-vtlabel',it[1]);
     if(label.textContent!==it[1]){
-      label.textContent=it[1];
       label.classList.remove('vtSwap'); void label.offsetWidth;
       label.classList.add('vtSwap');
     }
+    label.textContent=it[1];
+    label.setAttribute('data-vtlabel',it[1]);
     next.textContent=it[2];
     next.className='vtItem';
     void next.offsetWidth; /* start above the bar, then drop in */
@@ -640,6 +644,7 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
       clearTimeout(timer);
     }else{ shownAt=Date.now()-(HOLD-remaining); schedule(remaining); }
   });
+  window.__vtTickerShow=show; window.__vtTickerItems=ITEMS;
   show(0); schedule(HOLD);
 })();
 </script>
