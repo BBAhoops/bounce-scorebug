@@ -136,8 +136,9 @@ video,img{object-fit:contain !important;background:#000}
   <section class="seg" data-ch="runit">
     <div class="kicker">CH 4 · BBN</div><h1>PRO-AM <span class="gold">BASKETBALL</span></h1>
     <div class="rows">
-      <div class="row"><div class="name">RUN IT</div><div class="meta">Adult pro-am · Las Vegas</div></div>
-      <div class="row red"><div class="name">BEST IN VEGAS</div><div class="meta">On the Bounce Basketball Network</div></div>
+      <div class="row"><div class="name">NHM 5-0</div><div class="meta">Season 5 standings · Get Busy 4-2 · J.O.E 4-2</div></div>
+      <div class="row"><div class="name">OLD VEGAS 86, GET BUSY 75</div><div class="meta">Dec 20 · Grant Dressler 27 pts</div></div>
+      <div class="row red"><div class="name">SUNDAY SLATE 4-7 PM</div><div class="meta">Best in Vegas · On the Bounce Basketball Network</div></div>
     </div>
   </section>
 
@@ -209,8 +210,10 @@ async function loadGuide() {
           '<div class="row red"><div class="name">EAST</div><div class="meta">Outlaws · Current · Pride</div></div>' +
           '<div class="row"><div class="name">SEASON ONE</div><div class="meta">Every team makes the playoffs</div></div>'
         : chMode === 'runit'
-        ? '<div class="row"><div class="name">RUN IT</div><div class="meta">Adult pro-am · Best in Vegas</div></div>' +
-          '<div class="row red"><div class="name">PRO-AM BASKETBALL</div><div class="meta">Las Vegas · CH 4 on BBN</div></div>'
+        ? '<div class="row"><div class="name">OLD VEGAS 86, GET BUSY 75</div><div class="meta">Highlights + Grant Dressler interview</div></div>' +
+          '<div class="row"><div class="name">J.O.E 71, BUCKET LIST 61</div><div class="meta">Highlights + @nahjpappi 35 pts interview</div></div>' +
+          '<div class="row"><div class="name">RUN IT 77, SE7EN 72</div><div class="meta">Highlights + @jloyd10 interview</div></div>' +
+          '<div class="row red"><div class="name">NHM 5-0 · SEASON 5</div><div class="meta">Sunday slate 4-7 PM · CH 4 on BBN</div></div>'
         : chMode === 'live'
         ? '<div class="row"><div class="name">BBA TV LIVE</div><div class="meta">Live games and all programming · 24 hours</div></div>' +
           '<div class="row"><div class="name">BOUNCE PREP — WEEK 1</div><div class="meta">Opening night · 5 games</div></div>' +
@@ -419,7 +422,7 @@ const guides={
 live:'<span style="color:#C6A227;font-weight:900">TV GUIDE</span><span><b style="color:#ff3b30">● LIVE</b> CH 1 BBA TV LIVE</span><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UP NEXT: LIVE GAMES</span>',
 prep:'<span style="color:#C6A227;font-weight:900">BOUNCE PREP GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UTAH PREP</span><span>HILLCREST PREP</span><span>IMPACT</span><span>PERAZEN ELITE</span><span>MACK ATTACK</span><span>CSA</span><span>DA TRAP</span><span>GRIND</span><span>LAYTON CHRISTIAN</span><span>ASCENDING LIFE</span><span>ELITE PREP</span><span>ARIZONE</span>',
 assoc:'<span style="color:#C6A227;font-weight:900">ASSOCIATION GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>LAS VEGAS EMPIRE</span><span>CENTENNIAL SABERS</span><span>SUMMERLIN KINGS</span><span>BLUE DIAMOND OUTLAWS</span><span>BOULDER CITY CURRENT</span><span>EASTSIDE PRIDE</span><span>SEASON ONE JUNE 2027</span>'};
-guides.runit='<span style="color:#C6A227;font-weight:900">RUN IT GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><span>ADULT PRO-AM</span><span>BEST IN VEGAS</span>';
+guides.runit='<span style="color:#C6A227;font-weight:900">RUN IT GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION</a><span>OLD VEGAS 86, GET BUSY 75</span><span>J.O.E 71, BUCKET LIST 61</span><span>NHM 5-0</span><span>SUNDAY 4-7 PM</span>';
 g.innerHTML=guides[ch]||guides.live;
 let pausedUntil=0;
 ['touchstart','mousedown','wheel'].forEach(ev=>g.addEventListener(ev,()=>{pausedUntil=Date.now()+6000;},{passive:true}));
@@ -820,6 +823,12 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     ['prep','BOUNCE PREP','ASCENDING LIFE ENROLLING MID-YEAR HIGH SCHOOL AND POST-GRAD ATHLETES'],
     ['assoc','THE ASSOCIATION','SIX FOUNDING TEAMS · SEASON ONE'],
     ['bbatv','BBA TV','CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · CH 4 RUN IT · 24 HOURS'],
+    ['runit','RUN IT','RUN IT LEAGUE SEASON 5 · NHM UNDEFEATED 5-0 · GET BUSY AND J.O.E 4-2'],
+    ['runit','RUN IT','OLD VEGAS 86, GET BUSY 75 · GRANT DRESSLER 27 PTS · DEC 20'],
+    ['runit','RUN IT','J.O.E 71, BUCKET LIST 61 · @NAHJPAPPI 35 PTS · DEC 20'],
+    ['runit','RUN IT','RUN IT 77, SE7EN 72 · @JLOYD10 26 PTS · DEC 20'],
+    ['runit','RUN IT','HUSTLE 3S 81, PLAYHOUSE 72 · @JAYDENBELOTI_ 20 PTS 10 REB · DEC 20'],
+    ['runit','RUN IT','SUNDAY DEC 27 · OLD VEGAS VS SE7EN 4PM · NHM VS RUN IT 5PM · GET BUSY VS J.O.E 6PM · BUCKET LIST VS HUSTLE 3S 7PM'],
     ['runit','RUN IT','RUN IT BASKETBALL LEAGUE LAS VEGAS · ADULT PRO-AM · BEST IN VEGAS']
   ];
   var HOLD=15000;
@@ -1138,7 +1147,6 @@ body.bbaOnAir #liveVideo{display:block!important}
 <div id="prepHighlights" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);z-index:16;background:#000">
 <video id="prepHighlightVideo" src="/assets/bounce-prep-highlights-loop.mp4" autoplay muted playsinline preload="auto"
   style="width:100%;height:100%;object-fit:contain;background:#000;display:block"></video>
-<div style="position:absolute;left:12px;bottom:10px;color:#fff;font:700 13px Arial;letter-spacing:.06em;text-shadow:0 1px 4px #000">BOUNCE PREP HIGHLIGHTS · PACWEST</div>
 <button id="prepHighlightSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
 <script>
 (function(){
@@ -1238,6 +1246,42 @@ body.prepHighlightsOn{background:#000}
   }
   apply();setTimeout(apply,800);setTimeout(apply,2000);
   if(window.MutationObserver){new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});}
+})();
+</script>
+
+<!-- RUN IT CH4 PROGRAMMING LOOP — permission confirmed by Trevill Dec 27, 2026
+     (permission since season one; network logo on league backdrop).
+     Highlight -> post-game interview per team: Dec 20 slate first, then
+     Dec 13, then Dec 6. Clean reels, no Instagram overlay UI. Opens CH4
+     first, plays FULL loop, then RUN IT content 60s, repeats; never cut
+     mid-play; hidden/paused on air. File: /assets/run-it-loop.mp4
+     (hides if missing). Additive tail; TV layout/ticker untouched. -->
+<div id="runItLoop" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 44px);z-index:16;background:#000">
+<video id="runItVideo" src="/assets/run-it-loop.mp4" autoplay muted playsinline preload="auto"
+  style="width:100%;height:100%;object-fit:contain;background:#000;display:block"></video>
+<button id="runItSound" type="button" aria-pressed="false" style="position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer">TAP FOR SOUND</button></div>
+<style id="runItLoopStyle">
+body.runItLoopOn .seg,body.runItLoopOn #playoutVideo{display:none!important}
+body.runItLoopOn{background:#000}
+</style>
+<script id="runItLoopJs">
+(function(){
+  var v=document.getElementById("runItVideo");
+  if(new URLSearchParams(location.search).get("ch")!=="runit"){ if(v){try{v.pause();v.removeAttribute("src");v.load();}catch(_){}} return; }
+  var box=document.getElementById("runItLoop"),b=document.getElementById("runItSound"),dead=false,waiting=false;
+  document.body.classList.add("runItLoopOn");
+  function sync(){b.textContent=v.muted?"TAP FOR SOUND":"SOUND OFF";b.setAttribute("aria-pressed",v.muted?"false":"true");}
+  b.addEventListener("click",function(){v.muted=!v.muted;if(!v.muted){v.volume=1;var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;sync();});}sync();});
+  v.addEventListener("volumechange",sync);sync();
+  v.addEventListener("error",function(){dead=true;box.style.display="none";document.body.classList.remove("runItLoopOn");},true);
+  function onAir(){return window.__bbaOnAir||document.body.classList.contains("bbaOnAir");}
+  function show(){if(dead)return;
+    if(onAir()){box.style.display="none";v.pause();setTimeout(show,2000);return;}
+    box.style.display="block";document.body.classList.add("runItLoopOn");
+    var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  v.addEventListener("ended",function(){waiting=true;box.style.display="none";document.body.classList.remove("runItLoopOn");setTimeout(function(){waiting=false;v.currentTime=0;show();},60000);});
+  setInterval(function(){if(onAir()&&box.style.display!=="none"){box.style.display="none";v.pause();}else if(!onAir()&&!waiting&&!dead&&box.style.display==="none"){show();}},500);
+  show();
 })();
 </script>
 </body></html>
