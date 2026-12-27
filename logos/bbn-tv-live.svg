@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500"><rect width="800" height="500" fill="#050506"/>
+<rect x="0" y="0" width="26" height="500" fill="#C6A227"/><rect x="774" y="0" width="26" height="500" fill="#C00020"/>
+<circle cx="400" cy="112" r="72" fill="#C6A227" stroke="#050506" stroke-width="6"/><path d="M328 112 H472 M400 40 V184 M349.6 61.6 Q400 112 349.6 162.4 M450.4 61.6 Q400 112 450.4 162.4" fill="none" stroke="#050506" stroke-width="5"/>
+<text x="400" y="322" text-anchor="middle" font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic" font-size="118" fill="#ffffff" textLength="660" lengthAdjust="spacingAndGlyphs">BBN TV</text>
+<circle cx="268" cy="392" r="17" fill="#ff2d3f"/>
+<text x="430" y="410" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-weight="700" font-size="54" letter-spacing="18" fill="#ff2d3f">LIVE</text><text x="400" y="468" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-weight="700" font-size="30" letter-spacing="8" fill="#C6A227">BOUNCE BASKETBALL NETWORK</text></svg>
