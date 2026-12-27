@@ -1383,8 +1383,27 @@ body.runItLoopOn{background:#000}
   var curSlot=Math.floor(Date.now()/3600000)%11;
   var idx=(g>=0&&g<11)?g:curSlot;
   var elapsed=(idx===curSlot)?Math.floor((Date.now()%3600000)/1000):0;
-  var startAt=OFFSETS[idx]+elapsed;
-  window.__runItStart=startAt;
+  /* RESUME (Dec 27 bug): guide switch/click/expand must NOT restart
+     the game. Synced spot = tip offset + elapsed in the slot hour.
+     Persisted playback position (sessionStorage, per game) wins when
+     fresh, so preview -> expand -> guide -> back resumes where the
+     viewer actually was. Only the hour flip starts a new game. */
+  var syncedStart=OFFSETS[idx]+elapsed;
+  var startAt=syncedStart, resumed=false;
+  var KEY='bbnRunItResume_v1';
+  function readAll(){try{var v=JSON.parse(sessionStorage.getItem(KEY)||'null');
+    if(v&&v.games)return v.games; if(v&&typeof v.game==='number'){var m={};m[v.game]=v;return m;} return {};}catch(_){return {};}}
+  function readSaved(gi){return readAll()[gi==null?idx:gi]||null;}
+  var tParam=parseInt(q.get('t'),10);
+  var saved=readSaved();
+  if(tParam>0){startAt=tParam;resumed=true;}
+  else if(saved&&saved.pos>0&&(Date.now()-saved.ts)<3*3600000
+          &&!(idx===curSlot&&saved.slotHour!==Math.floor(Date.now()/3600000))){
+    var age=saved.playing?Math.min(3600,Math.floor((Date.now()-saved.ts)/1000)):0;
+    startAt=Math.floor(saved.pos)+age;resumed=true;
+  }
+  window.__runItStart=startAt;window.__runItSyncedStart=syncedStart;
+  window.__runItGame=idx;window.__runItPos=startAt;window.__runItResumed=resumed;
   var box=document.getElementById('runItLoop'),v=document.getElementById('runItVideo');
   if(!box)return;
   if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(_){} v.style.display='none';}
@@ -1414,8 +1433,51 @@ body.runItLoopOn{background:#000}
   shield.style.cssText='position:absolute;inset:0;z-index:2;background:transparent;cursor:pointer';
   box.appendChild(shield);
   var playing=true;
-  shield.addEventListener('click',function(){playing=!playing;cmd(playing?'playVideo':'pauseVideo');});
-  function cmd(func){try{frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'*');}catch(_){}}
+  shield.addEventListener('click',function(){playing=!playing;window.__runItPlaying=playing;cmd(playing?'playVideo':'pauseVideo');savePos();});
+  function cmd(func,args){try{frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args||[]}),'*');}catch(_){}}
+  /* Persist position: YouTube API infoDelivery gives real currentTime;
+     estimate from startAt until API reports. Shared sessionStorage is
+     what guide preview + expand + channel all read, so they agree. */
+  var loadWall=Date.now(),apiPos=null,lastSave=0;
+  window.__runItPlaying=true;
+  function curPos(){return apiPos!=null?apiPos:startAt+(playing?(Date.now()-loadWall)/1000:0);}
+  function savePos(){
+    var now=Date.now(); if(now-lastSave<900)return; lastSave=now;
+    var pos=Math.floor(curPos()); window.__runItPos=pos;
+    try{var all=readAll();all[idx]={game:idx,pos:pos,ts:now,playing:playing,
+      slotHour:(idx===curSlot?Math.floor(now/3600000):null)};
+      sessionStorage.setItem(KEY,JSON.stringify({games:all}));}catch(_){}
+  }
+  frame.addEventListener('load',function(){
+    try{frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:'runItFullGameFrame',channel:'widget'}),'*');}catch(_){}
+    savePos();
+  });
+  window.addEventListener('message',function(e){
+    if(typeof e.data!=='string')return;
+    var d; try{d=JSON.parse(e.data);}catch(_){return;}
+    var info=d&&d.info; if(!info)return;
+    if(typeof info.currentTime==='number'&&info.currentTime>0){apiPos=info.currentTime;savePos();}
+    if(typeof info.playerState==='number'){playing=(info.playerState===1);window.__runItPlaying=playing;savePos();}
+  });
+  setInterval(savePos,2000);
+  window.addEventListener('pagehide',function(){lastSave=0;savePos();});
+  document.addEventListener('visibilitychange',function(){if(document.hidden){lastSave=0;savePos();}});
+  /* Clicking the game already playing (guide rows/strip) closes the
+     guide instead of reloading the channel from the beginning. */
+  document.addEventListener('click',function(e){
+    var a=e.target.closest?e.target.closest('a[href*="ch=runit"]'):null; if(!a)return;
+    var u; try{u=new URL(a.getAttribute('href'),location.href);}catch(_){return;}
+    var ag=parseInt(u.searchParams.get('game'),10);
+    if(isNaN(ag))ag=curSlot;
+    if(ag===idx){e.preventDefault();e.stopPropagation();
+      var panel=document.getElementById('guidePanel');
+      if(panel)panel.style.display='none';
+      var gb=document.getElementById('guideBtn'); if(gb)gb.style.display='block';
+    }else if(!u.searchParams.get('t')){
+      var sv=readSaved(ag);
+      if(sv&&sv.pos>0){u.searchParams.set('t',Math.floor(sv.pos)+(sv.playing?Math.min(3600,Math.floor((Date.now()-sv.ts)/1000)):0));a.href=u.pathname+u.search;}
+    }
+  },true);
   function onAir(){return window.__bbaOnAir||document.body.classList.contains('bbaOnAir');}
   var wasOnAir=false;
   function sync(){

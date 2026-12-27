@@ -836,4 +836,66 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
   sync(); setInterval(sync,60000);
 })();
 </script>
+<script id="runItResumeGuide">
+/* Dec 27 resume fix: guide preview + channel share one synced spot.
+   Clicking the RUN IT game already in preview must not reload it;
+   EXPAND carries the persisted position (&t=) into the channel;
+   in the guide panel, picking the game already playing behind the
+   guide just closes the guide. Hour flip is the only restart. */
+(function(){
+  var KEY='bbnRunItResume_v1';
+  function saved(g){try{var v=JSON.parse(sessionStorage.getItem(KEY)||'null');
+    if(v&&v.games)return v.games[g]||null;
+    if(v&&v.game===g)return v; return null;}catch(_){return null;}}
+  function gameOf(href){
+    try{var u=new URL(href,location.href);
+      if(u.searchParams.get('ch')!=='runit')return null;
+      var g=parseInt(u.searchParams.get('game'),10);
+      return isNaN(g)?Math.floor(Date.now()/3600000)%11:g;
+    }catch(_){return null;}
+  }
+  function withResume(href){
+    var g=gameOf(href); if(g==null)return href;
+    var pos=null,f=document.getElementById('previewFrame');
+    try{if(f&&f.contentWindow&&f.contentWindow.__runItGame===g)pos=f.contentWindow.__runItPos;}catch(_){}
+    if(pos==null){var sv=saved(g);
+      if(sv&&sv.pos>0)pos=Math.floor(sv.pos)+(sv.playing?Math.min(3600,Math.floor((Date.now()-sv.ts)/1000)):0);}
+    if(pos==null||pos<=0)return href;
+    var u=new URL(href,location.href);u.searchParams.set('t',Math.floor(pos));
+    return u.pathname+u.search;
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest?e.target.closest('a'):null;
+    /* EXPAND: carry preview position into full channel */
+    if(e.target.id==='optExpand'||(a&&a.id==='fullScreen')){
+      var fs=document.getElementById('fullScreen');
+      if(fs&&fs.getAttribute('href'))fs.href=withResume(fs.getAttribute('href'));
+      return;
+    }
+    if(!a)return;
+    var href=a.getAttribute('href'); if(!href)return;
+    var g=gameOf(href); if(g==null)return;
+    if(document.body.classList.contains('guideOnly')){
+      var parentGame=null;
+      try{parentGame=window.parent.__runItGame;}catch(_){}
+      e.preventDefault();e.stopPropagation();
+      if(parentGame===g){window.parent.postMessage({type:'guide-close'},'*');}
+      else{window.top.location.href=withResume(href);}
+      return;
+    }
+    /* Same game already in preview: do not reload the iframe. */
+    var f=document.getElementById('previewFrame');
+    var cur=f&&f.getAttribute('src')?gameOf(f.getAttribute('src')):null;
+    if(cur===g){e.preventDefault();e.stopPropagation();
+      var fs2=document.getElementById('fullScreen');
+      if(fs2){fs2.href=withResume(href);fs2.style.display='block';}
+      return;
+    }
+    /* Different game: preview it at its saved/synced spot, not tip
+       if viewer already watched part of it this session. */
+    var resumed=withResume(href);
+    if(resumed!==href)a.setAttribute('href',resumed);
+  },true);
+})();
+</script>
 </body></html>
