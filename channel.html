@@ -207,9 +207,9 @@ function runItSlotRows(){
   const off=Math.floor(base.getTime()/3600000)%11;
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   return [0,1,2,3,4].map(i=>{
-    const g=RUNIT_SLOTS[(off+i)%11], t=new Date(base.getTime()+i*3600000);
-    return '<div class="row'+(i===0?' red':'')+'"><div class="name">'+g[0]+'</div><div class="meta">'+
-      (i===0?'NOW · ':'')+fmt(t)+' · '+g[1]+'</div></div>';
+    const gi=(off+i)%11, g=RUNIT_SLOTS[gi], t=new Date(base.getTime()+i*3600000);
+    return '<a class="row'+(i===0?' red':'')+'" href="/channel?ch=runit&game='+gi+'" style="display:block;color:inherit;text-decoration:none"><div class="name">'+g[0]+'</div><div class="meta">'+
+      (i===0?'NOW · ':'')+fmt(t)+' · '+g[1]+'</div></a>';
   }).join('');
 }
 
@@ -1323,49 +1323,52 @@ body.runItLoopOn{background:#000}
 })();
 </script>
 <script id="runItFullGame">
-/* Dec 27 (Trevill): RUN IT time slots contain FULL GAMES.
-   Each slot: highlight -> post-game interview lead-in (36s loop segment
-   for that slot), then full-game YouTube embed for that Sunday slate
-   (Run it League @RunitLeaguelv, permission confirmed).
-   Slate streams: Dec 20=IISFf6N31Bo (3:59:19), Dec 13=af3GDmz89UQ
-   (4:14:20), Dec 6=K-EHfUGqq80 (2:59:54). Whole-slate streams, generic
-   titles; per-game start offsets not published, embed starts at slate
-   start. WATCH FULL GAME button skips lead-in. */
+/* Dec 27 (Trevill): RUN IT time slots are ON-DEMAND FULL GAMES.
+   Click a slot/game -> that full game just shows and plays embedded
+   right here. No options menu, no WATCH/OPEN-ON-YOUTUBE choice,
+   no highlight lead-in wait. Only exception: a live feed put on
+   air takes the channel; when it comes off, the full game returns.
+   Slates (Run it League @RunitLeaguelv, permission confirmed):
+   Dec 20=IISFf6N31Bo slots 0-3, Dec 13=af3GDmz89UQ slots 4-7,
+   Dec 6=K-EHfUGqq80 slots 8-10. Whole-slate streams, per-game
+   offsets not published, embed starts at slate start. */
 (function(){
-  if(new URLSearchParams(location.search).get('ch')!=='runit')return;
+  var q=new URLSearchParams(location.search);
+  if(q.get('ch')!=='runit')return;
   var SLATES=['IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo',
               'af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ',
               'K-EHfUGqq80','K-EHfUGqq80','K-EHfUGqq80'];
-  var idx=Math.floor(Date.now()/3600000)%11;
+  var g=parseInt(q.get('game'),10);
+  var idx=(g>=0&&g<11)?g:Math.floor(Date.now()/3600000)%11;
   var box=document.getElementById('runItLoop'),v=document.getElementById('runItVideo');
-  if(!box||!v)return;
-  function forceBox(){if(!(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'))){box.style.display='block';document.body.classList.add('runItLoopOn');}}
-  forceBox();setInterval(forceBox,700);
+  if(!box)return;
+  if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(_){} v.style.display='none';}
   var frame=document.createElement('iframe');
   frame.id='runItFullGameFrame';frame.title='RUN IT full game';
-  frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
-  frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none;z-index:1';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+  frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block;z-index:1';
+  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1';
   box.appendChild(frame);
-  var btn=document.createElement('button');btn.type='button';btn.textContent='WATCH FULL GAME';
-  btn.style.cssText='position:absolute;left:12px;bottom:10px;z-index:3;background:rgba(0,0,0,.55);border:1px solid rgba(198,162,39,.9);color:#fff;border-radius:10px;padding:12px 18px;font:800 15px Arial,Helvetica,sans-serif;letter-spacing:1px;cursor:pointer';
-  box.appendChild(btn);
-  var link=document.createElement('a');link.textContent='OPEN ON YOUTUBE';link.target='_blank';link.rel='noopener';
-  link.href='https://www.youtube.com/watch?v='+SLATES[idx];
-  link.style.cssText='position:absolute;left:12px;bottom:64px;z-index:3;color:#C6A227;font:800 12px Arial,sans-serif;letter-spacing:1px';
-  box.appendChild(link);
-  var inGame=false;
-  function toGame(){ if(inGame)return; inGame=true;
-    frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?autoplay=1&mute=1&rel=0';
-    frame.style.display='block'; try{v.pause();}catch(_){}
-    btn.textContent='BACK TO HIGHLIGHTS'; }
-  function toLead(){ inGame=false; frame.removeAttribute('src'); frame.style.display='none';
-    btn.textContent='WATCH FULL GAME';
-    try{v.currentTime=idx*36; v.play();}catch(_){} }
-  btn.addEventListener('click',function(){ inGame?toLead():toGame(); });
-  function seekLead(){ try{ if(Math.abs(v.currentTime-idx*36)>2) v.currentTime=idx*36; }catch(_){} }
-  if(v.readyState>=1) seekLead(); else v.addEventListener('loadedmetadata',seekLead);
-  v.addEventListener('timeupdate',function(){
-    if(!inGame && v.currentTime>=(idx+1)*36-0.3) toGame(); });
+  function cmd(func){try{frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'*');}catch(_){}}
+  function onAir(){return window.__bbaOnAir||document.body.classList.contains('bbaOnAir');}
+  var wasOnAir=false;
+  function sync(){
+    if(onAir()){ if(!wasOnAir){wasOnAir=true;cmd('pauseVideo');}
+      box.style.display='none';document.body.classList.remove('runItLoopOn'); }
+    else{ box.style.display='block';document.body.classList.add('runItLoopOn');
+      if(wasOnAir){wasOnAir=false;cmd('playVideo');} }
+  }
+  sync(); setInterval(sync,700);
+  /* TAP FOR SOUND controls the game (no restart): unmute via player API */
+  var b=document.getElementById('runItSound'),muted=true;
+  if(b){ b.textContent='TAP FOR SOUND';
+    b.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();
+      muted=!muted; cmd(muted?'mute':'unMute'); if(!muted)cmd('playVideo');
+      b.textContent=muted?'TAP FOR SOUND':'SOUND OFF';
+      b.setAttribute('aria-pressed',muted?'false':'true');},true); }
+  window.addEventListener('message',function(e){
+    if(e.data==='unmute'&&muted){muted=false;cmd('unMute');cmd('playVideo');
+      if(b){b.textContent='SOUND OFF';b.setAttribute('aria-pressed','true');}} });
 })();
 </script>
 </body></html>

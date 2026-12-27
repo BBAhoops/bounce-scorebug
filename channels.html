@@ -111,11 +111,12 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
   rows.forEach(r=>{
     h+='<tr><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' · '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
-    slots.forEach((start,i)=>{const p=r.progs[(i+(r.offset||0))%r.progs.length];
+    slots.forEach((start,i)=>{const gi=(i+(r.offset||0))%r.progs.length;const p=r.progs[gi];
+      const phref=r.name==='RUN IT'?r.href+'&game='+gi:r.href;
       const end=new Date(start.getTime()+3600000);
       const badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>':'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
       const left=i===0?'<div class="pm">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
-      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+r.href+'" data-name="'+r.num+' · '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' · '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
+      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+phref+'" data-name="'+r.num+' · '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' · '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
     });
     h+='</tr>';
   });
@@ -325,12 +326,14 @@ body.guideOnly .epg{max-height:calc(100vh - 176px)}
     ROWS.forEach(function(r,ri){
       h+='<tr'+(ri===activeIdx?' class="active"':'')+'><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' \u00b7 '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
       slots.forEach(function(start,i){
-        var p=r.progs[(i+elapsed+(r.offset||0))%r.progs.length];
+        var gi=(i+elapsed+(r.offset||0))%r.progs.length;
+        var p=r.progs[gi];
+        var phref=r.name==='RUN IT'?r.href+'&game='+gi:r.href;
         var end=new Date(start.getTime()+3600000);
         var badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>'
                        :'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
         var left=i===0?'<div class="pm minLeft">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
-        h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+r.href+'" data-name="'+r.num+' \u00b7 '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' \u00b7 '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
+        h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+phref+'" data-name="'+r.num+' \u00b7 '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' \u00b7 '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
       });
       h+='</tr>';
     });
@@ -819,7 +822,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
 </script>
 
 <script id="runItTimeSlots">
-/* Dec 27 (Trevill): RUN IT games/interviews in guide time slots.
+/* Dec 27 (Trevill): RUN IT on-demand full games in guide time slots — click a slot, that game plays embedded, no options.
    11 loop games (36s each, loop order) mapped into hourly EPG slots,
    anchored to clock hour so NOW slot, hour-flip, channel guide rows
    and this card all agree. Card now-playing = current slot. */
@@ -828,7 +831,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
   function sync(){
     var i=Math.floor(Date.now()/3600000)%11, g=GAMES[i];
     var card=document.querySelector('a.card.chanPick[href="/channel?ch=runit"]');
-    if(card){card.dataset.prog=g[0];card.dataset.meta='RUN IT \u00b7 NOW \u00b7 '+g[1];}
+    if(card){card.dataset.prog=g[0];card.dataset.meta='RUN IT \u00b7 NOW \u00b7 '+g[1];card.setAttribute('href','/channel?ch=runit&game='+i);}
   }
   sync(); setInterval(sync,60000);
 })();
