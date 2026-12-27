@@ -119,7 +119,7 @@
     <div id="libraryList" style="margin-top:10px;color:#c9c9cf;font-size:15px;line-height:1.9"></div>
     <button onclick="addGuide()" style="background:#C6A227;color:#0a0a0c;margin-top:10px">+ ADD TO GUIDE</button>
     <div id="guideList" style="margin-top:12px;color:#c9c9cf;font-size:15px;line-height:1.8"></div>
-    <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBA TV shows it in the guide.</div>
+    <div class="hint">Load the videos into that content slot first. At the scheduled time the studio switches to it automatically, and BBN TV shows it in the guide.</div>
   </div>
 
 </div><div class="tabsec" data-sec="game">  <div class="hint">Add angles: open <b id="camLink"></b> on any phone and tap JOIN AS CAMERA.
@@ -186,19 +186,19 @@
     <div class="label">STREAM TO</div>
     <label style="display:block;margin:10px 0 4px;font-weight:800;letter-spacing:1px">STREAM TO</label>
 <select id="streamChannel" style="width:100%;padding:14px;border-radius:10px;background:#141418;color:#fff;border:1px solid #26262c;font-size:16px;font-weight:700">
-<option value="live">BBA TV LIVE only</option>
-<option value="prep">BOUNCE PREP + BBA TV LIVE</option>
-<option value="assoc">THE ASSOCIATION + BBA TV LIVE</option>
+<option value="live">BBN TV LIVE only</option>
+<option value="prep">BOUNCE PREP + BBN TV LIVE</option>
+<option value="assoc">THE ASSOCIATION (BBA TV) + BBN TV LIVE</option>
 <option value="prep-only">BOUNCE PREP only</option>
-<option value="assoc-only">THE ASSOCIATION only</option>
+<option value="assoc-only">THE ASSOCIATION (BBA TV) only</option>
 </select>
 <div class="label" style="margin-top:14px">QUALITY</div>
 <select id="qualitySel"><option value="auto">Auto (camera + connection)</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select>
 <div class="label">LATENCY</div>
 <select id="latencySel"><option value="low">Low delay</option><option value="balanced">Balanced</option><option value="stable">Stable</option></select>
 <div id="liveStats" style="color:#c9c9d1;font-size:14px;margin:4px 0 12px;line-height:1.6">Quality: Auto · measuring connection…</div>
-<button id="onAirBtn" onclick="toggleOnAir()" style="width:100%;background:#C00020;color:#fff;padding:18px;border:0;border-radius:12px;font-weight:800;letter-spacing:1px;font-size:18px;margin-top:12px">● GO LIVE ON BBA TV</button>
-    <div id="onAirStatus" style="color:#c9c9d1;font-size:15px;margin-top:8px">Standby — nobody sees your camera until you tap GO LIVE ON BBA TV. No stream key needed for your own channels.</div>
+<button id="onAirBtn" onclick="toggleOnAir()" style="width:100%;background:#C00020;color:#fff;padding:18px;border:0;border-radius:12px;font-weight:800;letter-spacing:1px;font-size:18px;margin-top:12px">● GO LIVE ON BBN TV</button>
+    <div id="onAirStatus" style="color:#c9c9d1;font-size:15px;margin-top:8px">Standby — nobody sees your camera until you tap GO LIVE ON BBN TV. No stream key needed for your own channels.</div>
     <div class="label">🎙 COLOR COMMENTARY</div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-bottom:12px">
 <button id="micBtn" onclick="toggleMic()" style="background:#1d7a3a;color:#fff">🎙 MIC ON</button>
@@ -210,7 +210,7 @@
 <label><input type="checkbox" id="nsOn" checked> Noise cancellation</label>
 <label><input type="checkbox" id="ecOn" checked> Echo cancel</label>
 </div>
-<div id="micStatus" style="color:#c9c9d1;font-size:15px;margin-bottom:12px">Pair or plug in your portable mic, then pick it here — it feeds BBA TV commentary, not just YouTube/Facebook.</div>
+<div id="micStatus" style="color:#c9c9d1;font-size:15px;margin-bottom:12px">Pair or plug in your portable mic, then pick it here — it feeds BBN TV commentary, not just YouTube/Facebook.</div>
 <div class="label" style="margin-top:18px">ALSO STREAM TO YOUTUBE / FACEBOOK (OPTIONAL)</div>
     <select id="dest">
       <option value="youtube">YouTube</option>
@@ -593,7 +593,7 @@ function connectDirector() {
   signalWs.onclose = () => setTimeout(connectDirector, 3000);
 }
 connectDirector();
-// --- audio mixer: mic + content sound in one track for BBA TV ---
+// --- audio mixer: mic + content sound in one track for BBN TV ---
 let audioCtx = null, audioDest = null, micMixed = false, micGain = null, micSource = null;
 const mixedEls = new WeakSet();
 const contentGains = new Map(); // content video -> gain (1 only for on-air commercial)
@@ -893,7 +893,7 @@ function goLive() {
   const progStream = programVideo && programVideo.srcObject;
   // Content slots have no srcObject, so picking audio from the program
   // stream sent Facebook/YouTube mic-only while a slot was airing.
-  // The mixer carries mic + content sound, same as BBA TV.
+  // The mixer carries mic + content sound, same as BBN TV.
   const remoteAudio = (!commercialId && progStream && progStream !== stream) ? progStream.getAudioTracks()[0] : null;
   const audio = remoteAudio || getAudioMix() || (!commercialId && stream.getAudioTracks()[0]);
   if (audio) canvasStream.addTrack(audio);
@@ -939,8 +939,8 @@ document.querySelectorAll('.tabBtn').forEach(b=>b.addEventListener('click',()=>s
 showTab('game');
 
 window.__onAir = false;
-function channelLabel(v){ return {'live':'BBA TV LIVE','prep':'BOUNCE PREP + BBA TV LIVE','assoc':'THE ASSOCIATION + BBA TV LIVE','prep-only':'BOUNCE PREP only','assoc-only':'THE ASSOCIATION only'}[v] || 'BBA TV LIVE'; }
-// --- BBA TV render path: Studio -> server -> HLS -> every channel ---
+function channelLabel(v){ return {'live':'BBN TV LIVE','prep':'BOUNCE PREP + BBN TV LIVE','assoc':'THE ASSOCIATION (BBA TV) + BBN TV LIVE','prep-only':'BOUNCE PREP only','assoc-only':'THE ASSOCIATION (BBA TV) only'}[v] || 'BBN TV LIVE'; }
+// --- BBN TV render path: Studio -> server -> HLS -> every channel ---
 // WebRTC peer-to-peer alone never rendered on the TV (TV browsers / NAT /
 // STUN-only). GO LIVE now also records the program canvas to the server,
 // which renders HLS the TV already knows how to play. One upload from
@@ -1091,11 +1091,11 @@ function toggleOnAir(){
     signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir }));
   const b = document.getElementById('onAirBtn'), st = document.getElementById('onAirStatus');
   const ch = channelLabel(document.getElementById('streamChannel').value);
-  b.textContent = window.__onAir ? '■ TAKE OFF AIR' : '● GO LIVE ON BBA TV';
+  b.textContent = window.__onAir ? '■ TAKE OFF AIR' : '● GO LIVE ON BBN TV';
   b.style.background = window.__onAir ? '#2a2a30' : '#C00020';
   st.textContent = window.__onAir
     ? '● ON AIR on ' + ch + ' — viewers see your picture and hear your commentary.'
-    : 'Standby — nobody sees your camera until you tap GO LIVE ON BBA TV. No stream key needed for your own channels.';
+    : 'Standby — nobody sees your camera until you tap GO LIVE ON BBN TV. No stream key needed for your own channels.';
 }
 document.getElementById('streamChannel').addEventListener('change', () => {
   if (window.__onAir) document.getElementById('onAirStatus').textContent =

@@ -82,17 +82,17 @@ a.card.blue{border-top-color:#2E7DE1}
 <div class="epg" id="epg"></div></div>
 <div class="section"><h2>THE <span>NETWORK</span></h2>
 <div class="cards">
-<a class="card red chanPick" href="/channel" data-name="CH 1 · ● LIVE · BBA TV LIVE" data-prog="LIVE PROGRAMMING" data-meta="BBA TV LIVE · Games · Standings · Power Four"><div class="t">● BBA TV LIVE</div><div class="d">CH 1 — The 24-hour channel. Live games and all programming, rolling all day.</div></a>
+<a class="card red chanPick" href="/channel" data-name="CH 1 · ● LIVE · BBN TV LIVE" data-prog="LIVE PROGRAMMING" data-meta="BBN TV LIVE · Games · Standings · Power Four"><div class="t">● BBN TV LIVE</div><div class="d">CH 1 — The 24-hour channel. Live games and all programming, rolling all day.</div></a>
 <a class="card blue chanPick" href="/channel?ch=prep" data-name="CH 2 · BOUNCE PREP" data-prog="BOUNCE PREP" data-meta="BOUNCE PREP · 12 programs · two divisions"><div class="t">BOUNCE PREP</div><div class="d">CH 2 — The BBA prep division. 12 programs, two divisions, one champion.</div></a>
-<a class="card chanPick" href="/channel?ch=assoc" data-name="CH 3 · THE ASSOCIATION" data-prog="THE ASSOCIATION" data-meta="THE ASSOCIATION · Six founding teams"><div class="t">THE ASSOCIATION</div><div class="d">CH 3 — Bounce Basketball Association. Six founding teams, Season One.</div></a>
-<a class="card chanPick" href="/channel?ch=runit" data-name="CH 4 · RUN IT" data-prog="OLD VEGAS 86, GET BUSY 75" data-meta="RUN IT · Highlights + post-game interviews"><div class="t">RUN IT</div><div class="d">CH 4 — Adult pro-am basketball. Best in Vegas.</div></a>
+<a class="card chanPick" href="/channel?ch=assoc" data-name="CH 3 · THE ASSOCIATION · BBA TV" data-prog="THE ASSOCIATION · BBA TV" data-meta="BBA TV · Six founding teams"><div class="t">THE ASSOCIATION · BBA TV</div><div class="d">CH 3 — BBA TV, home of the Bounce Basketball Association. Six founding teams, Season One.</div></a>
+<a class="card chanPick" href="/channel?ch=runit" data-name="CH 4 · RUN IT" data-prog="OLD VEGAS 86, GET BUSY 75" data-meta="RUN IT · Full games + highlights + post-game interviews"><div class="t">RUN IT</div><div class="d">CH 4 — Adult pro-am basketball. Best in Vegas.</div></a>
 </div></div>
 <div class="tickerbar"><div class="scroll" id="ticker"></div></div>
-<div class="foot">BBANETWORK.COM · BBA TV LIVE</div>
+<div class="foot">BBANETWORK.COM · BBN TV LIVE</div>
 <script>
 const TICKS={
-  idle:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • BBN · BOUNCE BASKETBALL NETWORK — PICK A CHANNEL TO START STREAMING • CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · CH 4 RUN IT • LIVE 24 HOURS • ',
-  live:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • BBA TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE • ',
+  idle:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • BBN · BOUNCE BASKETBALL NETWORK — PICK A CHANNEL TO START STREAMING • CH 1 BBN TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · BBA TV · CH 4 RUN IT • LIVE 24 HOURS • ',
+  live:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • BBN TV LIVE — LIVE GAMES AND ALL PROGRAMMING, 24 HOURS • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE ASSOCIATION — SIX FOUNDING TEAMS, SEASON ONE • ',
   prep:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • BOUNCE PREP — 12 PROGRAMS, TWO DIVISIONS, ONE CHAMPION • THE POWER FOUR: UTAH PREP · HILLCREST PREP · IMPACT · PERAZEN ELITE • EVERY TEAM MAKES THE PLAYOFFS • ',
   assoc:'SCORES: GRIND ACADEMY 57, COOPER ACADEMY 43 • GRIND ACADEMY OVER HILLCREST • PERAZEN ELITE 76, TEAM AUSTRALIA 74 • PERAZEN ELITE 3-0 VS INTERNATIONAL TEAMS • BOYKINS PREP 44, HILLCREST PREP 39 • THE BOUNCE BASKETBALL ASSOCIATION — SIX FOUNDING TEAMS • WEST: EMPIRE · SABERS · KINGS • EAST: OUTLAWS · CURRENT · PRIDE • SEASON ONE — EVERY TEAM MAKES THE PLAYOFFS • '};
 function setTicker(href){const k=href.includes('ch=prep')?'prep':href.includes('ch=assoc')?'assoc':'live';
@@ -103,10 +103,10 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   const slots=[0,1,2,3,4].map(i=>new Date(now.getTime()+i*3600000));
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   const rows=[
-    {num:'CH 1 · ● LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBA TV']]},
+    {num:'CH 1 · ● LIVE',name:'BBN TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBN TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['WEEK 1','Mack Attack at Arizone · 7:00 PM'],['WEEK 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
-    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]},
-    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:Math.floor(now.getTime()/3600000)%11,progs:[['OLD VEGAS 86, GET BUSY 75','Dec 20 highlights + Grant Dressler 27 pts interview'],['J.O.E 71, BUCKET LIST 61','Dec 20 highlights + @nahjpappi 35 pts interview'],['RUN IT 77, SE7EN 72','Dec 20 highlights + @jloyd10 26 pts interview'],['HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['PLAYHOUSE 69, J.O.E 67','Dec 13 highlights + Demario Butler 20 pts interview'],['GET BUSY 88, RUN IT 73','Dec 13 highlights + @datboii_.jai 31 pts interview'],['NHM 58, BUCKET LIST 50','Dec 13 highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['OLD VEGAS 82, HUSTLE 3S 75','Dec 13 highlights + @talld0m 39 pts interview'],['J.O.E 76, SE7EN 52','Dec 6 highlights + @nahjpappi 19 pts interview'],['HUSTLE 3S 61, RUN IT 59','Dec 6 highlights + Jordan Pellum 15 pts interview'],['NHM 74, GET BUSY 68','Dec 6 highlights + @pappygawd 19 pts interview']]}
+    {num:'CH 3',name:'THE ASSOCIATION · BBA TV',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]},
+    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:Math.floor(now.getTime()/3600000)%11,progs:[['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']]}
   ];
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
   rows.forEach(r=>{
@@ -163,7 +163,7 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><!-- PacWest scores lead every ticker string; no plus separators --><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBA TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
+<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><!-- PacWest scores lead every ticker string; no plus separators --><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBN TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
 <style id="tvLayoutFix">
 /* TV layout first (Dec 19): undo tail hacks that froze the guide on TV.
    guideScrollFix set html,body{overflow:hidden} -> page could not scroll.
@@ -244,10 +244,10 @@ body.guideOnly .epg{max-height:calc(100vh - 176px)}
   var epg=document.getElementById('epg'); if(!epg) return;
   var guideOnly=document.body.classList.contains('guideOnly');
   var ROWS=[
-    {num:'CH 1 \u00b7 \u25cf LIVE',name:'BBA TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games \u00b7 Standings \u00b7 Power Four'],['BOUNCE PREP \u2014 WEEK 1','Opening night \u00b7 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific \u00b7 Mountain'],['TV GUIDE','What is on BBA TV']]},
+    {num:'CH 1 \u00b7 \u25cf LIVE',name:'BBN TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games \u00b7 Standings \u00b7 Power Four'],['BOUNCE PREP \u2014 WEEK 1','Opening night \u00b7 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific \u00b7 Mountain'],['TV GUIDE','What is on BBN TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs \u00b7 two divisions'],['WEEK 1','Mack Attack at Arizone \u00b7 7:00 PM'],['WEEK 1','Hillcrest at Perazen \u00b7 7:30 PM'],['THE POWER FOUR','Utah Prep \u00b7 Hillcrest \u00b7 IMPACT \u00b7 Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
-    {num:'CH 3',name:'THE ASSOCIATION',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season \u00b7 5 home / 5 away'],['WEST','Empire \u00b7 Sabers \u00b7 Kings'],['EAST','Outlaws \u00b7 Current \u00b7 Pride'],['SEASON ONE','Every team makes the playoffs']]},
-    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:0,progs:[['OLD VEGAS 86, GET BUSY 75','Dec 20 highlights + Grant Dressler 27 pts interview'],['J.O.E 71, BUCKET LIST 61','Dec 20 highlights + @nahjpappi 35 pts interview'],['RUN IT 77, SE7EN 72','Dec 20 highlights + @jloyd10 26 pts interview'],['HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['PLAYHOUSE 69, J.O.E 67','Dec 13 highlights + Demario Butler 20 pts interview'],['GET BUSY 88, RUN IT 73','Dec 13 highlights + @datboii_.jai 31 pts interview'],['NHM 58, BUCKET LIST 50','Dec 13 highlights + @stayfreshlg 20 pts interview \u00b7 NHM 5-0'],['OLD VEGAS 82, HUSTLE 3S 75','Dec 13 highlights + @talld0m 39 pts interview'],['J.O.E 76, SE7EN 52','Dec 6 highlights + @nahjpappi 19 pts interview'],['HUSTLE 3S 61, RUN IT 59','Dec 6 highlights + Jordan Pellum 15 pts interview'],['NHM 74, GET BUSY 68','Dec 6 highlights + @pappygawd 19 pts interview']]}
+    {num:'CH 3',name:'THE ASSOCIATION · BBA TV',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season \u00b7 5 home / 5 away'],['WEST','Empire \u00b7 Sabers \u00b7 Kings'],['EAST','Outlaws \u00b7 Current \u00b7 Pride'],['SEASON ONE','Every team makes the playoffs']]},
+    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:0,progs:[['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview \u00b7 NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']]}
   ];
   function hourFloor(d){ d=new Date(d||Date.now()); d.setMinutes(0,0,0); return d.getTime(); }
   var initialHour=hourFloor(), lastHour=initialHour;
@@ -452,9 +452,9 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
   var bar=document.createElement('div');
   bar.id='tvChannelBar';
   bar.innerHTML='<span class="tvGuideTag">TV GUIDE</span>'+
-    '<a href="/channel">CH 1 BBA TV LIVE</a>'+
+    '<a href="/channel">CH 1 BBN TV LIVE</a>'+
     '<a href="/channel?ch=prep">CH 2 BOUNCE PREP</a>'+
-    '<a href="/channel?ch=assoc">CH 3 THE ASSOCIATION</a>'+
+    '<a href="/channel?ch=assoc">CH 3 THE ASSOCIATION · BBA TV</a>'+
     '<a href="/channel?ch=runit">CH 4 RUN IT</a>';
   document.body.appendChild(btn);
   document.body.appendChild(bar);
@@ -510,7 +510,7 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
    item drops down vertically into the permanent bottom bar, sits
    still ~15s readable, then the next item drops in replacing it.
    ESPN-style: the left label changes with the item's category
-   (SCORES / BOUNCE PREP / THE ASSOCIATION / BBA TV). Same full
+   (SCORES / BOUNCE PREP / THE ASSOCIATION / BBN TV). Same full
    network rotation on every channel and the main screen. Additive:
    the old horizontal .scroll element is hidden, nothing removed;
    TV simplify, phone/desktop guide, preview, hour flip untouched.
@@ -530,7 +530,7 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
   to{transform:translateY(0);opacity:1}}
 [data-vtcat="prep"] .vtLabel{background:#2E7DE1;color:#fff}
 [data-vtcat="assoc"] .vtLabel{background:#C00020;color:#fff}
-[data-vtcat="bbatv"] .vtLabel{background:#141418;color:#C6A227;
+[data-vtcat="bbntv"] .vtLabel{background:#141418;color:#C6A227;
   border-right:2px solid #C6A227}
 .vtView{position:relative;flex:1;min-width:0;overflow:hidden}
 .vtItem{position:absolute;inset:0;display:flex;align-items:center;
@@ -591,8 +591,8 @@ body.tvSimplify #tvChannelBar .tvGuideTag{color:#C6A227;font-weight:900;letter-s
     ['prep','BOUNCE PREP','AMIR POPE (ELITE PREP AZ) UNSIGNED SENIOR POINT GUARD STILL ON THE BOARD'],
     ['prep','BOUNCE PREP','ISAAC ALLAN 21 PTS FOR MACK ATTACK VS LA PREMIER · TARK CLASSIC'],
     ['prep','BOUNCE PREP','ASCENDING LIFE ENROLLING MID-YEAR HIGH SCHOOL AND POST-GRAD ATHLETES'],
-    ['assoc','THE ASSOCIATION','SIX FOUNDING TEAMS · SEASON ONE'],
-    ['bbatv','BBA TV','CH 1 BBA TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · CH 4 RUN IT · 24 HOURS'],
+    ['assoc','BBA TV','SIX FOUNDING TEAMS · SEASON ONE'],
+    ['bbntv','BBN TV','CH 1 BBN TV LIVE · CH 2 BOUNCE PREP · CH 3 THE ASSOCIATION · BBA TV · CH 4 RUN IT · 24 HOURS'],
     ['runit','RUN IT','RUN IT LEAGUE SEASON 5 · NHM UNDEFEATED 5-0 · GET BUSY AND J.O.E 4-2'],
     ['runit','RUN IT','OLD VEGAS 86, GET BUSY 75 · GRANT DRESSLER 27 PTS · DEC 20'],
     ['runit','RUN IT','J.O.E 71, BUCKET LIST 61 · @NAHJPAPPI 35 PTS · DEC 20'],
@@ -791,7 +791,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
 /* Dec 27: guide boxes show clickable channel LOGOS (small label kept).
    Re-applies after hour-flip rebuilds via MutationObserver. */
 (function(){
-  var LOGOS={'/channel':'/logos/bba-tv-live.svg','/channel?ch=prep':'/logos/bounce-prep.svg',
+  var LOGOS={'/channel':'/logos/bbn-tv-live.svg','/channel?ch=prep':'/logos/bounce-prep.svg',
              '/channel?ch=assoc':'/logos/association.svg','/channel?ch=runit':'/logos/run-it.svg'};
   function logoFor(a){var h=a.getAttribute('href');return LOGOS[h]||null;}
   function apply(){
@@ -807,7 +807,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
     });
     document.querySelectorAll('#tvChannelBar a').forEach(function(a){
       if(a.querySelector('.chanLogo'))return;var src=logoFor(a);if(!src)return;
-      var img=document.createElement('img');img.className='chanLogo';img.src=src;img.alt='';
+      var img=document.createElement('img');img.className='chanLogo';img.src=src;img.alt=a.textContent.trim();
       a.insertBefore(img,a.firstChild);
     });
   }
@@ -824,7 +824,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
    anchored to clock hour so NOW slot, hour-flip, channel guide rows
    and this card all agree. Card now-playing = current slot. */
 (function(){
-  var GAMES=[['OLD VEGAS 86, GET BUSY 75','Dec 20 highlights + Grant Dressler 27 pts interview'],['J.O.E 71, BUCKET LIST 61','Dec 20 highlights + @nahjpappi 35 pts interview'],['RUN IT 77, SE7EN 72','Dec 20 highlights + @jloyd10 26 pts interview'],['HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['PLAYHOUSE 69, J.O.E 67','Dec 13 highlights + Demario Butler 20 pts interview'],['GET BUSY 88, RUN IT 73','Dec 13 highlights + @datboii_.jai 31 pts interview'],['NHM 58, BUCKET LIST 50','Dec 13 highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['OLD VEGAS 82, HUSTLE 3S 75','Dec 13 highlights + @talld0m 39 pts interview'],['J.O.E 76, SE7EN 52','Dec 6 highlights + @nahjpappi 19 pts interview'],['HUSTLE 3S 61, RUN IT 59','Dec 6 highlights + Jordan Pellum 15 pts interview'],['NHM 74, GET BUSY 68','Dec 6 highlights + @pappygawd 19 pts interview']];
+  var GAMES=[['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']];
   function sync(){
     var i=Math.floor(Date.now()/3600000)%11, g=GAMES[i];
     var card=document.querySelector('a.card.chanPick[href="/channel?ch=runit"]');
