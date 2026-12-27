@@ -1501,4 +1501,293 @@ body.runItLoopOn{background:#000}
       if(b){b.textContent='SOUND OFF';b.setAttribute('aria-pressed','true');}} });
 })();
 </script>
+<!-- Dec 27 (Trevill): RUN IT animated logo transition.
+     Clicking into CH4 / clicking the video to start must NOT show a
+     black screen: the alive vector RUN IT logo is on screen from the
+     first paint (guide preview AND full channel), fit to the screen,
+     ESPN-style: logo lands with a shine sweep + speed bars, angled
+     blue/red/gold panels sweep away revealing the game once it is
+     actually playing (YouTube playerState=1, min hold, fallback cap).
+     Picking a different game / hour flip: panels+logo sweep in, fade
+     to black, navigate under black, new page logo sweeps away.
+     Pure HTML/CSS/WAAPI, no video. Vector logo /logos/run-it.svg
+     (already live). Additive tail only: ticker z70, GUIDE/TAP z66,
+     resume, clean player, offsets/live-sync untouched; stinger z64
+     above picture, below controls, stops above permanent ticker.
+     Pointer-events none. window.runItStinger(label,swapFn) for
+     future segments (commercials/interviews). -->
+<style id="runItStingerStyle">
+#runItStinger{position:fixed;left:0;top:0;width:100%;height:calc(100% - 44px);
+  z-index:64;overflow:hidden;pointer-events:none;background:#000}
+#runItStinger .ris-panel{position:absolute;top:-10%;height:120%;width:135%;left:-17.5%;
+  transform:skewX(-12deg) translateX(0);will-change:transform}
+#runItStinger .ris-blue{background:linear-gradient(90deg,#0b3d91,#2e7de1)}
+#runItStinger .ris-red{background:linear-gradient(90deg,#c00020,#e8102e)}
+#runItStinger .ris-gold{background:linear-gradient(90deg,#7a5c0e,#c6a227,#f2d06b)}
+#runItStinger .ris-main{background:radial-gradient(ellipse at 50% 42%,#10294f 0%,#050b18 55%,#000 100%)}
+#runItStinger .ris-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;opacity:1;will-change:transform,opacity;
+  animation:risLand .72s cubic-bezier(.22,.9,.24,1) both}
+@keyframes risLand{from{transform:translateX(3.5vw) scale(1.055)}to{transform:translateX(0) scale(1)}}
+#runItStinger .ris-logoWrap{position:relative;overflow:hidden;line-height:0;
+  animation:risAlive 2.6s ease-in-out .72s infinite alternate}
+@keyframes risAlive{from{transform:scale(1)}to{transform:scale(1.022)}}
+#runItStinger .ris-logoWrap img{display:block;object-fit:contain;
+  width:min(88vw,calc((100vh - 44px)*1.12),1050px)}
+#runItStinger .ris-shine{position:absolute;top:-20%;bottom:-20%;left:0;width:34%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);
+  transform:translateX(-160%) skewX(-18deg);animation:risShine 1.5s ease-out .25s both}
+@keyframes risShine{to{transform:translateX(420%) skewX(-18deg)}}
+#runItStinger .ris-bars{display:flex;gap:6px;margin-top:2px}
+#runItStinger .ris-bars i{display:block;height:5px;width:clamp(44px,9vw,120px);
+  transform:skewX(-24deg);animation:risBar .8s cubic-bezier(.22,.9,.24,1) both}
+#runItStinger .ris-bars i:nth-child(1){background:#2e7de1}
+#runItStinger .ris-bars i:nth-child(2){background:#f2d06b;animation-delay:.09s}
+#runItStinger .ris-bars i:nth-child(3){background:#e8102e;animation-delay:.18s}
+@keyframes risBar{from{transform:skewX(-24deg) translateX(-46px);opacity:0}
+  to{transform:skewX(-24deg) translateX(0);opacity:1}}
+#runItStinger .ris-label{margin-top:10px;color:#fff;
+  font:italic 800 clamp(15px,2.6vw,30px) Oswald,'Arial Narrow',Arial,sans-serif;
+  letter-spacing:3px;text-align:center;text-transform:uppercase;padding:0 16px;
+  animation:risBar .8s cubic-bezier(.22,.9,.24,1) .15s both}
+#runItStinger .ris-label b{color:#f2d06b}
+#runItStinger .ris-black{position:absolute;inset:0;background:#000;opacity:0}
+@media(max-width:640px){#runItStinger .ris-logoWrap img{width:min(94vw,calc((100vh - 44px)*1.12))}}
+@media(max-height:340px){#runItStinger .ris-label{font-size:12px;margin-top:4px}
+  #runItStinger .ris-bars{display:none}}
+@media(prefers-reduced-motion:reduce){
+  #runItStinger .ris-center,#runItStinger .ris-logoWrap,#runItStinger .ris-shine,
+  #runItStinger .ris-bars i,#runItStinger .ris-label{animation:none}}
+</style>
+<div id="runItStinger" aria-hidden="true">
+  <div class="ris-panel ris-blue"></div>
+  <div class="ris-panel ris-red"></div>
+  <div class="ris-panel ris-gold"></div>
+  <div class="ris-panel ris-main"></div>
+  <div class="ris-center">
+    <div class="ris-logoWrap"><img src="/logos/run-it.svg" alt="">
+      <div class="ris-shine"></div></div>
+    <div class="ris-bars"><i></i><i></i><i></i></div>
+    <div class="ris-label" id="runItStingerLabel"></div>
+  </div>
+  <div class="ris-black"></div>
+</div>
+<script>/* Logo replaces the black start screen on CH4 only; remove
+  before first paint on every other channel. */
+if(new URLSearchParams(location.search).get('ch')!=='runit'){
+  var _ris=document.getElementById('runItStinger');if(_ris)_ris.remove();}
+</script>
+<script id="runItStingerJs">
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('ch')!=='runit')return;
+  var root=document.getElementById('runItStinger');if(!root)return;
+  var inPreview=(window.self!==window.top);
+  var panels=[].slice.call(root.querySelectorAll('.ris-panel'));
+  var center=root.querySelector('.ris-center');
+  var black=root.querySelector('.ris-black');
+  var labelEl=document.getElementById('runItStingerLabel');
+  var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var busy=true; /* tune-in logo is already on screen */
+  var t0=Date.now();
+  function slotLabel(gi){
+    try{var s=(typeof RUNIT_SLOTS!=='undefined')&&RUNIT_SLOTS[gi];
+      if(s)return s[0].replace(/^FULL GAME · /,'');}catch(_){}
+    return 'ADULT PRO-AM · BEST IN VEGAS';
+  }
+  function setLabel(t,next){labelEl.innerHTML=t?((next?'<b>NEXT</b> · ':'')+t):'';}
+  function anim(el,frames,opts){try{return el.animate(frames,opts);}catch(_){return null;}}
+  function reset(){root.style.display='none';busy=false;window.__runItStingerDone=true;
+    panels.forEach(function(p){p.style.transform='skewX(-12deg) translateX(-115%)';});
+    center.style.opacity='0';black.style.opacity='0';}
+  var E='cubic-bezier(.22,.9,.24,1)';
+  /* Reveal: panels sweep away (color edges trail), logo exits right. */
+  function reveal(){
+    if(!busy)return;
+    window.__runItStingerMode='reveal';
+    if(reduced){
+      root.style.transition='opacity .3s';root.style.opacity='0';
+      setTimeout(reset,340);return;
+    }
+    center.style.animation='none';
+    panels.forEach(function(p,i){anim(p,[
+      {transform:'skewX(-12deg) translateX(0)'},
+      {transform:'skewX(-12deg) translateX(118%)'}],
+      {duration:760,delay:i*60,easing:E,fill:'forwards'});});
+    anim(center,[{opacity:1,transform:'translateX(0) scale(1)'},
+      {opacity:0,transform:'translateX(9vw) scale(.97)'}],
+      {duration:520,delay:60,easing:E,fill:'forwards'});
+    setTimeout(reset,1050);
+  }
+  /* Sweep in over the picture, logo lands, fade to black.
+     mode 'out': stay black, cb navigates. 'full': cb swaps under
+     black, then reveal. */
+  function sweepIn(mode,label,cb){
+    if(busy&&mode==='full'){if(cb)cb();return;}
+    busy=true;window.__runItStingerDone=false;
+    window.__runItStingerMode=mode;setLabel(label,mode==='out');
+    root.style.display='block';root.style.opacity='1';root.style.transition='';
+    black.style.opacity='0';center.style.opacity='0';center.style.animation='none';
+    panels.forEach(function(p){p.style.transform='skewX(-12deg) translateX(-115%)';});
+    if(reduced){
+      black.style.opacity='1';center.style.opacity='1';
+      setTimeout(function(){if(cb)cb();if(mode!=='out')reveal();},420);
+      return;
+    }
+    panels.forEach(function(p,i){anim(p,[
+      {transform:'skewX(-12deg) translateX(-115%)'},
+      {transform:'skewX(-12deg) translateX(0)'}],
+      {duration:560,delay:i*70,easing:E,fill:'forwards'});});
+    anim(center,[{opacity:0,transform:'translateX(7vw) scale(1.06)'},
+      {opacity:1,transform:'translateX(0) scale(1)',offset:.55},
+      {opacity:1,transform:'translateX(0) scale(1.015)'}],
+      {duration:900,delay:300,easing:E,fill:'forwards'});
+    setTimeout(function(){
+      anim(black,[{opacity:0},{opacity:1}],{duration:300,easing:'ease-in',fill:'forwards'});
+      setTimeout(function(){
+        if(cb)cb(); /* navigation / segment swap under black */
+        if(mode==='out')return; /* stay black; next page logo reveals */
+        panels.forEach(function(p){p.style.transform='skewX(-12deg) translateX(0)';});
+        black.style.opacity='0';
+        reveal();
+      },320);
+    },mode==='out'?1250:1500);
+  }
+  window.runItStinger=function(label,swapFn){sweepIn('full',label,swapFn);};
+  var cur=(typeof window.__runItGame==='number')?window.__runItGame
+          :(Math.floor(Date.now()/3600000)%11);
+  var curSlot=Math.floor(Date.now()/3600000)%11;
+  /* Tune-in: logo already covering the black start screen (preview
+     click and full channel alike). Reveal once the game is actually
+     playing, after a minimum logo hold, with a fallback cap so a
+     slow/blocked embed never traps the viewer behind the logo. */
+  var inFlag=0;try{inFlag=+sessionStorage.getItem('bbnRunItStingerIn')||0;
+    sessionStorage.removeItem('bbnRunItStingerIn');}catch(_){}
+  var navigatedUnderBlack=(Date.now()-inFlag<15000);
+  setLabel(slotLabel(cur),navigatedUnderBlack);
+  window.__runItStingerMode='tune-in';
+  var minHold=navigatedUnderBlack?700:(inPreview?900:1150);
+  var cap=inPreview?2600:3200;
+  var revealed=false;
+  function maybeReveal(){
+    if(revealed)return;
+    var wait=minHold-(Date.now()-t0);
+    if(wait>0){setTimeout(maybeReveal,wait);return;}
+    revealed=true;reveal();
+  }
+  setTimeout(maybeReveal,cap);
+  window.addEventListener('message',function(e){
+    if(revealed||typeof e.data!=='string')return;
+    var d;try{d=JSON.parse(e.data);}catch(_){return;}
+    if(d&&d.info&&d.info.playerState===1)maybeReveal();
+  });
+  /* Live feed already on air at tune-in: logo hold, then reveal. */
+  if(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'))
+    setTimeout(maybeReveal,minHold);
+  function goOut(gi,href){
+    try{sessionStorage.setItem('bbnRunItStingerIn',String(Date.now()));}catch(_){}
+    sweepIn('out',slotLabel(gi),function(){location.href=href;});
+  }
+  /* Picking a different game: logo sweep-out, navigate under black.
+     Same game: existing resume handler closes guide, no stinger,
+     no restart. Registered after runItFullGame, so its &t= resume
+     position is already on the href. */
+  document.addEventListener('click',function(e){
+    var a=e.target.closest?e.target.closest('a[href*="ch=runit"]'):null;if(!a)return;
+    var u;try{u=new URL(a.getAttribute('href'),location.href);}catch(_){return;}
+    var ag=parseInt(u.searchParams.get('game'),10);if(isNaN(ag))ag=curSlot;
+    if(ag===cur)return;
+    e.preventDefault();e.stopPropagation();
+    goOut(ag,a.href);
+  },true);
+  /* Hour flip: logo sweep starts before the existing auto-advance
+     navigation (msLeft+500 in runItFullGame), flip under black,
+     next game logo reveals. Live on air: skip. */
+  if(cur===curSlot){
+    var msLeft=3600000-(Date.now()%3600000);
+    if(msLeft>4000)setTimeout(function(){
+      if(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'))return;
+      try{sessionStorage.setItem('bbnRunItStingerIn',String(Date.now()));}catch(_){}
+      sweepIn('out',slotLabel((cur+1)%11));
+    },msLeft-1700);
+  }
+  /* Live feed on/off air = segment change: full logo transition. */
+  var wasAir=!!(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'));
+  setInterval(function(){
+    var air=!!(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'));
+    if(air!==wasAir){wasAir=air;sweepIn('full',air?'LIVE':'BACK TO THE GAME');}
+  },700);
+})();
+</script>
+
+<!-- Dec 27 (Trevill): commercials AFTER the current loop, never in
+     place of it. CH1 BBN TV LIVE: intro loop plays full, then the
+     4-spot break (Juiced Ave, Love's Cakery w/ Monika, T Lounge,
+     HANDI Papi), then loop repeats. CH3 BBA TV: full segment
+     rotation (4 segs x 12s) plays, then break, then rotation.
+     Live on air aborts/skips break. TAP FOR SOUND carries into
+     spots. Additive tail only; ticker/guide/stinger untouched. -->
+<div id="commercialBreak" style="display:none;position:absolute;left:0;right:0;top:0;bottom:44px;z-index:25;background:#000">
+<video id="commercialVideo" playsinline webkit-playsinline disablepictureinpicture preload="auto" muted
+ style="width:100%;height:100%;object-fit:contain;background:#000;display:block;pointer-events:none"></video>
+</div>
+<script id="commercialsAfterLoop">
+(function(){
+  var ch=new URLSearchParams(location.search).get('ch')||'live';
+  if(ch!=='live'&&ch!=='assoc')return;
+  var SPOTS=['/assets/commercial-juiced-ave.mp4','/assets/commercial-loves-cakery.mp4',
+             '/assets/commercial-t-lounge.mp4','/assets/commercial-handi-papi.mp4'];
+  var wrap=document.getElementById('commercialBreak');
+  var vid=document.getElementById('commercialVideo');
+  var idx=-1,playing=false,soundOn=false,assocTimer=null;
+  function onAir(){return !!(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'));}
+  var um=document.getElementById('unmute');
+  if(um)um.addEventListener('click',function(){soundOn=true;if(playing){vid.muted=false;vid.play().catch(function(){});}},true);
+  function next(){
+    idx++;
+    if(idx>=SPOTS.length||onAir())return finish();
+    vid.src=SPOTS[idx];vid.muted=!soundOn;
+    vid.play().catch(function(){vid.muted=true;vid.play().catch(next);});
+  }
+  function start(){
+    if(playing||onAir())return;
+    var loop=document.getElementById('playoutVideo');
+    if(loop&&!loop.muted)soundOn=true;
+    playing=true;idx=-1;wrap.style.display='block';
+    if(um&&!soundOn)um.style.display='block';
+    next();
+  }
+  function finish(){
+    playing=false;wrap.style.display='none';
+    try{vid.pause();vid.removeAttribute('src');vid.load();}catch(_){}
+    if(ch==='live'){
+      var loop=document.getElementById('playoutVideo');
+      if(loop&&!onAir()){loop.currentTime=0;loop.muted=!soundOn;loop.play().catch(function(){});}
+    }else scheduleAssoc();
+  }
+  vid.addEventListener('ended',next);
+  vid.addEventListener('error',function(){if(playing)next();});
+  setInterval(function(){if(playing&&onAir())finish();},500);
+  if(ch==='live'){
+    /* Loop must END to trigger break: loop=false on the default
+       intro loop only; scheduled programs keep looping as before. */
+    setInterval(function(){
+      var loop=document.getElementById('playoutVideo');
+      if(!loop)return;
+      if((loop.currentSrc||loop.src||'').indexOf('bounce-network-loop')>-1){
+        if(loop.loop)loop.loop=false;
+        if(!loop.dataset.commercials){loop.dataset.commercials='1';
+          loop.addEventListener('ended',start);}
+      }else if(!loop.loop)loop.loop=true;
+    },500);
+  }else{
+    function scheduleAssoc(){
+      clearTimeout(assocTimer);
+      assocTimer=setTimeout(function(){ if(onAir())scheduleAssoc(); else start(); },48000);
+    }
+    scheduleAssoc();
+  }
+  window.__commercialBreak={start:start,playing:function(){return playing;}};
+})();
+</script>
 </body></html>
