@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title desc">
+  <title id="title">RUN IT — Pro-Am Basketball · Las Vegas</title>
+  <desc id="desc">RUN IT adult pro-am basketball league logo: white condensed letters with gold outline, orange basketball mark, blue swoosh left, red swoosh right, on black.</desc>
+  <defs>
+    <linearGradient id="whiteFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#ffffff"/>
+      <stop offset="0.56" stop-color="#d9dee6"/>
+      <stop offset="1" stop-color="#f4f6f9"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d06b"/>
+      <stop offset="0.45" stop-color="#c6a227"/>
+      <stop offset="0.75" stop-color="#7a5c0e"/>
+      <stop offset="1" stop-color="#d9b23c"/>
+    </linearGradient>
+    <radialGradient id="ballFill" cx="0.35" cy="0.3" r="0.95">
+      <stop offset="0" stop-color="#ffb25e"/>
+      <stop offset="0.45" stop-color="#f2760a"/>
+      <stop offset="1" stop-color="#b33c00"/>
+    </radialGradient>
+    <linearGradient id="blueBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b3d91"/>
+      <stop offset="1" stop-color="#2e7de1"/>
+    </linearGradient>
+    <linearGradient id="redBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c00020"/>
+      <stop offset="1" stop-color="#e8102e"/>
+    </linearGradient>
+    <clipPath id="ballClip">
+      <circle cx="930" cy="285" r="165"/>
+    </clipPath>
+  </defs>
+
+  <!-- Black background -->
+  <rect x="0" y="0" width="1600" height="1000" fill="#000000"/>
+
+  <!-- Blue speed swooshes, left of the ball -->
+  <g fill="url(#blueBar)">
+    <path d="M430 430 L760 300 L735 345 L520 455 Z"/>
+    <path d="M470 490 L740 375 L720 410 L560 505 Z"/>
+  </g>
+  <path d="M560 330 L790 265 L770 285 L610 345 Z" fill="url(#gold)"/>
+
+  <!-- Red swoosh, right of the ball -->
+  <path d="M1060 200 C1240 170 1330 250 1285 350 C1250 430 1130 500 1010 520 C1140 460 1215 390 1215 315 C1215 245 1145 215 1060 200 Z" fill="url(#redBar)"/>
+  <path d="M1090 245 C1205 230 1265 285 1235 355 C1210 415 1125 465 1045 485 C1135 430 1180 375 1178 320 C1176 272 1140 252 1090 245 Z" fill="#7a0013"/>
+
+  <!-- Basketball mark -->
+  <circle cx="930" cy="285" r="178" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  <circle cx="930" cy="285" r="165" fill="url(#ballFill)"/>
+  <g clip-path="url(#ballClip)" fill="none" stroke="#1a0d00" stroke-width="7">
+    <path d="M765 285 H1095"/>
+    <path d="M930 120 V450"/>
+    <path d="M800 150 C900 240 900 330 800 420"/>
+    <path d="M1060 150 C960 240 960 330 1060 420"/>
+    <path d="M780 190 C880 250 980 250 1080 190"/>
+    <path d="M780 380 C880 320 980 320 1080 380"/>
+  </g>
+  <!-- Gold swoosh ring sweeping under the ball -->
+  <path d="M745 350 C790 470 930 520 1065 455 C950 500 830 465 775 365 C760 335 755 300 770 260 C745 285 735 315 745 350 Z" fill="url(#gold)"/>
+
+  <!-- RUN IT wordmark: gold/black offset layers under white face -->
+  <g font-family="Oswald, 'Arial Narrow', sans-serif" font-weight="bold" font-style="italic" text-anchor="middle">
+    <text x="812" y="742" font-size="430" letter-spacing="-6" textLength="1420" lengthAdjust="spacingAndGlyphs"
+          fill="#000000" stroke="#000000" stroke-width="34" paint-order="stroke" stroke-linejoin="round">RUN IT</text>
+    <text x="800" y="728" font-size="430" letter-spacing="-6" textLength="1420" lengthAdjust="spacingAndGlyphs"
+          fill="url(#whiteFill)" stroke="url(#gold)" stroke-width="10" paint-order="stroke" stroke-linejoin="round">RUN IT</text>
+  </g>
+
+  <!-- Speed bars under the wordmark: blue left, red right -->
+  <path d="M60 800 L560 768 L470 800 L150 822 Z" fill="url(#blueBar)"/>
+  <path d="M400 812 L700 792 L640 812 L470 826 Z" fill="url(#blueBar)" opacity="0.85"/>
+  <path d="M640 818 L850 798 L790 818 L700 830 Z" fill="url(#gold)"/>
+  <path d="M880 812 L1180 790 L1120 812 L950 826 Z" fill="url(#redBar)" opacity="0.9"/>
+  <path d="M1080 800 L1545 762 L1440 800 L1180 822 Z" fill="url(#redBar)"/>
+
+  <!-- Tagline -->
+  <g font-family="Oswald, 'Arial Narrow', sans-serif" font-weight="bold" font-style="italic">
+    <path d="M110 872 H250" stroke="url(#gold)" stroke-width="4"/>
+    <path d="M1350 872 H1490" stroke="url(#gold)" stroke-width="4"/>
+    <text x="800" y="888" font-size="46" letter-spacing="4" text-anchor="middle" textLength="1010" lengthAdjust="spacingAndGlyphs">
+      <tspan fill="#ffffff">PRO-AM BASKETBALL</tspan><tspan fill="url(#gold)"> · LAS VEGAS</tspan>
+    </text>
+    <path d="M350 922 L800 948 L1250 922 L800 934 Z" fill="url(#gold)"/>
+  </g>
+</svg>

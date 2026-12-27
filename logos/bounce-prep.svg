@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500"><rect width="800" height="500" fill="#050506"/>
+<rect x="0" y="0" width="26" height="500" fill="#2E7DE1"/><rect x="774" y="0" width="26" height="500" fill="#C00020"/>
+<circle cx="400" cy="118" r="78" fill="#dfe6ee" stroke="#8fa3b8" stroke-width="6"/><path d="M322 118 H478 M400 40 V196 M345.4 63.400000000000006 Q400 118 345.4 172.6 M454.6 63.400000000000006 Q400 118 454.6 172.6" fill="none" stroke="#8fa3b8" stroke-width="5"/>
+<path d="M340 70 L390 150 M400 45 L430 180" stroke="#ffffff" stroke-width="10" opacity=".65"/>
+<text x="400" y="330" text-anchor="middle" font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic" font-size="112" fill="#f5f7fa" stroke="#9fb2c8" stroke-width="2" textLength="680" lengthAdjust="spacingAndGlyphs">BOUNCE PREP</text>
+<rect x="210" y="362" width="380" height="6" fill="#C6A227"/>
+<text x="400" y="425" text-anchor="middle" font-family="Oswald,Arial,sans-serif" font-weight="700" font-size="42" letter-spacing="14" fill="#C6A227">PACWEST</text></svg>
