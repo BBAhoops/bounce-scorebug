@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261228-runit-dec27-local1">
+<meta name="bbn-version" content="20261228-runit-dec27-local2">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261228-runit-dec27-local1';
+  var VERSION='20261228-runit-dec27-local2';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -154,7 +154,7 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
   rows.forEach(r=>{
     h+='<tr><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' · '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
-    slots.forEach((start,i)=>{const gi=(i+(r.offset||0))%r.progs.length;const p=r.progs[gi];
+    slots.forEach((start,i)=>{const gi=(r.name==='RUN IT'&&(now.getTime()>=Date.UTC(2026,11,28,0,0,0)&&now.getTime()<Date.UTC(2026,11,28,0,0,0)+7*24*3600000))?(i<4?((r.offset||0)+i)%4:4+((i-4)%11)):(i+(r.offset||0))%r.progs.length;const p=r.progs[gi];
       const phref=r.name==='RUN IT'?r.href+'&game='+gi:r.href;
       const end=new Date(start.getTime()+3600000);
       const badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>':'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
@@ -369,7 +369,7 @@ body.guideOnly .epg{max-height:calc(100vh - 176px)}
     ROWS.forEach(function(r,ri){
       h+='<tr'+(ri===activeIdx?' class="active"':'')+'><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' \u00b7 '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
       slots.forEach(function(start,i){
-        var gi=(i+elapsed+(r.offset||0))%r.progs.length;
+        var gi=(r.name==='RUN IT'&&(now.getTime()>=Date.UTC(2026,11,28,0,0,0)&&now.getTime()<Date.UTC(2026,11,28,0,0,0)+7*24*3600000))?(i<4?(((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(now.getTime()))+i)%4:4+((i-4)%11)):(i+elapsed+(r.offset||0))%r.progs.length;
         var p=r.progs[gi];
         var phref=r.name==='RUN IT'?r.href+'&game='+gi:r.href;
         var end=new Date(start.getTime()+3600000);
