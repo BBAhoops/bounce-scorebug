@@ -201,13 +201,13 @@ if (chMode==='runit') document.getElementById('identTitle').innerHTML = 'RUN <sp
 /* Dec 27 (Trevill): RUN IT games/interviews in time slots — same
    hourly clock-anchored mapping as channels.html EPG (11 loop games
    in loop order, NOW = current hour). */
-const RUNIT_SLOTS=[['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']];
+const RUNIT_SLOTS=[['LIVE · OLD VEGAS VS SE7EN','Dec 27 LIVE 4PM · RUN IT Sunday'],['LIVE · NHM VS RUN IT','Dec 27 LIVE 5PM · RUN IT Sunday'],['LIVE · GET BUSY VS J.O.E','Dec 27 LIVE 6PM · RUN IT Sunday'],['LIVE · BUCKET LIST VS HUSTLE 3S','Dec 27 LIVE 7PM · RUN IT Sunday'],['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']];
 function runItSlotRows(){
   const base=new Date(); base.setMinutes(0,0,0);
-  const off=Math.floor(base.getTime()/3600000)%11;
+  const off=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(base.getTime()));
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   return [0,1,2,3,4].map(i=>{
-    const gi=(off+i)%11, g=RUNIT_SLOTS[gi], t=new Date(base.getTime()+i*3600000);
+    const gi=(off+i)%15, g=RUNIT_SLOTS[gi], t=new Date(base.getTime()+i*3600000);
     return '<a class="row'+(i===0?' red':'')+'" href="/channel?ch=runit&game='+gi+'" style="display:block;color:inherit;text-decoration:none"><div class="name">'+g[0]+'</div><div class="meta">'+
       (i===0?'NOW · ':'')+fmt(t)+' · '+g[1]+'</div></a>';
   }).join('');
@@ -434,7 +434,7 @@ const guides={
 live:'<span style="color:#C6A227;font-weight:900">TV GUIDE</span><span><b style="color:#ff3b30">● LIVE</b> CH 1 BBN TV LIVE</span><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION · BBA TV</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UP NEXT: LIVE GAMES</span>',
 prep:'<span style="color:#C6A227;font-weight:900">BOUNCE PREP GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION · BBA TV</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>UTAH PREP</span><span>HILLCREST PREP</span><span>IMPACT</span><span>PERAZEN ELITE</span><span>MACK ATTACK</span><span>CSA</span><span>DA TRAP</span><span>GRIND</span><span>LAYTON CHRISTIAN</span><span>ASCENDING LIFE</span><span>ELITE PREP</span><span>ARIZONE</span>',
 assoc:'<span style="color:#C6A227;font-weight:900">ASSOCIATION GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=runit" style="color:#fff;text-decoration:none">CH 4 RUN IT</a><span>LAS VEGAS EMPIRE</span><span>CENTENNIAL SABERS</span><span>SUMMERLIN KINGS</span><span>BLUE DIAMOND OUTLAWS</span><span>BOULDER CITY CURRENT</span><span>EASTSIDE PRIDE</span><span>SEASON ONE JUNE 2027</span>'};
-guides.runit='<span style="color:#C6A227;font-weight:900">RUN IT GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION · BBA TV</a><span>OLD VEGAS 86, GET BUSY 75</span><span>J.O.E 71, BUCKET LIST 61</span><span>NHM 5-0</span><span>SUNDAY 4-7 PM</span>';
+guides.runit='<span style="color:#C6A227;font-weight:900">RUN IT GUIDE</span><a href="/channel" style="color:#ff3b30;font-weight:900;text-decoration:none">● LIVE</a><a href="/channel?ch=prep" style="color:#fff;text-decoration:none">CH 2 BOUNCE PREP</a><a href="/channel?ch=assoc" style="color:#fff;text-decoration:none">CH 3 THE ASSOCIATION · BBA TV</a><span>OLD VEGAS 86, GET BUSY 75</span><span>J.O.E 71, BUCKET LIST 61</span><span>NHM 5-0</span><span>● LIVE SUNDAY 4-7 PM</span><span>OLD VEGAS VS SE7EN</span><span>NHM VS RUN IT</span><span>GET BUSY VS J.O.E</span><span>BUCKET LIST VS HUSTLE 3S</span>';
 g.innerHTML=guides[ch]||guides.live;
 let pausedUntil=0;
 ['touchstart','mousedown','wheel'].forEach(ev=>g.addEventListener(ev,()=>{pausedUntil=Date.now()+6000;},{passive:true}));
@@ -815,10 +815,10 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     ["runit", "RUN IT", "STANDINGS \u00b7 7. HUSTLE 3S 2-4 \u00b7 JORDAN PELLUM 23 PPG \u00b7 NEAL CARTER 7.5 RPG / 8.1 APG"],
     ["runit", "RUN IT", "STANDINGS \u00b7 8. PLAYHOUSE 1-3 \u00b7 DEMARIO BUTLER 20 PTS DEC 13 MVP / 7.5 RPG \u00b7 JOHN GLASPER 2.1 APG"],
     ["runit", "RUN IT", "STANDINGS \u00b7 9. SE7EN 0-4 \u00b7 MARCUS KIRK 20 PPG \u00b7 BERNADO SISON 5.5 RPG / 3.1 APG"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 4PM \u00b7 OLD VEGAS VS SE7EN"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 5PM \u00b7 NHM VS RUN IT"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 6PM \u00b7 GET BUSY VS J.O.E"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 7PM \u00b7 BUCKET LIST VS HUSTLE 3S"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 4PM \u00b7 OLD VEGAS VS SE7EN"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 5PM \u00b7 NHM VS RUN IT"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 6PM \u00b7 GET BUSY VS J.O.E"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 7PM \u00b7 BUCKET LIST VS HUSTLE 3S"],
     ["runit", "RUN IT", "OLD VEGAS 86, GET BUSY 75 \u00b7 GRANT DRESSLER 27 PTS 7 REB 4 AST \u00b7 DEC 20"],
     ["runit", "RUN IT", "J.O.E 71, BUCKET LIST 61 \u00b7 @NAHJPAPPI 35 PTS 4 AST 3 REB \u00b7 DEC 20"],
     ["runit", "RUN IT", "RUN IT 77, SE7EN 72 \u00b7 @JLOYD10 26 PTS 4 AST 2 REB \u00b7 DEC 20"],
@@ -844,10 +844,10 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     ["runit", "RUN IT", "J.O.E 71, BUCKET LIST 61 \u00b7 @NAHJPAPPI 35 PTS"],
     ["runit", "RUN IT", "RUN IT 77, SE7EN 72 \u00b7 @JLOYD10 26 PTS"],
     ["runit", "RUN IT", "HUSTLE 3S 81, PLAYHOUSE 72 \u00b7 @JAYDENBELOTI_ 20 PTS"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 4PM \u00b7 OLD VEGAS VS SE7EN"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 5PM \u00b7 NHM VS RUN IT"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 6PM \u00b7 GET BUSY VS J.O.E"],
-    ["runit", "RUN IT", "TODAY DEC 27 \u00b7 7PM \u00b7 BUCKET LIST VS HUSTLE 3S"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 4PM \u00b7 OLD VEGAS VS SE7EN"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 5PM \u00b7 NHM VS RUN IT"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 6PM \u00b7 GET BUSY VS J.O.E"],
+    ["runit", "RUN IT", "LIVE DEC 27 \u00b7 7PM \u00b7 BUCKET LIST VS HUSTLE 3S"],
     ["scores", "SCORES", "HILLCREST PREP 87, VERITAS ACADEMY 31"],
     ["scores", "SCORES", "HILLCREST PREP 68, UTAH PREP ELITE 56 \u00b7 JAIDEEP GILL 24 PTS"],
     ["scores", "SCORES", "HILLCREST PREP 75, ABQ PREP 52"],
@@ -1341,12 +1341,12 @@ body.runItLoopOn{background:#000}
   function sync(){
     if(document.body.classList.contains('tvSimplify'))return;
     var base=new Date(); base.setMinutes(0,0,0);
-    var off=Math.floor(base.getTime()/3600000)%11;
+    var off=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(base.getTime()));
     var fmt=function(d){return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});};
     var spans=bar.querySelectorAll('span:not(.tvGuideTag)');
     /* spans after guide tag: replace text of last 4 info spans */
     var info=[0,1,2,3].map(function(i){
-      var g=RUNIT_SLOTS[(off+i)%11];
+      var g=RUNIT_SLOTS[(off+i)%15];
       return (i===0?'NOW ':'')+fmt(new Date(base.getTime()+i*3600000))+' '+g[0];
     });
     var targets=Array.prototype.slice.call(spans).filter(function(x){return !x.querySelector('a');});
@@ -1362,8 +1362,13 @@ body.runItLoopOn{background:#000}
    no highlight lead-in wait. Only exception: a live feed put on
    air takes the channel; when it comes off, the full game returns.
    Slates (Run it League @RunitLeaguelv, permission confirmed):
-   Dec 20=IISFf6N31Bo slots 0-3, Dec 13=af3GDmz89UQ slots 4-7,
-   Dec 6=K-EHfUGqq80 slots 8-10. Whole-slate streams, no chapters;
+   SUNDAY FRESH (Trevill Dec 27): Dec 27 LIVE=zhcwcsRpgV4 slots 0-3
+   (4/5/6/7pm PT, offsets 0/59m/1:59/2:59, live-edge embed while
+   live 4:00-8:30pm PT), Dec 20=IISFf6N31Bo slots 4-7,
+   Dec 13=af3GDmz89UQ slots 8-11, Dec 6=K-EHfUGqq80 slots 12-14.
+   Older games retained underneath/in addition, never deleted.
+   Live feed plays OVER loop (loop paused/silent underneath);
+   after live, Dec 27 four games loop endlessly until next Sunday. Whole-slate streams, no chapters;
    per-game tip offsets below measured Dec 27 from YouTube storyboard
    frames (1/min sampling, jersey/break identification, +/-60s).
    Dec 20 chronological order Run It/Hustle/J.O.E/Old Vegas (pink
@@ -1375,13 +1380,17 @@ body.runItLoopOn{background:#000}
 (function(){
   var q=new URLSearchParams(location.search);
   if(q.get('ch')!=='runit')return;
-  var SLATES=['IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo',
+  var SLATES=['zhcwcsRpgV4','zhcwcsRpgV4','zhcwcsRpgV4','zhcwcsRpgV4',
+              'IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo','IISFf6N31Bo',
               'af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ',
               'K-EHfUGqq80','K-EHfUGqq80','K-EHfUGqq80'];
-  var OFFSETS=[11040,7740,360,4020,420,4560,8280,11760,0,3180,6480];
+  var OFFSETS=[0,3540,7140,10740,11040,7740,360,4020,420,4560,8280,11760,0,3180,6480];
   var g=parseInt(q.get('game'),10);
-  var curSlot=Math.floor(Date.now()/3600000)%11;
-  var idx=(g>=0&&g<11)?g:curSlot;
+  var LIVE_START=Date.UTC(2026,11,28,0,0,0),LIVE_END=LIVE_START+4.5*3600000;
+  var curSlot=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(Date.now()));
+  var idx=(g>=0&&g<15)?g:curSlot;
+  var inLiveWindow=Date.now()>=LIVE_START&&Date.now()<LIVE_END;
+  var liveEdge=inLiveWindow&&idx<4&&idx>=curSlot;
   var elapsed=(idx===curSlot)?Math.floor((Date.now()%3600000)/1000):0;
   /* RESUME (Dec 27 bug): guide switch/click/expand must NOT restart
      the game. Synced spot = tip offset + elapsed in the slot hour.
@@ -1396,14 +1405,15 @@ body.runItLoopOn{background:#000}
   function readSaved(gi){return readAll()[gi==null?idx:gi]||null;}
   var tParam=parseInt(q.get('t'),10);
   var saved=readSaved();
-  if(tParam>0){startAt=tParam;resumed=true;}
+  if(liveEdge){startAt=OFFSETS[idx];resumed=false;}
+  else if(tParam>0){startAt=tParam;resumed=true;}
   else if(saved&&saved.pos>0&&(Date.now()-saved.ts)<3*3600000
           &&!(idx===curSlot&&saved.slotHour!==Math.floor(Date.now()/3600000))){
     var age=saved.playing?Math.min(3600,Math.floor((Date.now()-saved.ts)/1000)):0;
     startAt=Math.floor(saved.pos)+age;resumed=true;
   }
   window.__runItStart=startAt;window.__runItSyncedStart=syncedStart;
-  window.__runItGame=idx;window.__runItPos=startAt;window.__runItResumed=resumed;
+  window.__runItGame=idx;window.__runItLiveEdge=liveEdge;window.__runItLiveId='zhcwcsRpgV4';window.__runItPos=startAt;window.__runItResumed=resumed;
   var box=document.getElementById('runItLoop'),v=document.getElementById('runItVideo');
   if(!box)return;
   if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(_){} v.style.display='none';}
@@ -1411,7 +1421,7 @@ body.runItLoopOn{background:#000}
   frame.id='runItFullGameFrame';frame.title='RUN IT full game';
   frame.allow='autoplay; encrypted-media';frame.allowFullscreen=false;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
   frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block;z-index:1';
-  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?start='+startAt+'&autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&color=white&origin='+encodeURIComponent(location.origin);
+  frame.src='https://www.youtube-nocookie.com/embed/'+SLATES[idx]+'?'+(liveEdge?'':'start='+startAt+'&')+'autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&color=white&origin='+encodeURIComponent(location.origin);
   box.appendChild(frame);
   /* No audio underneath: pause+mute+hide every other media element,
      watchdog keeps playout/prep/live/highlight loops silent on CH4. */
@@ -1473,7 +1483,7 @@ body.runItLoopOn{background:#000}
       var panel=document.getElementById('guidePanel');
       if(panel)panel.style.display='none';
       var gb=document.getElementById('guideBtn'); if(gb)gb.style.display='block';
-    }else if(!u.searchParams.get('t')){
+    }else if(!u.searchParams.get('t')&&!(inLiveWindow&&ag<4&&ag>=curSlot)){
       var sv=readSaved(ag);
       if(sv&&sv.pos>0){u.searchParams.set('t',Math.floor(sv.pos)+(sv.playing?Math.min(3600,Math.floor((Date.now()-sv.ts)/1000)):0));a.href=u.pathname+u.search;}
     }
@@ -1487,8 +1497,8 @@ body.runItLoopOn{background:#000}
       if(wasOnAir){wasOnAir=false;playing=true;cmd('playVideo');} }
   }
   sync(); setInterval(sync,700);
-  if(idx===curSlot){var msLeft=3600000-(Date.now()%3600000);
-    setTimeout(function(){if(!onAir())location.href='/channel?ch=runit&game='+((idx+1)%11);},msLeft+500);}
+  if(idx===curSlot&&!(inLiveWindow&&idx===3)){var msLeft=3600000-(Date.now()%3600000);
+    setTimeout(function(){if(!onAir())location.href='/channel?ch=runit&game='+(Date.now()<LIVE_START+7*24*3600000?(idx+1)%4:(idx+1)%15);},msLeft+500);}
   /* TAP FOR SOUND controls the game (no restart): unmute via player API */
   var b=document.getElementById('runItSound'),muted=true;
   if(b){ b.textContent='TAP FOR SOUND';
@@ -1655,8 +1665,8 @@ if(new URLSearchParams(location.search).get('ch')!=='runit'){
   }
   window.runItStinger=function(label,swapFn){sweepIn('full',label,swapFn);};
   var cur=(typeof window.__runItGame==='number')?window.__runItGame
-          :(Math.floor(Date.now()/3600000)%11);
-  var curSlot=Math.floor(Date.now()/3600000)%11;
+          :((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(Date.now()));
+  var curSlot=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(Date.now()));
   /* Tune-in: logo already covering the black start screen (preview
      click and full channel alike). Reveal once the game is actually
      playing, after a minimum logo hold, with a fallback cap so a
@@ -1708,7 +1718,7 @@ if(new URLSearchParams(location.search).get('ch')!=='runit'){
     if(msLeft>4000)setTimeout(function(){
       if(window.__bbaOnAir||document.body.classList.contains('bbaOnAir'))return;
       try{sessionStorage.setItem('bbnRunItStingerIn',String(Date.now()));}catch(_){}
-      sweepIn('out',slotLabel((cur+1)%11));
+      sweepIn('out',slotLabel(Date.now()<Date.UTC(2026,11,28,0,0,0)+7*24*3600000?(cur+1)%4:(cur+1)%15));
     },msLeft-1700);
   }
   /* Live feed on/off air = segment change: full logo transition. */
