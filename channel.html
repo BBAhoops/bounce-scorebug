@@ -244,7 +244,7 @@ if (chMode==='runit') document.getElementById('identTitle').innerHTML = 'RUN <sp
 /* Dec 27 (Trevill): RUN IT games/interviews in time slots — same
    hourly clock-anchored mapping as channels.html EPG (11 loop games
    in loop order, NOW = current hour). */
-const RUNIT_SLOTS=[['FULL GAME · OLD VEGAS VS SE7EN','Dec 27 FULL GAME 4PM · RUN IT Sunday'],['FULL GAME · NHM VS RUN IT','Dec 27 FULL GAME 5PM · RUN IT Sunday'],['FULL GAME · GET BUSY VS J.O.E','Dec 27 FULL GAME 6PM · RUN IT Sunday'],['FULL GAME · BUCKET LIST VS HUSTLE 3S','Dec 27 FULL GAME 7PM · RUN IT Sunday'],['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 72','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']];
+const RUNIT_SLOTS=[['FULL GAME · OLD VEGAS VS SE7EN','Dec 27 FULL GAME 4PM · RUN IT Sunday'],['FULL GAME · NHM VS RUN IT','Dec 27 FULL GAME 5PM · RUN IT Sunday'],['FULL GAME · GET BUSY VS J.O.E','Dec 27 FULL GAME 6PM · RUN IT Sunday'],['FULL GAME · BUCKET LIST VS HUSTLE 3S','Dec 27 FULL GAME 7PM · RUN IT Sunday'],['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 75','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']];
 function runItSlotRows(){
   const base=new Date(); base.setMinutes(0,0,0);
   const off=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(base.getTime()));
@@ -865,7 +865,7 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     ["runit", "RUN IT", "OLD VEGAS 86, GET BUSY 75 \u00b7 GRANT DRESSLER 27 PTS 7 REB 4 AST \u00b7 DEC 20"],
     ["runit", "RUN IT", "J.O.E 71, BUCKET LIST 61 \u00b7 @NAHJPAPPI 35 PTS 4 AST 3 REB \u00b7 DEC 20"],
     ["runit", "RUN IT", "RUN IT 77, SE7EN 72 \u00b7 @JLOYD10 26 PTS 4 AST 2 REB \u00b7 DEC 20"],
-    ["runit", "RUN IT", "HUSTLE 3S 81, PLAYHOUSE 72 \u00b7 @JAYDENBELOTI_ 20 PTS 10 REB 2 AST \u00b7 DEC 20"],
+    ["runit", "RUN IT", "HUSTLE 3S 81, PLAYHOUSE 75 \u00b7 @JAYDENBELOTI_ 20 PTS 10 REB 2 AST \u00b7 DEC 20"],
     ["runit", "RUN IT", "PLAYHOUSE 69, J.O.E 67 \u00b7 DEMARIO BUTLER 20 PTS 8 REB 2 AST \u00b7 DEC 13"],
     ["runit", "RUN IT", "GET BUSY 88, RUN IT 73 \u00b7 @DATBOII_.JAI 31 PTS 4 AST 3 REB \u00b7 DEC 13"],
     ["runit", "RUN IT", "NHM 58, BUCKET LIST 50 \u00b7 @STAYFRESHLG 20 PTS 7 REB 2 AST \u00b7 DEC 13"],
@@ -886,7 +886,7 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     ["runit", "RUN IT", "OLD VEGAS 86, GET BUSY 75 \u00b7 GRANT DRESSLER 27 PTS"],
     ["runit", "RUN IT", "J.O.E 71, BUCKET LIST 61 \u00b7 @NAHJPAPPI 35 PTS"],
     ["runit", "RUN IT", "RUN IT 77, SE7EN 72 \u00b7 @JLOYD10 26 PTS"],
-    ["runit", "RUN IT", "HUSTLE 3S 81, PLAYHOUSE 72 \u00b7 @JAYDENBELOTI_ 20 PTS"],
+    ["runit", "RUN IT", "HUSTLE 3S 81, PLAYHOUSE 75 \u00b7 @JAYDENBELOTI_ 20 PTS"],
     ["runit", "RUN IT", "DEC 27 \u00b7 4PM \u00b7 OLD VEGAS VS SE7EN"],
     ["runit", "RUN IT", "DEC 27 \u00b7 5PM \u00b7 NHM VS RUN IT"],
     ["runit", "RUN IT", "DEC 27 \u00b7 6PM \u00b7 GET BUSY VS J.O.E"],
