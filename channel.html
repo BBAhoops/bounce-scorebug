@@ -1,5 +1,48 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="bbn-version" content="20261227-runit-live3">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* BBN phone stale-lineup fix (Dec 27): phones/home-screen apps can hold an
+   old page (bfcache / never reloaded) showing last week's RUN IT game while
+   desktop/TV show the new lineup. This page stamps its version and checks
+   the server copy (no-store) on open, on bfcache restore, when the tab
+   becomes visible again, and every 5 minutes. If the server has a newer
+   version, reload once with a cache-busting v param, preserving ch/game. */
+(function(){
+  var VERSION='20261227-runit-live3';
+  window.__bbnVersion=VERSION;
+  var checking=false;
+  function reloadFresh(){
+    try{
+      var last=+sessionStorage.getItem('bbnVersionReload')||0;
+      if(Date.now()-last<60000)return; /* loop guard */
+      sessionStorage.setItem('bbnVersionReload',String(Date.now()));
+    }catch(_){}
+    var u=new URL(location.href);
+    u.searchParams.set('v',VERSION+'-'+Date.now());
+    location.replace(u.toString());
+  }
+  function check(){
+    if(checking||document.hidden)return;
+    checking=true;
+    fetch(location.pathname+'?__vcheck='+Date.now(),{cache:'no-store',credentials:'same-origin'})
+      .then(function(r){return r.text();})
+      .then(function(html){
+        var m=html.match(/name="bbn-version" content="([^"]+)"/);
+        if(m&&m[1]!==VERSION)reloadFresh();
+      })
+      .catch(function(){})
+      .then(function(){checking=false;});
+  }
+  window.addEventListener('pageshow',function(e){if(e.persisted)check();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+  setTimeout(check,2500);
+  setInterval(check,5*60*1000);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BBN TV LIVE</title>
 <link rel="manifest" href="/manifest.json">
@@ -1798,6 +1841,42 @@ if(new URLSearchParams(location.search).get('ch')!=='runit'){
     scheduleAssoc();
   }
   window.__commercialBreak={start:start,playing:function(){return playing;}};
+})();
+</script>
+
+<style id="sameLineupAllViews">
+/* Dec 27 (Trevill): full network lineup EXACTLY same TV/phone/desktop/laptop.
+   Content/order/titles/times/ticker/guide slots identical every size;
+   layout fit only. TV-simplify lineup differences neutralized additively:
+   full guide opens on TV same as phone/desktop, still station bar never
+   replaces lineup, controls visible same. Live/today loop/commercials/
+   cache fix untouched. */
+body.tvSimplify.guideOpen #guidePanel{display:block!important}
+body.tvSimplify.tvBarOpen #bottomGuide{display:none!important}
+body.tvSimplify #guideBtn{opacity:.7!important}
+body.tvSimplify #unmute{opacity:1!important}
+#guideBtn{pointer-events:auto!important}
+@media(max-width:640px){.epg table,#epg table{min-width:760px}}
+</style>
+<script id="sameLineupAllViewsJs">
+(function(){
+  /* GUIDE opens the full guide lineup on every view incl TV. Capture
+     phase runs before TV-simplify still-bar handler. */
+  document.addEventListener('click',function(e){
+    if(!e.target||e.target.id!=='guideBtn')return;
+    e.preventDefault();e.stopPropagation();
+    var f=document.getElementById('guideFrame');
+    if(f&&!f.src)f.src=f.dataset.src;
+    var p=document.getElementById('guidePanel');
+    if(p)p.style.display='block';
+    e.target.style.display='none';
+    document.body.classList.remove('tvBarOpen');
+  },true);
+  /* Keep still-bar from ever covering lineup; guide panel state wins. */
+  setInterval(function(){
+    if(document.body.classList.contains('tvBarOpen'))
+      document.body.classList.remove('tvBarOpen');
+  },500);
 })();
 </script>
 </body></html>

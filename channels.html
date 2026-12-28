@@ -1,5 +1,48 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="bbn-version" content="20261227-runit-live3">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* BBN phone stale-lineup fix (Dec 27): phones/home-screen apps can hold an
+   old page (bfcache / never reloaded) showing last week's RUN IT game while
+   desktop/TV show the new lineup. This page stamps its version and checks
+   the server copy (no-store) on open, on bfcache restore, when the tab
+   becomes visible again, and every 5 minutes. If the server has a newer
+   version, reload once with a cache-busting v param, preserving ch/game. */
+(function(){
+  var VERSION='20261227-runit-live3';
+  window.__bbnVersion=VERSION;
+  var checking=false;
+  function reloadFresh(){
+    try{
+      var last=+sessionStorage.getItem('bbnVersionReload')||0;
+      if(Date.now()-last<60000)return; /* loop guard */
+      sessionStorage.setItem('bbnVersionReload',String(Date.now()));
+    }catch(_){}
+    var u=new URL(location.href);
+    u.searchParams.set('v',VERSION+'-'+Date.now());
+    location.replace(u.toString());
+  }
+  function check(){
+    if(checking||document.hidden)return;
+    checking=true;
+    fetch(location.pathname+'?__vcheck='+Date.now(),{cache:'no-store',credentials:'same-origin'})
+      .then(function(r){return r.text();})
+      .then(function(html){
+        var m=html.match(/name="bbn-version" content="([^"]+)"/);
+        if(m&&m[1]!==VERSION)reloadFresh();
+      })
+      .catch(function(){})
+      .then(function(){checking=false;});
+  }
+  window.addEventListener('pageshow',function(e){if(e.persisted)check();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+  setTimeout(check,2500);
+  setInterval(check,5*60*1000);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BBN — Bounce Basketball Network</title>
 <link rel="apple-touch-icon" href="/logos/bbn-180.png">
@@ -897,6 +940,39 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
     var resumed=withResume(href);
     if(resumed!==href)a.setAttribute('href',resumed);
   },true);
+})();
+</script>
+
+<style id="sameLineupAllViews">
+/* Dec 27 (Trevill): lineup EXACTLY same TV/phone/desktop/laptop.
+   EPG guide visible on TV same as phone/desktop (was hidden by
+   tvSimplify), duplicate TV GUIDE/still bar removed from view,
+   preview controls reachable on hover AND click/tap every size.
+   Layout fit only; slots/ticker/preview/commercials untouched. */
+body.tvSimplify .tvGuideSection{display:block!important}
+body.tvSimplify #tvGuideBtn,body.tvSimplify #tvChannelBar{display:none!important}
+.preview:hover #hoverOpts,.preview:focus-within #hoverOpts{opacity:1!important}
+#hoverOpts{pointer-events:none}
+#hoverOpts button{pointer-events:auto;cursor:pointer;min-height:40px}
+#epg a,.chanPick{cursor:pointer}
+@media(max-width:640px){.epg table{min-width:760px}}
+</style>
+<script id="sameLineupAllViewsJs">
+(function(){
+  /* Laptop/desktop: preview hover shows SOUND/EXPAND; click also works
+     (existing handler). Sound posts unmute to preview channel; expand
+     follows fullScreen href (resume handler in tail preserves spot). */
+  var prev=document.querySelector('.preview');
+  var opts=document.getElementById('hoverOpts');
+  if(prev&&opts){
+    prev.addEventListener('mouseenter',function(){opts.classList.add('show');});
+    prev.addEventListener('mouseleave',function(){opts.classList.remove('show');});
+  }
+  /* Guide/search/slot clicks identical all views: ensure search never
+     leaves rows hidden after clearing (existing handler already does);
+     hour-flip rebuild preserves query. No content changes here. */
+  document.body.classList.remove('tvBarOpen');
+  setInterval(function(){document.body.classList.remove('tvBarOpen');},500);
 })();
 </script>
 </body></html>

@@ -147,7 +147,9 @@ function applyAction(s, a) {
 }
 
 function send(res, code, body, type = 'application/json') {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.writeHead(code, { 'Content-Type': type,
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    'Pragma': 'no-cache', 'Expires': '0' });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
