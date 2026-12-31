@@ -733,7 +733,7 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     document.body.classList.add('tvBarOpen');
     bar.scrollLeft=0; /* still: never rolled, always at rest */
     clearTimeout(barTimer);
-    barTimer=setTimeout(hideBar,8000); /* auto-hide */
+    /* stays until channel selected, GUIDE toggled, or Back */
   }
   function showControls(){
     if(!document.body.classList.contains('tvSimplify')) return;
@@ -2016,6 +2016,28 @@ body.ppvMode:not(.ppvPreview) #liveVideo{display:none!important} /* full CH5 gat
 #ppvLiveBanner{display:none;margin:12px 0;border:2px solid #c40000;background:#2b0606;border-radius:12px;padding:12px;font-weight:800;letter-spacing:1px}
 #ppvLiveBanner.on{display:block}
 
+
+body.tvSimplify.ppvMode #ppvStage{overflow:hidden!important;bottom:44px!important}
+body.tvSimplify.ppvMode #ppvStage .ppvWrap{max-width:1680px;height:100%;box-sizing:border-box;padding:6px 28px 10px;display:flex;flex-direction:column;justify-content:flex-start}
+body.tvSimplify.ppvMode #ppvStage .tcPrimary{width:min(720px,54vw);max-height:23vh;object-fit:contain}
+body.tvSimplify.ppvMode #ppvStage .freebar{margin:6px 0;padding:7px 10px;font-size:16px}
+body.tvSimplify.ppvMode #ppvStage .buyHead{font-size:30px;margin:4px 0}
+body.tvSimplify.ppvMode #ppvStage .stops{margin:8px 0 6px;gap:14px}
+body.tvSimplify.ppvMode #ppvStage .stop{padding:12px}
+body.tvSimplify.ppvMode #ppvStage .city{font-size:28px}
+body.tvSimplify.ppvMode #ppvStage .stopPrice{font-size:34px;margin:4px 0}
+body.tvSimplify.ppvMode #ppvStage .buyBtn{padding:11px}
+body.tvSimplify.ppvMode #ppvStage .series{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:22px;text-align:left;padding:12px 20px;margin:6px 0}
+body.tvSimplify.ppvMode #ppvStage .series .price{font-size:42px}
+body.tvSimplify.ppvMode #ppvStage .series .small{display:none}
+body.tvSimplify.ppvMode #ppvStage .seriesBtn{width:420px;padding:13px}
+body.tvSimplify.ppvMode #ppvStage .count,body.tvSimplify.ppvMode #ppvStage .countSub,body.tvSimplify.ppvMode #ppvStage .previewTag,body.tvSimplify.ppvMode #ppvStage .ppvWrap>p.small{display:none!important}
+body.tvSimplify.ppvMode #ppvStage .row2{margin-top:6px}
+body.tvSimplify.ppvMode #ppvStage .sheet{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:9px 12px;margin:0;text-align:left}
+body.tvSimplify.ppvMode #ppvStage .sheet p{display:none}
+body.tvSimplify.ppvMode #ppvStage .sheet h3{margin:0;font-size:16px}
+body.tvSimplify.ppvMode #ppvStage input{padding:10px}
+body.tvSimplify.ppvMode #ppvStage .ghostBtn{width:auto;padding:10px 14px;white-space:nowrap}
 @media(max-width:700px){#ppvStage .stops,#ppvStage .row2{grid-template-columns:1fr}
   #ppvStage .ppvWrap{padding:12px 12px 100px}}
 </style>
