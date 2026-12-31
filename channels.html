@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv8">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv13">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<script>/* Opening the network lands on CH1; guide only when asked. */if(window.self===window.top&&!new URLSearchParams(location.search).get("guide"))location.replace("/channel");</script>
 <script>
 /* BBN phone stale-lineup fix (Dec 27): phones/home-screen apps can hold an
    old page (bfcache / never reloaded) showing last week's RUN IT game while
@@ -12,7 +13,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv8';
+  var VERSION='20261231-ch5-bbn-ppv13';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -207,7 +208,7 @@ img,video{max-width:100%;height:auto}
 @media(max-width:640px){h1{font-size:clamp(24px,8vw,40px)!important}.row .name{font-size:15px!important}}
 @media(min-width:1600px){body{font-size:18px}}
 </style>
-<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><!-- PacWest scores lead every ticker string; no plus separators --><script id="autoPreview">if(window.self===window.top&&new URLSearchParams(location.search).get("guide")!=="1"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBN TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
+<style id="guideScrollFix">html,body{height:100%;overflow:hidden}.guideWrap,table{overflow:auto}</style><!-- PacWest scores lead every ticker string; no plus separators --><script id="autoPreview">if(new URLSearchParams(location.search).get("guide")==="full"){window.addEventListener("load",()=>setTimeout(()=>{let b=[...document.querySelectorAll("#epg .name")].find(e=>e.textContent.trim()==="BBN TV LIVE");b&&b.click()},800))}</script><style>iframe,video{max-height:45vh!important}</style>
 <style id="tvLayoutFix">
 /* TV layout first (Dec 19): undo tail hacks that froze the guide on TV.
    guideScrollFix set html,body{overflow:hidden} -> page could not scroll.

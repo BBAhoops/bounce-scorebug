@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv12">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv13">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv12';
+  var VERSION='20261231-ch5-bbn-ppv13';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -503,7 +503,7 @@ img,video{max-width:100%;height:auto}
 
 <iframe id="prepBracket" src="/prep#/bracket?tv=1" style="display:none;position:fixed;left:0;top:0;width:100%;height:calc(100% - 110px);border:0;z-index:15;background:#050505;pointer-events:none"></iframe><script>if(new URLSearchParams(location.search).get("ch")==="prep"){let on=false;setInterval(()=>{if(window.__bbaOnAir){document.getElementById("prepBracket").style.display="none";return}on=!on;document.getElementById("prepBracket").style.display=on?"block":"none"},20000)}</script>
 <button id="guideBtn" style="position:fixed;right:16px;bottom:120px;z-index:50;background:rgba(0,0,0,.18);color:rgba(255,255,255,.55);opacity:.65;border:1px solid rgba(255,255,255,.6);backdrop-filter:blur(6px);border:0;padding:14px 22px;font-weight:800;border-radius:8px">GUIDE</button>
-<div id="guidePanel" style="display:none;position:fixed;inset:0;z-index:40;background:#050514"><button onclick="this.parentNode.style.display='none';document.getElementById('guideBtn').style.display='block'" style="position:absolute;right:16px;top:16px;z-index:2;padding:12px 20px;font-weight:800">CLOSE</button><iframe id="guideFrame" data-src="/?guide=1" style="width:100%;height:100%;border:0"></iframe></div><script>document.getElementById("guideBtn").onclick=()=>{const f=document.getElementById("guideFrame");if(f&&!f.src)f.src=f.dataset.src;document.getElementById("guidePanel").style.display="block";document.getElementById("guideBtn").style.display="none"}</script><!-- PacWest scores are in TICKS, first in ticker -->
+<div id="guidePanel" style="display:none;position:fixed;inset:0;z-index:40;background:#050514"><button onclick="this.parentNode.style.display='none';document.getElementById('guideBtn').style.display='block'" style="position:absolute;right:16px;top:16px;z-index:2;padding:12px 20px;font-weight:800">CLOSE</button><iframe id="guideFrame" data-src="/?guide=full" style="width:100%;height:100%;border:0"></iframe></div><script>document.getElementById("guideBtn").onclick=()=>{const f=document.getElementById("guideFrame");if(f&&!f.src)f.src=f.dataset.src;document.getElementById("guidePanel").style.display="block";document.getElementById("guideBtn").style.display="none"}</script><!-- PacWest scores are in TICKS, first in ticker -->
 <style id="tvLayoutFix">
 /* TV layout first (Dec 19): one permanent ticker at the very bottom,
    channel guide strip directly above it, controls above both, nothing
@@ -713,7 +713,8 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     {key:'live',label:'CH 1 BBN TV LIVE',href:'/channel'},
     {key:'prep',label:'CH 2 BOUNCE PREP',href:'/channel?ch=prep'},
     {key:'assoc',label:'CH 3 THE ASSOCIATION · BBA TV',href:'/channel?ch=assoc'},
-    {key:'runit',label:'CH 4 RUN IT',href:'/channel?ch=runit'}
+    {key:'runit',label:'CH 4 RUN IT',href:'/channel?ch=runit'},
+    {key:'ppv',label:'CH 5 TRIPLE CROWN',href:'/channel?ch=ppv'}
   ];
   function isTV(){
     var q=new URLSearchParams(location.search).get('tv');
@@ -744,8 +745,8 @@ body.tvSimplify #bottomGuide .tvGuideTag{color:#C6A227;font-weight:900;letter-sp
     var h='<span class="tvGuideTag">TV GUIDE</span>';
     stations.forEach(function(s){
       var cur=(s.key===ch);
-      h+='<a href="'+s.href+'" data-tvch="'+s.key+'"'+(cur?' class="tvCur" aria-current="true"':'')+'>'+
-         (cur?'● ':'')+s.label+'</a>';
+      var logos={live:'/logos/bbn-tv-live.svg',prep:'/logos/bounce-prep.svg',assoc:'/logos/association.svg',runit:'/logos/run-it.svg',ppv:'/logos/triple-crown-exact.svg'};
+      h+='<a href="'+s.href+'" data-tvch="'+s.key+'"'+(cur?' class="tvCur" aria-current="true"':'')+'><img class="chanLogo" src="'+logos[s.key]+'" alt="">'+(cur?'● ':'')+s.label+'</a>';
     });
     bar.innerHTML=h;
     bar.querySelectorAll('a[data-tvch]').forEach(function(a){
@@ -1895,9 +1896,13 @@ if(new URLSearchParams(location.search).get('ch')!=='runit'){
    full guide opens on TV same as phone/desktop, still station bar never
    replaces lineup, controls visible same. Live/today loop/commercials/
    cache fix untouched. */
-body.tvSimplify.guideOpen #guidePanel{display:block!important}
-body.tvSimplify.tvBarOpen #bottomGuide{display:none!important}
-body.tvSimplify #guideBtn{opacity:.7!important}
+body.tvSimplify #guidePanel{display:none!important}
+body.tvSimplify.tvBarOpen #bottomGuide{display:flex!important;bottom:44px!important;z-index:65!important;background:rgba(0,0,0,.94)!important;border-top:2px solid #C6A227;padding:18px 28px!important;gap:22px!important}
+body.tvSimplify #bottomGuide a{display:inline-flex!important;flex-direction:column;align-items:center;gap:8px;font-size:clamp(18px,1.5vw,26px)!important;line-height:1.15;text-align:center}
+body.tvSimplify #bottomGuide .chanLogo{width:clamp(150px,13vw,230px)!important;height:clamp(62px,5.4vw,96px)!important;object-fit:contain;background:transparent!important}
+body.tvSimplify #bottomGuide .tvGuideTag{font-size:clamp(20px,1.7vw,30px)!important}
+body.tvSimplify.tvBarOpen #guideBtn,body.tvSimplify.tvBarOpen #swivelBtn,body.tvSimplify.tvBarOpen #unmute{display:none!important}
+body.tvSimplify #guideBtn{opacity:.92!important;font-size:24px!important;padding:18px 34px!important;right:32px!important;bottom:118px!important}
 body.tvSimplify #unmute{opacity:1!important}
 #guideBtn{pointer-events:auto!important}
 @media(max-width:640px){.epg table,#epg table{min-width:760px}}
@@ -1907,7 +1912,7 @@ body.tvSimplify #unmute{opacity:1!important}
   /* GUIDE opens the full guide lineup on every view incl TV. Capture
      phase runs before TV-simplify still-bar handler. */
   document.addEventListener('click',function(e){
-    if(!e.target||e.target.id!=='guideBtn')return;
+    if(!e.target||e.target.id!=='guideBtn'||document.body.classList.contains('tvSimplify'))return;
     e.preventDefault();e.stopPropagation();
     var f=document.getElementById('guideFrame');
     if(f&&!f.src)f.src=f.dataset.src;
@@ -1917,10 +1922,7 @@ body.tvSimplify #unmute{opacity:1!important}
     document.body.classList.remove('tvBarOpen');
   },true);
   /* Keep still-bar from ever covering lineup; guide panel state wins. */
-  setInterval(function(){
-    if(document.body.classList.contains('tvBarOpen'))
-      document.body.classList.remove('tvBarOpen');
-  },500);
+  /* TV bar stays until picked/auto-hide; no interval killing it. */
 })();
 </script>
 
