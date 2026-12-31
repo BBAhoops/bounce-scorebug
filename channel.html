@@ -1897,10 +1897,10 @@ if(new URLSearchParams(location.search).get('ch')!=='runit'){
    replaces lineup, controls visible same. Live/today loop/commercials/
    cache fix untouched. */
 body.tvSimplify #guidePanel{display:none!important}
-body.tvSimplify.tvBarOpen #bottomGuide{display:flex!important;bottom:44px!important;z-index:65!important;background:rgba(0,0,0,.94)!important;border-top:2px solid #C6A227;padding:18px 28px!important;gap:22px!important}
-body.tvSimplify #bottomGuide a{display:inline-flex!important;flex-direction:column;align-items:center;gap:8px;font-size:clamp(18px,1.5vw,26px)!important;line-height:1.15;text-align:center}
-body.tvSimplify #bottomGuide .chanLogo{width:clamp(150px,13vw,230px)!important;height:clamp(62px,5.4vw,96px)!important;object-fit:contain;background:transparent!important}
-body.tvSimplify #bottomGuide .tvGuideTag{font-size:clamp(20px,1.7vw,30px)!important}
+body.oneTicker.tvSimplify.tvBarOpen #bottomGuide,body.tvSimplify.tvBarOpen #bottomGuide{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));left:0!important;right:0!important;width:100%!important;overflow:hidden!important;white-space:normal!important;animation:none!important;transform:none!important;bottom:44px!important;z-index:65!important;background:rgba(0,0,0,.94)!important;border-top:2px solid #C6A227;padding:10px 14px!important;gap:10px!important}
+body.tvSimplify #bottomGuide a{display:inline-flex!important;flex-direction:column;align-items:center;gap:8px;font-size:clamp(13px,1.05vw,19px)!important;line-height:1.15;text-align:center}
+body.tvSimplify #bottomGuide .chanLogo{width:min(100%,190px)!important;height:clamp(44px,4vw,72px)!important;object-fit:contain;background:transparent!important}
+body.tvSimplify #bottomGuide .tvGuideTag{display:none!important}
 body.tvSimplify.tvBarOpen #guideBtn,body.tvSimplify.tvBarOpen #swivelBtn,body.tvSimplify.tvBarOpen #unmute{display:none!important}
 body.tvSimplify #guideBtn{opacity:.92!important;font-size:24px!important;padding:18px 34px!important;right:32px!important;bottom:118px!important}
 body.tvSimplify #unmute{opacity:1!important}
