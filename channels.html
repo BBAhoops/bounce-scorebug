@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv4">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv8">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv4';
+  var VERSION='20261231-ch5-bbn-ppv8';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -991,32 +991,45 @@ body.tvSimplify #tvGuideBtn,body.tvSimplify #tvChannelBar{display:none!important
 #epg tr[data-ch5] td.ch{background:#1c1408}
 #epg tr[data-ch5] .num{color:#f2d06b}
 #epg tr[data-ch5] td.prog{background:#14100a}
-.ppvLock{display:inline-block;background:#c40000;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px}
-.ppvFree{display:inline-block;background:#14532d;color:#4ade80;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px}
 a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c1408,#141418)}
 [data-vtcat="ppv"] .vtLabel{background:#f2d06b;color:#000}
+/* Triple Crown is CH5's primary identity (Trevill Dec 31): its logo
+   leads large, poster BBN sits smaller below it in one lockup. */
+.tcLockup{display:flex;flex-direction:column;align-items:center}
+#epg tr[data-ch5] img.tcGuideLogo{display:block;width:100%;max-width:158px;height:auto;margin:2px auto 0}
+#epg tr[data-ch5] img.bbnSubLogo{display:block;width:76px;max-width:58%;height:auto;margin:-4px auto 2px}
+a.card.ppvCard img.tcGuideLogo{display:block;width:100%;max-width:250px;height:auto;margin:4px auto 0}
+a.card.ppvCard img.bbnSubLogo{display:block;width:112px;max-width:52%;height:auto;margin:-6px auto 4px}
 </style>
 <script id="ch5TripleCrownPpvJs">
 /* CH5 row + network card. Guide hour-flip rebuilds #epg from its own
    ROWS (CH1-4); this re-adds the identical CH5 row after every rebuild
    so lineup/content/order/times stay the same on TV/phone/desktop/
-   laptop. Slots rotate on the clock hour exactly like CH1-3. */
+   laptop. CH5 blocks keep fixed stop order. */
 (function(){
   var HREF='/channel?ch=ppv';
+  /* Guide blocks (Trevill Dec 31): regular programming only, broken
+     down explaining the series. No pay/buy/price/pass/free/lock
+     language in the guide; clicking through to the channel opens
+     the paywall on CH5 itself. Every block carries all three stops. */
+  var STOPS='Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15';
+  /* Fixed order (Trevill Dec 31): Las Vegas, San Diego, Sacramento,
+     then By The Numbers, then Triple Crown Tournament — always, no
+     hour rotation scrambling the stops. */
   var PROGS=[
-    ['PPV PREVIEW · FREE','Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15 · preview free','', 'ppvFree','FREE PREVIEW'],
-    ['🔒 LAS VEGAS · FEB 13–15','Triple Crown Tournament Stop 1 · Las Vegas Feb 13–15 · live games + replays','las-vegas','ppvLock','PPV'],
-    ['🔒 SAN DIEGO · FEB 27–MAR 1','Triple Crown Tournament Stop 2 · San Diego Feb 27–Mar 1 · live games + replays','san-diego','ppvLock','PPV'],
-    ['🔒 SACRAMENTO · MAR 13–15','Triple Crown Tournament Stop 3 · Sacramento Mar 13–15 · live games + replays','sacramento','ppvLock','PPV'],
-    ['🔒 FULL SERIES PASS','Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15','','ppvLock','PPV']
+    ['LAS VEGAS · FEB 13–15','Triple Crown Tournament Stop 1 · '+STOPS,'las-vegas'],
+    ['SAN DIEGO · FEB 27–MAR 1','Triple Crown Tournament Stop 2 · '+STOPS,'san-diego'],
+    ['SACRAMENTO · MAR 13–15','Triple Crown Tournament Stop 3 · '+STOPS,'sacramento'],
+    ['BY THE NUMBERS','Rankings and stats decide the overall series champion · '+STOPS,''],
+    ['TRIPLE CROWN TOURNAMENT','Prep & Post Grad only · three stops · '+STOPS,'']
   ];
   function fmt(d){return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
   function rowHtml(){
     var now=new Date(); now.setMinutes(0,0,0);
-    var off=Math.floor(now.getTime()/3600000)%PROGS.length;
-    var h='<tr data-ch5="1"><td class="ch"><a href="'+HREF+'" data-name="CH 5 · BBN PPV" data-prog="BBN PPV · TRIPLE CROWN" data-meta="CH 5 · PPV preview free · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15">'
-      +'<img class="chanLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">'
-      +'<div class="num">CH 5</div><div class="name">BBN PPV</div></a></td>';
+    var off=0; /* fixed stop order every hour/view */
+    var h='<tr data-ch5="1"><td class="ch"><a href="'+HREF+'" data-name="CH 5 · TRIPLE CROWN" data-prog="TRIPLE CROWN TOURNAMENT" data-meta="CH 5 · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15">'
+      +'<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSubLogo" src="/logos/bbn-poster.svg" alt="BBN PPV"></span>'
+      +'<div class="num">CH 5</div><div class="name">TRIPLE CROWN</div></a></td>';
     for(var i=0;i<5;i++){
       var start=new Date(now.getTime()+i*3600000), end=new Date(start.getTime()+3600000);
       var p=PROGS[(off+i)%PROGS.length];
@@ -1024,8 +1037,8 @@ a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c140
       var badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>'
                      :'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
       var left=i===0?'<div class="pm">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
-      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+href+'" data-name="CH 5 · BBN PPV" data-prog="'+p[0]+'" data-meta="BBN PPV · TRIPLE CROWN · '+p[1]+'">'
-        +'<div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+' <span class="'+p[3]+'">'+p[4]+'</span></div>'
+      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+href+'" data-name="CH 5 · TRIPLE CROWN" data-prog="'+p[0]+'" data-meta="CH 5 · '+p[1]+'">'
+        +'<div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div>'
         +'<div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
     }
     return h+'</tr>';
@@ -1043,17 +1056,17 @@ a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c140
     var cards=document.querySelector('.cards'); if(!cards||cards.querySelector('.ppvCard'))return;
     var a=document.createElement('a');
     a.className='card ppvCard'; a.href=HREF;
-    a.dataset.name='CH 5 · BBN PPV'; a.dataset.prog='BBN PPV · TRIPLE CROWN';
-    a.dataset.meta='CH 5 · PPV preview free · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15';
-    a.innerHTML='<img class="chanLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">'
-      +'<div class="t">BBN PPV</div>'
-      +'<div class="d">CH 5 — Triple Crown Tournament PPV: Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15. Preview free. Network stays free.</div>';
+    a.dataset.name='CH 5 · TRIPLE CROWN'; a.dataset.prog='TRIPLE CROWN TOURNAMENT';
+    a.dataset.meta='CH 5 · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15';
+    a.innerHTML='<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSubLogo" src="/logos/bbn-poster.svg" alt="BBN PPV"></span>'
+      +'<div class="t">TRIPLE CROWN</div>'
+      +'<div class="d">CH 5 — Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15</div>';
     cards.appendChild(a);
   }
   function ensureBarLink(){
     var bar=document.getElementById('tvChannelBar');
     if(bar&&!bar.querySelector('a[href="'+HREF+'"]')){
-      var a=document.createElement('a'); a.href=HREF; a.textContent='CH 5 BBN PPV';
+      var a=document.createElement('a'); a.href=HREF; a.textContent='CH 5 TRIPLE CROWN';
       bar.appendChild(a);
     }
   }
@@ -1068,8 +1081,8 @@ a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c140
     var href=a.getAttribute('href');
     var f=document.getElementById('previewFrame'); if(f)f.src=href+(href.indexOf('?')>-1?'&':'?')+'preview=1'; /* guide preview loops promo/live; expand href stays full gated channel */
     var idle=document.getElementById('previewIdle'); if(idle)idle.style.display='none';
-    var nw=document.getElementById('nowWatching'); if(nw)nw.textContent='NOW STREAMING · '+(a.dataset.name||'CH 5 · BBN PPV');
-    var t=document.getElementById('npTitle'); if(t)t.textContent=a.dataset.prog||'BBN PPV · TRIPLE CROWN';
+    var nw=document.getElementById('nowWatching'); if(nw)nw.textContent='NOW STREAMING · '+(a.dataset.name||'CH 5 · TRIPLE CROWN');
+    var t=document.getElementById('npTitle'); if(t)t.textContent=a.dataset.prog||'TRIPLE CROWN TOURNAMENT';
     var m=document.getElementById('npMeta'); if(m)m.textContent=a.dataset.meta||'';
     var fs=document.getElementById('fullScreen'); if(fs){fs.href=href;fs.style.display='block';}
     document.querySelectorAll('#epg tr').forEach(function(tr){tr.classList.remove('active');});
@@ -1092,9 +1105,9 @@ a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c140
     items.__ppvAdded=true;
     items.forEach(function(it){
       if(it[2]&&it[2].indexOf('CH 4 RUN IT')>-1&&it[2].indexOf('CH 5')<0)
-        it[2]+=' · CH 5 BBN PPV';
+        it[2]+=' · CH 5 TRIPLE CROWN';
     });
-    items.push(['ppv','BBN PPV','CH 5 · TRIPLE CROWN · LAS VEGAS FEB 13–15 · SAN DIEGO FEB 27–MAR 1 · SACRAMENTO MAR 13–15 · NETWORK FREE']);
+    items.push(['ppv','TRIPLE CROWN','CH 5 · TRIPLE CROWN TOURNAMENT · LAS VEGAS FEB 13–15 · SAN DIEGO FEB 27–MAR 1 · SACRAMENTO MAR 13–15']);
   }
   var meta=document.getElementById('npMeta');
   if(meta&&/4 channels/.test(meta.textContent))
