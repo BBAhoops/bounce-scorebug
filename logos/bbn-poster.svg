@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">BBN — poster alternate logo</title>
+  <desc id="desc">Alternate BBN branding from the Triple Crown poster: white italic BBN letters with a red swoosh underneath. PPV branding only; the current BBN logo remains the network identity.</desc>
+  <defs>
+    <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f0000"/>
+      <stop offset="0.45" stop-color="#e10600"/>
+      <stop offset="1" stop-color="#ff2a1a"/>
+    </linearGradient>
+    <linearGradient id="letters" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.62" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfd6df"/>
+    </linearGradient>
+  </defs>
+  <!-- Transparent background: sits on black PPV surfaces. -->
+  <g transform="translate(340 0) skewX(-8) translate(-340 0)">
+    <text x="340" y="205" text-anchor="middle"
+      font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic"
+      font-size="225" letter-spacing="2" fill="url(#letters)"
+      stroke="#0a0a0c" stroke-width="3">BBN</text>
+  </g>
+  <!-- Red swoosh sweeping under the letters, thick at left, tapering right -->
+  <path d="M70 238 C 210 292, 430 292, 618 196 C 640 185, 646 176, 638 178
+           C 470 258, 250 268, 96 224 C 66 216, 48 230, 70 238 Z"
+        fill="url(#swoosh)"/>
+  <path d="M96 224 C 250 268, 470 258, 638 178 C 520 244, 280 252, 118 214 Z"
+        fill="#ff5a3c" opacity="0.55"/>
+</svg>

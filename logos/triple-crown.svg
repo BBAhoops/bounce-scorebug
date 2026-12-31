@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">The Triple Crown Championship Series — By The Numbers</title>
+  <desc id="desc">Triple Crown PPV logo: gold crown over gold TRIPLE CROWN lettering, white CHAMPIONSHIP SERIES, red BY THE NUMBERS banner, basketball arc behind, on black.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="0.38" stop-color="#f2c94c"/>
+      <stop offset="0.62" stop-color="#b8860b"/>
+      <stop offset="0.82" stop-color="#e8b93c"/>
+      <stop offset="1" stop-color="#8a6108"/>
+    </linearGradient>
+    <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe98a"/>
+      <stop offset="0.55" stop-color="#e8b93c"/>
+      <stop offset="1" stop-color="#9a6b0a"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.5" cy="0.18" r="0.95">
+      <stop offset="0" stop-color="#7a3c10"/>
+      <stop offset="0.55" stop-color="#4a2408"/>
+      <stop offset="1" stop-color="#160b03"/>
+    </radialGradient>
+    <linearGradient id="redBanner" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f0000"/>
+      <stop offset="0.5" stop-color="#e10600"/>
+      <stop offset="1" stop-color="#8f0000"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="760" fill="#050505"/>
+
+  <!-- Basketball arc behind the lockup -->
+  <circle cx="600" cy="470" r="430" fill="url(#ball)" stroke="#c6a227" stroke-width="5"/>
+  <path d="M170 470 H1030 M600 40 V900" stroke="#2a1606" stroke-width="7" fill="none"/>
+  <path d="M285 165 Q600 470 285 775 M915 165 Q600 470 915 775" stroke="#2a1606" stroke-width="7" fill="none"/>
+  <circle cx="600" cy="470" r="430" fill="none" stroke="#f2d06b" stroke-width="2" opacity="0.7"/>
+
+  <!-- Crown -->
+  <g>
+    <path d="M470 196 L492 108 L552 164 L600 84 L648 164 L708 108 L730 196 Z"
+          fill="url(#crownGold)" stroke="#6b4a05" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="466" y="196" width="268" height="34" rx="8" fill="url(#crownGold)" stroke="#6b4a05" stroke-width="5"/>
+    <circle cx="492" cy="100" r="15" fill="url(#crownGold)" stroke="#6b4a05" stroke-width="4"/>
+    <circle cx="600" cy="74" r="17" fill="url(#crownGold)" stroke="#6b4a05" stroke-width="4"/>
+    <circle cx="708" cy="100" r="15" fill="url(#crownGold)" stroke="#6b4a05" stroke-width="4"/>
+    <circle cx="530" cy="213" r="9" fill="#c00020"/>
+    <circle cx="600" cy="213" r="11" fill="#c00020"/>
+    <circle cx="670" cy="213" r="9" fill="#c00020"/>
+  </g>
+
+  <text x="600" y="292" text-anchor="middle"
+    font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic"
+    font-size="54" letter-spacing="14" fill="#ffffff">THE</text>
+
+  <g transform="translate(600 0) skewX(-6) translate(-600 0)">
+    <text x="600" y="412" text-anchor="middle"
+      font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic"
+      font-size="138" letter-spacing="1" fill="url(#gold)"
+      stroke="#3a2703" stroke-width="4">TRIPLE CROWN</text>
+    <text x="600" y="492" text-anchor="middle"
+      font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic"
+      font-size="76" letter-spacing="6" fill="#ffffff"
+      stroke="#0a0a0c" stroke-width="3">CHAMPIONSHIP SERIES</text>
+  </g>
+
+  <!-- Red BY THE NUMBERS banner -->
+  <g transform="translate(600 0) skewX(-10) translate(-600 0)">
+    <rect x="330" y="522" width="540" height="74" fill="url(#redBanner)"/>
+  </g>
+  <text x="600" y="574" text-anchor="middle"
+    font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700" font-style="italic"
+    font-size="52" letter-spacing="4" fill="#ffffff">BY THE NUMBERS</text>
+
+  <!-- PPV pill -->
+  <rect x="452" y="632" width="296" height="56" rx="28" fill="none" stroke="#f2d06b" stroke-width="3"/>
+  <text x="600" y="670" text-anchor="middle"
+    font-family="Oswald,'Arial Narrow',Arial,sans-serif" font-weight="700"
+    font-size="34" letter-spacing="8" fill="#f2d06b">CH 5 · PPV</text>
+</svg>
