@@ -996,10 +996,11 @@ a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c140
 /* Triple Crown is CH5's primary identity (Trevill Dec 31): its logo
    leads large, poster BBN sits smaller below it in one lockup. */
 .tcLockup{display:flex;flex-direction:column;align-items:center}
-#epg tr[data-ch5] img.tcGuideLogo{display:block;width:100%;max-width:158px;height:auto;margin:2px auto 0}
+#epg tr[data-ch5] img.tcGuideLogo{display:block;width:128px;max-width:100%;height:76px;object-fit:contain;background:transparent!important;margin:0 auto}
 #epg tr[data-ch5] img.bbnSubLogo{display:block;width:76px;max-width:58%;height:auto;margin:-4px auto 2px}
-a.card.ppvCard img.tcGuideLogo{display:block;width:100%;max-width:250px;height:auto;margin:4px auto 0}
+a.card.ppvCard img.tcGuideLogo{display:block;width:100%;max-width:310px;height:112px;object-fit:contain;background:transparent!important;margin:0 auto 12px}
 a.card.ppvCard img.bbnSubLogo{display:block;width:112px;max-width:52%;height:auto;margin:-6px auto 4px}
+@media(max-width:640px){#epg tr[data-ch5] img.tcGuideLogo{width:104px;height:62px}}
 </style>
 <script id="ch5TripleCrownPpvJs">
 /* CH5 row + network card. Guide hour-flip rebuilds #epg from its own
@@ -1028,7 +1029,7 @@ a.card.ppvCard img.bbnSubLogo{display:block;width:112px;max-width:52%;height:aut
     var now=new Date(); now.setMinutes(0,0,0);
     var off=0; /* fixed stop order every hour/view */
     var h='<tr data-ch5="1"><td class="ch"><a href="'+HREF+'" data-name="CH 5 · TRIPLE CROWN" data-prog="TRIPLE CROWN TOURNAMENT" data-meta="CH 5 · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15">'
-      +'<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSubLogo" src="/logos/bbn-poster.svg" alt="BBN PPV"></span>'
+      +'<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"></span>'
       +'<div class="num">CH 5</div><div class="name">TRIPLE CROWN</div></a></td>';
     for(var i=0;i<5;i++){
       var start=new Date(now.getTime()+i*3600000), end=new Date(start.getTime()+3600000);
@@ -1058,7 +1059,7 @@ a.card.ppvCard img.bbnSubLogo{display:block;width:112px;max-width:52%;height:aut
     a.className='card ppvCard'; a.href=HREF;
     a.dataset.name='CH 5 · TRIPLE CROWN'; a.dataset.prog='TRIPLE CROWN TOURNAMENT';
     a.dataset.meta='CH 5 · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15';
-    a.innerHTML='<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSubLogo" src="/logos/bbn-poster.svg" alt="BBN PPV"></span>'
+    a.innerHTML='<span class="tcLockup"><img class="tcGuideLogo" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"></span>'
       +'<div class="t">TRIPLE CROWN</div>'
       +'<div class="d">CH 5 — Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15</div>';
     cards.appendChild(a);

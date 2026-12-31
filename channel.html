@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv9">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv12">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv9';
+  var VERSION='20261231-ch5-bbn-ppv12';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -1322,11 +1322,12 @@ body.prepHighlightsOn{background:#000}
    small label. Additive; TV layout/ticker/GUIDE behaviour untouched. */
 #bottomGuide a{display:inline-flex!important;flex-direction:column;align-items:center;gap:4px}
 #bottomGuide .chanLogo{width:104px;height:62px;object-fit:contain;border-radius:8px;background:#000;display:block}
+#bottomGuide .chanLogo[src="/logos/triple-crown-exact.svg"]{background:transparent!important}
 </style>
 <script id="bbnGuideLogos">
 (function(){
   var LOGOS={'/channel':'/logos/bbn-tv-live.svg','/channel?ch=prep':'/logos/bounce-prep.svg',
-             '/channel?ch=assoc':'/logos/association.svg','/channel?ch=runit':'/logos/run-it.svg'};
+             '/channel?ch=assoc':'/logos/association.svg','/channel?ch=runit':'/logos/run-it.svg','/channel?ch=ppv&city=las-vegas':'/logos/triple-crown-exact.svg','/channel?ch=ppv':'/logos/triple-crown-exact.svg'};
   function apply(){
     document.querySelectorAll('#bottomGuide a').forEach(function(a){
       if(a.querySelector('.chanLogo'))return;
@@ -1944,10 +1945,11 @@ body.ppvMode.guideOpen #ppvStage{inset:18px auto auto 24px;width:36vw;height:20.
 /* Triple Crown primary identity (Trevill Dec 31): TC logo large on
    top, poster BBN smaller integrated below it in one lockup. CH5 is
    just the Triple Crown Tournament channel. */
-#ppvStage .ppvTop{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 64px}
-#ppvStage .tcPrimary{width:min(400px,86vw);height:auto;display:block;filter:drop-shadow(0 10px 34px rgba(198,162,39,.35))}
-#ppvStage .ppvLogo{width:clamp(104px,18vw,150px);height:auto;background:transparent!important;margin-top:-2px}
-#ppvStage .ppvChan{font-weight:800;letter-spacing:3px;color:#f2d06b;font-size:clamp(13px,2vw,18px);text-align:center;line-height:1.5;margin-top:2px}
+#ppvStage .ppvTop{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 64px 0;background:radial-gradient(ellipse at 50% 38%,rgba(198,162,39,.20),rgba(198,162,39,.05) 42%,transparent 72%)}
+#ppvStage .tcPrimary{width:min(980px,98vw);height:auto;display:block;background:transparent!important;filter:drop-shadow(0 18px 42px rgba(198,162,39,.28))}
+#ppvStage .ppvLogo{display:none}
+#ppvStage .ppvChan{font-weight:800;letter-spacing:4px;color:#f2d06b;font-size:clamp(12px,1.7vw,16px);text-align:center;line-height:1.5;margin-top:-4px}
+@media(max-width:700px){#ppvStage .ppvTop{padding:58px 0 0}#ppvStage .tcPrimary{width:100vw;max-width:none}}
 #ppvStage .ppvChan b{color:#fff}
 #ppvStage .freebar{margin:12px 0;border:1px solid #1f7a3d;background:#062b14;border-radius:12px;
   padding:10px 14px;font-weight:800;letter-spacing:.4px;font-size:clamp(13px,2vw,17px)}
@@ -1998,9 +2000,9 @@ body.ppvPreview #ppvStage{display:none!important}
 body.ppvPreview #ppvPromo{display:flex;position:fixed;inset:0;z-index:56;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:'Oswald','Arial Narrow',Arial,sans-serif;background:radial-gradient(ellipse at 50% 0,#3a2a05 0%,#0b0b0d 55%,#050505 100%);overflow:hidden}
 #ppvPromo .promoSlide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;opacity:0;transition:opacity .6s;pointer-events:none}
 #ppvPromo .promoSlide.on{opacity:1}
-#ppvPromo img.tc{width:min(520px,88vw);height:auto}
+#ppvPromo img.tc{width:min(760px,94vw);height:auto;background:transparent!important}
 #ppvPromo img.bbnSub{width:min(150px,38vw);height:auto;margin-top:-2px}
-#ppvPromo img.tcSmall{width:min(360px,78vw);height:auto}
+#ppvPromo img.tcSmall{width:min(620px,92vw);height:auto;background:transparent!important}
 #ppvPromo .big{font-size:clamp(30px,7vw,64px);font-weight:800;font-style:italic;letter-spacing:2px;color:#f2d06b;line-height:1.05}
 #ppvPromo .sub{font-size:clamp(16px,3.4vw,28px);font-weight:800;letter-spacing:3px}
 #ppvPromo .liveTag{display:none;background:#c40000;color:#fff;font-weight:800;letter-spacing:2px;padding:8px 18px;border-radius:999px;font-size:clamp(15px,3vw,24px)}
@@ -2019,18 +2021,17 @@ body.ppvMode:not(.ppvPreview) #liveVideo{display:none!important} /* full CH5 gat
 <div id="ppvPromo" aria-label="CH 5 Triple Crown preview">
   <div class="liveTag">● LIVE PREVIEW · CH 5 TRIPLE CROWN</div>
   <!-- Fixed order: Las Vegas, San Diego, Sacramento, By The Numbers, Triple Crown Tournament. Triple Crown logo on every preview slide. -->
-  <div class="promoSlide on"><img class="tcSmall" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSub" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">LAS VEGAS</div><div class="sub">STOP 1 · FEB 13–15</div></div>
-  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSub" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">SAN DIEGO</div><div class="sub">STOP 2 · FEB 27–MAR 1</div></div>
-  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSub" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">SACRAMENTO</div><div class="sub">STOP 3 · MAR 13–15</div></div>
-  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSub" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">BY THE NUMBERS</div><div class="sub">RANKINGS AND STATS DECIDE THE OVERALL SERIES CHAMPION</div></div>
-  <div class="promoSlide"><img class="tc" src="/logos/triple-crown.svg" alt="Triple Crown Championship Series — By The Numbers"><img class="bbnSub" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="sub">TRIPLE CROWN TOURNAMENT · PREP &amp; POST GRAD ONLY</div><div class="sub">LAS VEGAS FEB 13–15 · SAN DIEGO FEB 27–MAR 1 · SACRAMENTO MAR 13–15</div></div>
+  <div class="promoSlide on"><img class="tcSmall" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"><div class="big">LAS VEGAS</div><div class="sub">STOP 1 · FEB 13–15</div></div>
+  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"><div class="big">SAN DIEGO</div><div class="sub">STOP 2 · FEB 27–MAR 1</div></div>
+  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"><div class="big">SACRAMENTO</div><div class="sub">STOP 3 · MAR 13–15</div></div>
+  <div class="promoSlide"><img class="tcSmall" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"><div class="big">BY THE NUMBERS</div><div class="sub">RANKINGS AND STATS DECIDE THE OVERALL SERIES CHAMPION</div></div>
+  <div class="promoSlide"><img class="tc" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers"><div class="sub">TRIPLE CROWN TOURNAMENT · PREP &amp; POST GRAD ONLY</div><div class="sub">LAS VEGAS FEB 13–15 · SAN DIEGO FEB 27–MAR 1 · SACRAMENTO MAR 13–15</div></div>
 </div>
 <div id="ppvStage" aria-label="CH 5 Triple Crown Tournament">
   <div class="ppvWrap">
     <div class="ppvTop">
-      <img class="tcPrimary" src="/logos/triple-crown.svg" alt="The Triple Crown Championship Series — By The Numbers">
-      <img class="ppvLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">
-      <div class="ppvChan">CH 5 · <b>TRIPLE CROWN TOURNAMENT</b><br>PREP &amp; POST GRAD ONLY</div>
+      <img class="tcPrimary" src="/logos/triple-crown-exact.svg" alt="BBN presents The Triple Crown Championship Series — By The Numbers">
+      <div class="ppvChan">CH 5 · PREP &amp; POST GRAD ONLY</div>
     </div>
     <div class="freebar">THE BBN NETWORK IS <b>FREE</b> — CH 1–4 stay open. Only Triple Crown tournament games are PPV.</div>
     <div id="ppvLiveBanner">● LIVE NOW ON CH 5 — buy a pass and the live game plays here.</div><div class="buyHead">BUY YOUR <b>PPV PASS</b></div>
