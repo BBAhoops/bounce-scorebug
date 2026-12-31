@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261228-runit-dec27-local2">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv4">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261228-runit-dec27-local2';
+  var VERSION='20261231-ch5-bbn-ppv4';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -1921,5 +1921,312 @@ body.tvSimplify #unmute{opacity:1!important}
       document.body.classList.remove('tvBarOpen');
   },500);
 })();
+</script>
+
+<style id="ch5BbnPpvStyle">
+/* Dec 31 CH5 BBN PPV (Trevill): PPV channel, Canelo-style. Additive
+   tail, runs ONLY on ?ch=ppv. CH1-4/free network untouched, one
+   ticker stays under everything, GUIDE opens the same full lineup.
+   Current BBN logo remains network identity (bug, top-left network
+   surfaces); poster BBN swoosh is the PPV logo; Triple Crown logo is
+   the channel hero. Official Association logo untouched. */
+#ppvStage{display:none}
+body.ppvMode #ppvStage{display:block;position:fixed;left:0;right:0;top:0;bottom:44px;z-index:55;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(ellipse at 50% 0,#3a2a05 0%,#0b0b0d 52%,#050505 100%);
+  color:#fff;font-family:'Oswald','Arial Narrow',Arial,sans-serif}
+body.ppvMode .seg,body.ppvMode #bottomGuide,body.ppvMode #swivelBtn,
+body.ppvMode #unmute,body.ppvMode #prepBracket,body.ppvMode #prepHighlights,
+body.ppvMode #runItLoop,body.ppvMode #commercialBreak,body.ppvMode #mirrorBtn{display:none!important}
+body.ppvMode.guideOpen #ppvStage{inset:18px auto auto 24px;width:36vw;height:20.25vw;
+  overflow:hidden;border:2px solid #C6A227;z-index:62}
+@media(max-width:640px){body.ppvMode.guideOpen #ppvStage{width:62vw;height:34.875vw}}
+#ppvStage .ppvWrap{max-width:1060px;margin:0 auto;padding:16px 16px 90px;text-align:center}
+#ppvStage .ppvTop{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding-right:84px}
+#ppvStage .ppvLogo{width:clamp(110px,20vw,190px);height:auto;background:transparent!important}
+#ppvStage .ppvChan{font-weight:800;letter-spacing:3px;color:#f2d06b;font-size:clamp(13px,2vw,18px);text-align:right;line-height:1.5}
+#ppvStage .ppvChan b{color:#fff}
+#ppvStage .freebar{margin:12px 0;border:1px solid #1f7a3d;background:#062b14;border-radius:12px;
+  padding:10px 14px;font-weight:800;letter-spacing:.4px;font-size:clamp(13px,2vw,17px)}
+#ppvStage .freebar b{color:#4ade80}
+#ppvStage .buyHead{font-size:clamp(24px,4.6vw,42px);font-weight:800;letter-spacing:2px;color:#fff;margin:14px 0 2px}
+#ppvStage .buyHead b{color:#f2d06b}
+#ppvStage .stopPrice{font-size:clamp(30px,4.6vw,44px);font-weight:800;line-height:1.05;margin:8px 0 2px}
+#ppvStage .tcHero{width:min(520px,92vw);height:auto;margin:4px auto 0;display:block;
+  filter:drop-shadow(0 10px 34px rgba(198,162,39,.35))}
+#ppvStage .count{font-size:clamp(20px,4.4vw,40px);font-weight:800;letter-spacing:2px;color:#f2d06b;margin-top:6px}
+#ppvStage .countSub{color:#d8d8de;font-weight:700;letter-spacing:2px;font-size:clamp(12px,2vw,16px)}
+#ppvStage .previewTag{display:inline-block;margin-top:12px;border:2px solid #4ade80;color:#4ade80;
+  border-radius:999px;padding:6px 16px;font-weight:800;letter-spacing:2px;font-size:14px}
+#ppvStage .stops{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 6px}
+#ppvStage .stop{border:1px solid #6b5518;border-radius:16px;padding:18px 12px;background:linear-gradient(180deg,#172554,#070708)}
+#ppvStage .stop:nth-child(2){background:linear-gradient(180deg,#3b0764,#070708)}
+#ppvStage .stop:nth-child(3){background:linear-gradient(180deg,#713f12,#070708)}
+#ppvStage .stop.sel{outline:3px solid #f2d06b;outline-offset:-3px}
+#ppvStage .city{font-size:clamp(20px,3.4vw,32px);font-weight:800;font-style:italic;color:#f2d06b;letter-spacing:1px}
+#ppvStage .dates{font-size:clamp(15px,2.4vw,21px);font-weight:800;margin:4px 0 10px}
+#ppvStage .lock{font-weight:800;letter-spacing:1px;color:#ffb3ab}
+#ppvStage .lock.open{color:#4ade80}
+#ppvStage button{cursor:pointer;font-family:inherit}
+#ppvStage .buyBtn{width:100%;border:0;border-radius:12px;padding:14px 10px;background:#c40000;color:#fff;
+  font-size:clamp(17px,2.6vw,23px);font-weight:800;letter-spacing:1px;margin-top:12px;min-height:56px}
+#ppvStage .buyBtn:focus,#ppvStage .seriesBtn:focus,#ppvStage .ghostBtn:focus{outline:3px solid #f2d06b;outline-offset:2px}
+#ppvStage .series{border:2px solid #f2d06b;border-radius:18px;padding:20px;margin:14px 0;background:#101010;
+  box-shadow:0 0 28px rgba(217,154,0,.3)}
+#ppvStage .series .price{font-size:clamp(38px,7vw,58px);font-weight:800;line-height:1}
+#ppvStage .seriesBtn{width:min(520px,100%);border:0;border-radius:12px;padding:16px;
+  background:linear-gradient(90deg,#b45309,#facc15);color:#000;font-size:clamp(16px,2.6vw,21px);
+  font-weight:800;letter-spacing:1px;margin-top:12px;min-height:52px}
+#ppvStage .sheet{border:1px solid #444;border-radius:16px;padding:18px;margin:14px 0;background:#0d0d0f;text-align:left}
+#ppvStage .sheet h3{letter-spacing:2px;color:#f2d06b;margin-bottom:8px}
+#ppvStage .sheet p{color:#cfcfd6;line-height:1.55;font-weight:600}
+#ppvStage .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#ppvStage input{width:100%;padding:13px;border-radius:10px;border:1px solid #555;background:#000;color:#fff;
+  font-size:16px;margin:8px 0;font-family:inherit}
+#ppvStage .ghostBtn{width:100%;border:1px solid #888;border-radius:12px;padding:13px;background:#1a1a1e;color:#fff;
+  font-weight:800;letter-spacing:1px;min-height:48px}
+#ppvStage #ppvStatus{display:none;margin:14px 0;border:1px dashed #6b5518;border-radius:12px;padding:13px 16px;
+  font-weight:800;line-height:1.5;background:#14100a}
+#ppvStage .small{color:#a9a9b2;font-size:14px;line-height:1.6;font-weight:600}
+#ppvStage #ppvPlayer{display:none;width:100%;aspect-ratio:16/9;background:#000;border:2px solid #f2d06b;border-radius:14px;margin:14px 0}
+[data-vtcat="ppv"] .vtLabel{background:#f2d06b;color:#000}
+#ppvPromo{display:none}
+body.ppvPreview #ppvStage{display:none!important}
+body.ppvPreview #ppvPromo{display:flex;position:fixed;inset:0;z-index:56;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:'Oswald','Arial Narrow',Arial,sans-serif;background:radial-gradient(ellipse at 50% 0,#3a2a05 0%,#0b0b0d 55%,#050505 100%);overflow:hidden}
+#ppvPromo .promoSlide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;opacity:0;transition:opacity .6s;pointer-events:none}
+#ppvPromo .promoSlide.on{opacity:1}
+#ppvPromo img.tc{width:min(520px,88vw);height:auto}
+#ppvPromo img.ppv{width:min(240px,55vw);height:auto}
+#ppvPromo .big{font-size:clamp(30px,7vw,64px);font-weight:800;font-style:italic;letter-spacing:2px;color:#f2d06b;line-height:1.05}
+#ppvPromo .sub{font-size:clamp(16px,3.4vw,28px);font-weight:800;letter-spacing:3px}
+#ppvPromo .liveTag{display:none;background:#c40000;color:#fff;font-weight:800;letter-spacing:2px;padding:8px 18px;border-radius:999px;font-size:clamp(15px,3vw,24px)}
+body.ppvPreview.ppvLive #ppvPromo{background:transparent}
+body.ppvPreview.ppvLive #ppvPromo .promoSlide{display:none}
+body.ppvPreview.ppvLive #ppvPromo .liveTag{display:block;position:absolute;top:18px;left:18px;z-index:2}
+body.ppvPreview.ppvLive #liveVideo{display:block!important;z-index:55!important}
+body.ppvMode:not(.ppvPreview) #liveVideo{display:none!important} /* full CH5 gated: no free live picture */
+#ppvLiveBanner{display:none;margin:12px 0;border:2px solid #c40000;background:#2b0606;border-radius:12px;padding:12px;font-weight:800;letter-spacing:1px}
+#ppvLiveBanner.on{display:block}
+
+@media(max-width:700px){#ppvStage .stops,#ppvStage .row2{grid-template-columns:1fr}
+  #ppvStage .ppvWrap{padding:12px 12px 100px}}
+</style>
+
+<div id="ppvPromo" aria-label="CH 5 BBN PPV preview">
+  <div class="liveTag">● LIVE PREVIEW · CH 5 BBN PPV</div>
+  <div class="promoSlide on"><img class="tc" src="/logos/triple-crown.svg" alt="Triple Crown"><div class="sub">PREP &amp; POST GRAD ONLY</div></div>
+  <div class="promoSlide"><img class="ppv" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">LAS VEGAS</div><div class="sub">STOP 1 · FEB 13–15</div></div>
+  <div class="promoSlide"><img class="ppv" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">SAN DIEGO</div><div class="sub">STOP 2 · FEB 27–MAR 1</div></div>
+  <div class="promoSlide"><img class="ppv" src="/logos/bbn-poster.svg" alt="BBN PPV"><div class="big">SACRAMENTO</div><div class="sub">STOP 3 · MAR 13–15</div></div>
+  <div class="promoSlide"><img class="tc" src="/logos/triple-crown.svg" alt="Triple Crown"><div class="big">ONE SERIES CHAMPION</div><div class="sub">EXPAND TO BUY YOUR PPV PASS</div></div>
+</div>
+<div id="ppvStage" aria-label="CH 5 BBN PPV — Triple Crown">
+  <div class="ppvWrap">
+    <div class="ppvTop">
+      <img class="ppvLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">
+      <div class="ppvChan">CH 5 · <b>BBN PPV</b><br>PREP &amp; POST GRAD ONLY</div>
+    </div>
+    <div class="freebar">THE BBN NETWORK IS <b>FREE</b> — CH 1–4 stay open. Only Triple Crown tournament games are PPV.</div>
+    <div id="ppvLiveBanner">● LIVE NOW ON CH 5 — buy a pass and the live game plays here.</div><div class="buyHead">BUY YOUR <b>PPV PASS</b></div>
+    <div class="stops" id="ppvStops"></div>
+    <div class="series">
+      <div style="letter-spacing:3px;font-weight:800;color:#f2d06b">FULL SERIES PASS · ALL THREE STOPS</div>
+      <div class="price">$39.99</div>
+      <p class="small">Las Vegas + San Diego + Sacramento · every live game + full replays.<br>
+      Poster: “Annual Membership — Full Series Access.” Tournament PPV only, not a network subscription.</p>
+      <button type="button" class="seriesBtn" data-buy="tc-series-pass">GET FULL SERIES — $39.99</button>
+    </div>
+    <div id="ppvStatus" role="status"></div>
+    <img class="tcHero" src="/logos/triple-crown.svg" alt="The Triple Crown Championship Series — By The Numbers">
+    <div class="count" id="ppvCountdown">—</div>
+    <div class="countSub">TO LAS VEGAS · STOP 1 · FEB 13–15</div>
+    <div><span class="previewTag">● FREE PREVIEW — NO PASS NEEDED TO WATCH THIS SCREEN</span></div>
+    <video id="ppvPlayer" controls playsinline></video>
+    <div class="row2">
+      <div class="sheet"><h3>ALREADY BOUGHT?</h3>
+        <p>Sign in with the email you paid with — one-tap link, no password.</p>
+        <input id="ppvEmail" type="email" placeholder="Email address" autocomplete="email">
+        <button type="button" class="ghostBtn" id="ppvMagic">SEND SIGN-IN LINK</button></div>
+      <div class="sheet"><h3>ACCESS CODE</h3>
+        <p>Team, family, sponsor and comp codes unlock the same way.</p>
+        <input id="ppvCode" placeholder="Access code" autocomplete="one-time-code">
+        <button type="button" class="ghostBtn" id="ppvRedeem">REDEEM CODE</button></div>
+    </div>
+    <p class="small">Bracket champion crowned in each city · BBN rankings &amp; stats · one overall series champion.<br>
+    Checkout is hosted by Square — BBN never touches card numbers. Our server unlocks your pass and the game plays here.<br>
+    Brought to you by Feets Basketball · The Grind Academy · Sonder Consulting.</p>
+  </div>
+</div>
+<script id="ch5BbnPpvJs">
+/* CH5 BBN PPV channel. Entitlement is server-owned: this page asks
+   /api/ppv/session what this browser owns and only then offers the
+   gated /api/ppv/stream route. No session endpoint / no grant =
+   locked preview, exactly as staged. Square links are placeholders
+   (null) until Square verification + links exist; buttons take no
+   payment while null. CH1-4 never load this behavior. */
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('ch')!=='ppv')return;
+  document.body.classList.add('ppvMode');
+  var isPreview=q.get('preview')==='1';
+  if(isPreview)document.body.classList.add('ppvPreview');
+  var ppvLive=false, ppvLiveCity=null;
+  document.title='CH 5 · BBN PPV — Triple Crown';
+  var SQUARE_LINKS={
+    'tc-city-pass:las-vegas':null,   /* TODO Square $9.99 Las Vegas */
+    'tc-city-pass:san-diego':null,   /* TODO Square $9.99 San Diego */
+    'tc-city-pass:sacramento':null,  /* TODO Square $9.99 Sacramento */
+    'tc-series-pass':null            /* TODO Square $39.99 Full Series */
+  };
+  var STOPS=[
+    {id:'las-vegas',city:'LAS VEGAS',stop:'STOP 1',dates:'FEB 13–15'},
+    {id:'san-diego',city:'SAN DIEGO',stop:'STOP 2',dates:'FEB 27–MAR 1'},
+    {id:'sacramento',city:'SACRAMENTO',stop:'STOP 3',dates:'MAR 13–15'}
+  ];
+  var grants=[];
+  var sel=q.get('city');
+  var stopsEl=document.getElementById('ppvStops');
+  var statusEl=document.getElementById('ppvStatus');
+  function status(msg){statusEl.textContent=msg;statusEl.style.display='block';
+    statusEl.scrollIntoView({block:'nearest'});}
+  function has(city){return grants.indexOf('tc:'+city)>-1;}
+  function renderStops(){
+    stopsEl.innerHTML=STOPS.map(function(s){
+      var open=has(s.id);
+      return '<div class="stop'+(sel===s.id?' sel':'')+'" data-city="'+s.id+'">'
+        +'<div class="city">'+s.city+'</div><div>'+s.stop+'</div>'
+        +'<div class="dates">'+s.dates+'</div>'
+        +'<div class="lock'+(open?' open':'')+'">'+(open?'✓ UNLOCKED — PASS ACTIVE':'🔒 LOCKED · LIVE GAMES + REPLAYS')+'</div>'
+        +(open?'':'<div class="stopPrice">$9.99</div>')
+        +(open
+          ?'<button type="button" class="buyBtn" data-play="'+s.id+'">▶ WATCH '+s.city+'</button>'
+          :'<button type="button" class="buyBtn" data-buy="tc-city-pass" data-city="'+s.id+'">UNLOCK '+s.city+' — $9.99</button>')
+        +'</div>';
+    }).join('');
+  }
+  renderStops();
+  /* Guide preview loops Triple Crown promo like other channels'
+     content; when Studio routes CH5 live (ppv-only), live picture
+     takes the preview. Full channel stays purchase-gated: live
+     banner only until a grant, then gated stream plays. */
+  var slides=[].slice.call(document.querySelectorAll('#ppvPromo .promoSlide')), slideI=0;
+  if(isPreview&&slides.length)setInterval(function(){
+    slides[slideI].classList.remove('on'); slideI=(slideI+1)%slides.length;
+    slides[slideI].classList.add('on');
+  },4000);
+  function pollPpvLive(){
+    fetch('/api/onair?ch=ppv',{cache:'no-store'}).then(function(r){return r.json();})
+    .then(function(r){
+      ppvLive=!!r.onAir; ppvLiveCity=r.city||ppvLiveCity;
+      document.body.classList.toggle('ppvLive',ppvLive);
+      var b=document.getElementById('ppvLiveBanner'); if(b)b.classList.toggle('on',ppvLive&&!isPreview);
+      if(ppvLive&&!isPreview){
+        var city=ppvLiveCity||(grants[0]||'').replace('tc:','');
+        if(city&&has(city)){
+          var v=document.getElementById('ppvPlayer');
+          if(v.dataset.liveCity!==city){v.dataset.liveCity=city;
+            v.src='/api/ppv/stream?city='+encodeURIComponent(city)+'&live=1';
+            v.style.display='block'; v.play().catch(function(){});}
+        }
+      }
+    }).catch(function(){});
+  }
+  pollPpvLive(); setInterval(pollPpvLive,2000);
+  /* Countdown to Stop 1 date (Feb 13, 2027 assumed year; no tip time
+     invented — counts to midnight PT that day). */
+  var target=Date.UTC(2027,1,13,8,0,0);
+  var cd=document.getElementById('ppvCountdown');
+  function tickCount(){
+    var ms=target-Date.now();
+    if(ms<=0){cd.textContent='TRIPLE CROWN IS HERE';return;}
+    var d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),
+        m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);
+    cd.textContent=d+'D : '+String(h).padStart(2,'0')+'H : '+String(m).padStart(2,'0')+'M : '+String(s).padStart(2,'0')+'S';
+  }
+  tickCount(); setInterval(tickCount,1000);
+  /* Server entitlement check (staged: endpoint may not exist yet). */
+  fetch('/api/ppv/session',{credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(j){ if(j&&Array.isArray(j.grants)){grants=j.grants;renderStops();} })
+    .catch(function(){});
+  document.getElementById('ppvStage').addEventListener('click',function(e){
+    var play=e.target.closest?e.target.closest('[data-play]'):null;
+    if(play){
+      var v=document.getElementById('ppvPlayer');
+      v.src='/api/ppv/stream?city='+encodeURIComponent(play.dataset.play);
+      v.style.display='block'; v.play().catch(function(){});
+      v.scrollIntoView({block:'nearest'}); return;
+    }
+    var buy=e.target.closest?e.target.closest('[data-buy]'):null;
+    if(buy){
+      var key=buy.dataset.buy==='tc-city-pass'
+        ?'tc-city-pass:'+buy.dataset.city:buy.dataset.buy;
+      var url=SQUARE_LINKS[key];
+      if(!url){status('Square checkout for this pass is not connected yet — no payment taken. '
+        +'Passes unlock here as soon as Square verification and payment links are finished.');return;}
+      location.href=url; return;
+    }
+    if(e.target.id==='ppvMagic'){
+      var em=document.getElementById('ppvEmail').value.trim();
+      if(!em){status('Enter the email you paid with first.');return;}
+      fetch('/api/ppv/magic-link',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})})
+        .then(function(r){status(r.ok?'Sign-in link sent — check your email.'
+          :'Sign-in is not connected yet — no email sent.');})
+        .catch(function(){status('Sign-in is not connected yet — no email sent.');});
+    }
+    if(e.target.id==='ppvRedeem'){
+      var code=document.getElementById('ppvCode').value.trim();
+      if(!code){status('Enter your access code first.');return;}
+      fetch('/api/ppv/redeem',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(j){
+          if(j&&Array.isArray(j.grants)){grants=j.grants;renderStops();status('Code accepted — pass unlocked.');}
+          else status('That code did not unlock anything. Check it and try again.');
+        })
+        .catch(function(){status('Code redemption is not connected yet.');});
+    }
+  });
+  /* Nothing else plays under CH5: pause/hide every other surface.
+     Our own gated player is exempt. */
+  function silence(){
+    document.querySelectorAll('video').forEach(function(v){
+      if(v.id==='ppvPlayer')return;
+      if(v.id==='liveVideo'&&isPreview&&ppvLive)return; /* live preview picture */
+      try{v.pause();v.muted=true;}catch(_){}
+      if(v.id==='liveVideo'||v.id==='playoutVideo')v.style.display='none';
+    });
+    ['prepBracket','prepHighlights','runItLoop','commercialBreak'].forEach(function(id){
+      var el=document.getElementById(id); if(el)el.style.display='none';
+    });
+    var um=document.getElementById('unmute'); if(um)um.style.display='none';
+    var sw=document.getElementById('swivelBtn'); if(sw)sw.style.display='none';
+  }
+  silence(); setInterval(silence,500);
+  /* One ticker: append one BBN PPV item to the existing basic
+     rotation; CH4 max ticker never reaches this channel. */
+  function ticker(){
+    var items=window.__vtTickerItems; if(!items||items.__ppvAdded)return;
+    items.__ppvAdded=true;
+    items.forEach(function(it){
+      if(it[2]&&it[2].indexOf('CH 4 RUN IT')>-1&&it[2].indexOf('CH 5')<0)
+        it[2]+=' · CH 5 BBN PPV';
+    });
+    items.push(['ppv','BBN PPV','TRIPLE CROWN · LAS VEGAS FEB 13–15 · $9.99 CITY PASS · $39.99 FULL SERIES · NETWORK FREE']);
+  }
+  ticker(); setInterval(ticker,1000);
+  window.__ch5BbnPpv={stops:STOPS,squareLinks:SQUARE_LINKS,preview:isPreview,live:function(){return ppvLive;},slide:function(){return slideI;},
+    grants:function(){return grants.slice();}};
+})();
+</script>
+
+<script id="ch5BottomGuideLink">
+/* CH5 in the bottom guide strip on every channel (same lineup). */
+(function(){function add(){var g=document.getElementById('bottomGuide');
+ if(g&&!g.querySelector('a[href="/channel?ch=ppv"]')){
+  var a=document.createElement('a');a.href='/channel?ch=ppv';
+  a.textContent='CH 5 BBN PPV';a.style.cssText='color:#f2d06b;text-decoration:none;font-weight:800';
+  g.appendChild(a);}}
+ add();setInterval(add,1000);})();
 </script>
 </body></html>

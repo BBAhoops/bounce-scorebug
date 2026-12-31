@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261228-runit-dec27-local2">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv4">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261228-runit-dec27-local2';
+  var VERSION='20261231-ch5-bbn-ppv4';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -981,4 +981,132 @@ body.tvSimplify #tvGuideBtn,body.tvSimplify #tvChannelBar{display:none!important
   setInterval(function(){document.body.classList.remove('tvBarOpen');},500);
 })();
 </script>
+
+<style id="ch5TripleCrownPpvStyle">
+/* Dec 31 CH5 BBN PPV (Trevill): PPV channel in the guide like
+   a Canelo PPV channel. Additive only: CH1-4 rows/cards/ticker logic
+   untouched, network free, same CH5 lineup every view (layout fit
+   only), exactly one ticker. Current BBN logo stays network identity;
+   poster BBN swoosh is the PPV logo (guide/card/buy sheet); Triple Crown logo is the channel hero. */
+#epg tr[data-ch5] td.ch{background:#1c1408}
+#epg tr[data-ch5] .num{color:#f2d06b}
+#epg tr[data-ch5] td.prog{background:#14100a}
+.ppvLock{display:inline-block;background:#c40000;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px}
+.ppvFree{display:inline-block;background:#14532d;color:#4ade80;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px}
+a.card.ppvCard{border-top-color:#f2d06b;background:linear-gradient(180deg,#1c1408,#141418)}
+[data-vtcat="ppv"] .vtLabel{background:#f2d06b;color:#000}
+</style>
+<script id="ch5TripleCrownPpvJs">
+/* CH5 row + network card. Guide hour-flip rebuilds #epg from its own
+   ROWS (CH1-4); this re-adds the identical CH5 row after every rebuild
+   so lineup/content/order/times stay the same on TV/phone/desktop/
+   laptop. Slots rotate on the clock hour exactly like CH1-3. */
+(function(){
+  var HREF='/channel?ch=ppv';
+  var PROGS=[
+    ['PPV PREVIEW · FREE','Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15 · preview free','', 'ppvFree','FREE PREVIEW'],
+    ['🔒 LAS VEGAS · FEB 13–15','Triple Crown Tournament Stop 1 · Las Vegas Feb 13–15 · live games + replays','las-vegas','ppvLock','PPV'],
+    ['🔒 SAN DIEGO · FEB 27–MAR 1','Triple Crown Tournament Stop 2 · San Diego Feb 27–Mar 1 · live games + replays','san-diego','ppvLock','PPV'],
+    ['🔒 SACRAMENTO · MAR 13–15','Triple Crown Tournament Stop 3 · Sacramento Mar 13–15 · live games + replays','sacramento','ppvLock','PPV'],
+    ['🔒 FULL SERIES PASS','Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15','','ppvLock','PPV']
+  ];
+  function fmt(d){return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+  function rowHtml(){
+    var now=new Date(); now.setMinutes(0,0,0);
+    var off=Math.floor(now.getTime()/3600000)%PROGS.length;
+    var h='<tr data-ch5="1"><td class="ch"><a href="'+HREF+'" data-name="CH 5 · BBN PPV" data-prog="BBN PPV · TRIPLE CROWN" data-meta="CH 5 · PPV preview free · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15">'
+      +'<img class="chanLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">'
+      +'<div class="num">CH 5</div><div class="name">BBN PPV</div></a></td>';
+    for(var i=0;i<5;i++){
+      var start=new Date(now.getTime()+i*3600000), end=new Date(start.getTime()+3600000);
+      var p=PROGS[(off+i)%PROGS.length];
+      var href=HREF+(p[2]?'&city='+p[2]:'');
+      var badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>'
+                     :'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
+      var left=i===0?'<div class="pm">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
+      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+href+'" data-name="CH 5 · BBN PPV" data-prog="'+p[0]+'" data-meta="BBN PPV · TRIPLE CROWN · '+p[1]+'">'
+        +'<div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+' <span class="'+p[3]+'">'+p[4]+'</span></div>'
+        +'<div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
+    }
+    return h+'</tr>';
+  }
+  function ensureRow(){
+    var epg=document.getElementById('epg'); if(!epg)return;
+    var table=epg.querySelector('table'); if(!table)return;
+    if(table.querySelector('tr[data-ch5]'))return;
+    table.insertAdjacentHTML('beforeend',rowHtml());
+    var q=(document.getElementById('chanSearch')||{}).value||'';
+    if(q){var tr=table.querySelector('tr[data-ch5]');
+      tr.style.display=tr.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';}
+  }
+  function ensureCard(){
+    var cards=document.querySelector('.cards'); if(!cards||cards.querySelector('.ppvCard'))return;
+    var a=document.createElement('a');
+    a.className='card ppvCard'; a.href=HREF;
+    a.dataset.name='CH 5 · BBN PPV'; a.dataset.prog='BBN PPV · TRIPLE CROWN';
+    a.dataset.meta='CH 5 · PPV preview free · Triple Crown Tournament · Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15';
+    a.innerHTML='<img class="chanLogo" src="/logos/bbn-poster.svg" alt="BBN PPV">'
+      +'<div class="t">BBN PPV</div>'
+      +'<div class="d">CH 5 — Triple Crown Tournament PPV: Las Vegas Feb 13–15 · San Diego Feb 27–Mar 1 · Sacramento Mar 13–15. Preview free. Network stays free.</div>';
+    cards.appendChild(a);
+  }
+  function ensureBarLink(){
+    var bar=document.getElementById('tvChannelBar');
+    if(bar&&!bar.querySelector('a[href="'+HREF+'"]')){
+      var a=document.createElement('a'); a.href=HREF; a.textContent='CH 5 BBN PPV';
+      bar.appendChild(a);
+    }
+  }
+  /* Preview click: same pattern as CH1-4 (preview plays, expand is
+     viewer's choice). Guide-only mode: existing capture handler
+     navigates the top page first, so this never runs there. */
+  document.addEventListener('click',function(e){
+    var a=e.target.closest?e.target.closest('a[href^="/channel?ch=ppv"]'):null;
+    if(!a)return;
+    if(document.body.classList.contains('guideOnly'))return;
+    e.preventDefault();
+    var href=a.getAttribute('href');
+    var f=document.getElementById('previewFrame'); if(f)f.src=href+(href.indexOf('?')>-1?'&':'?')+'preview=1'; /* guide preview loops promo/live; expand href stays full gated channel */
+    var idle=document.getElementById('previewIdle'); if(idle)idle.style.display='none';
+    var nw=document.getElementById('nowWatching'); if(nw)nw.textContent='NOW STREAMING · '+(a.dataset.name||'CH 5 · BBN PPV');
+    var t=document.getElementById('npTitle'); if(t)t.textContent=a.dataset.prog||'BBN PPV · TRIPLE CROWN';
+    var m=document.getElementById('npMeta'); if(m)m.textContent=a.dataset.meta||'';
+    var fs=document.getElementById('fullScreen'); if(fs){fs.href=href;fs.style.display='block';}
+    document.querySelectorAll('#epg tr').forEach(function(tr){tr.classList.remove('active');});
+    var tr=a.closest('tr'); if(tr)tr.classList.add('active');
+  });
+  /* Guide-open from CH5 lands focus on the CH5 NOW cell (existing
+     handler defaults unknown channels to row 0; this runs after it). */
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='guide-open'||e.data.ch!=='ppv')return;
+    setTimeout(function(){
+      var link=document.querySelector('#epg tr[data-ch5] td.prog a');
+      if(link){link.tabIndex=0;link.focus({preventScroll:true});
+        link.scrollIntoView({block:'nearest',inline:'nearest'});}
+    },80);
+  });
+  /* One ticker: append one PPV item to the existing rotation and add
+     CH 5 to the existing channel-list item. No second ticker. */
+  function ticker(){
+    var items=window.__vtTickerItems; if(!items||items.__ppvAdded)return;
+    items.__ppvAdded=true;
+    items.forEach(function(it){
+      if(it[2]&&it[2].indexOf('CH 4 RUN IT')>-1&&it[2].indexOf('CH 5')<0)
+        it[2]+=' · CH 5 BBN PPV';
+    });
+    items.push(['ppv','BBN PPV','CH 5 · TRIPLE CROWN · LAS VEGAS FEB 13–15 · SAN DIEGO FEB 27–MAR 1 · SACRAMENTO MAR 13–15 · NETWORK FREE']);
+  }
+  var meta=document.getElementById('npMeta');
+  if(meta&&/4 channels/.test(meta.textContent))
+    meta.textContent=meta.textContent.replace('4 channels','5 channels');
+  ensureRow(); ensureCard(); ensureBarLink(); ticker();
+  var epg=document.getElementById('epg');
+  if(epg&&window.MutationObserver){
+    new MutationObserver(function(){ensureRow();}).observe(epg,{childList:true,subtree:true});
+  }
+  setInterval(function(){ensureRow();ensureCard();ensureBarLink();ticker();},1000);
+  window.__ch5PpvGuide={progs:PROGS,href:HREF};
+})();
+</script>
+
 </body></html>
