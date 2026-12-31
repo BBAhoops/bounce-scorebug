@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv8">
+<meta name="bbn-version" content="20261231-ch5-bbn-ppv9">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv8';
+  var VERSION='20261231-ch5-bbn-ppv9';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -1988,8 +1988,8 @@ body.ppvMode.guideOpen #ppvStage{inset:18px auto auto 24px;width:36vw;height:20.
   font-size:16px;margin:8px 0;font-family:inherit}
 #ppvStage .ghostBtn{width:100%;border:1px solid #888;border-radius:12px;padding:13px;background:#1a1a1e;color:#fff;
   font-weight:800;letter-spacing:1px;min-height:48px}
-#ppvStage #ppvStatus{display:none;margin:14px 0;border:1px dashed #6b5518;border-radius:12px;padding:13px 16px;
-  font-weight:800;line-height:1.5;background:#14100a}
+#ppvStage #ppvStatus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:58px;z-index:90;width:min(680px,calc(100vw - 24px));box-sizing:border-box;border:2px solid #f2d06b;border-radius:12px;padding:14px 16px;
+  font-weight:800;line-height:1.5;background:#14100a;color:#fff;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.75)}
 #ppvStage .small{color:#a9a9b2;font-size:14px;line-height:1.6;font-weight:600}
 #ppvStage #ppvPlayer{display:none;width:100%;aspect-ratio:16/9;background:#000;border:2px solid #f2d06b;border-radius:14px;margin:14px 0}
 [data-vtcat="ppv"] .vtLabel{background:#f2d06b;color:#000}
@@ -2092,8 +2092,9 @@ body.ppvMode:not(.ppvPreview) #liveVideo{display:none!important} /* full CH5 gat
   var sel=q.get('city');
   var stopsEl=document.getElementById('ppvStops');
   var statusEl=document.getElementById('ppvStatus');
+  var statusTimer=null;
   function status(msg){statusEl.textContent=msg;statusEl.style.display='block';
-    statusEl.scrollIntoView({block:'nearest'});}
+    clearTimeout(statusTimer);statusTimer=setTimeout(function(){statusEl.style.display='none';},7000);}
   function has(city){return grants.indexOf('tc:'+city)>-1;}
   function renderStops(){
     stopsEl.innerHTML=STOPS.map(function(s){
@@ -2167,8 +2168,10 @@ body.ppvMode:not(.ppvPreview) #liveVideo{display:none!important} /* full CH5 gat
       var key=buy.dataset.buy==='tc-city-pass'
         ?'tc-city-pass:'+buy.dataset.city:buy.dataset.buy;
       var url=SQUARE_LINKS[key];
-      if(!url){status('Square checkout for this pass is not connected yet — no payment taken. '
-        +'Passes unlock here as soon as Square verification and payment links are finished.');return;}
+      if(!url){var old=buy.textContent;buy.textContent='CHECKOUT OPENING SOON';
+        status('Checkout is opening soon — Square is not connected yet, so no payment was taken. '
+        +'This pass will unlock here as soon as checkout goes live.');
+        setTimeout(function(){buy.textContent=old;},3500);return;}
       location.href=url; return;
     }
     if(e.target.id==='ppvMagic'){
