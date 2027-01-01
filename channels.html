@@ -251,7 +251,7 @@ body.guideOnly .epg{max-height:calc(100vh - 190px)}
   .tickerbar .scroll{font-size:13px}
 }
 </style>
-<script>if(new URLSearchParams(location.search).get('guide')==='1'){document.body.classList.add('guideOnly');
+<script>if(new URLSearchParams(location.search).get('guide')==='1'||window.parent!==window){document.body.classList.add('guideOnly');} if(['1','full'].includes(new URLSearchParams(location.search).get('guide'))||window.parent!==window){
 document.addEventListener('click',e=>{if(!e.isTrusted)return;const a=e.target.closest('#epg a,.chanPick');if(a){e.preventDefault();e.stopPropagation();window.top.location.href=a.getAttribute('href');}},true);}</script>
 
 <style id="tvGuideRemoteFix">
