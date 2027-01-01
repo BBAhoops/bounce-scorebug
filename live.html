@@ -45,6 +45,8 @@
   video::-webkit-media-controls-picture-in-picture-button
   {display:none!important;-webkit-appearance:none!important;opacity:0!important}
   .hint { color:#77777f; font-size:13px; line-height:1.5; margin-top:10px; }
+  html,body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  @media(max-width:760px){canvas{position:static!important;top:auto!important}}
 </style></head><body>
 <div class="wrap">
   <h1>BBA <span>STUDIO</span> — GO LIVE</h1>
@@ -303,7 +305,7 @@ follow();
 async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30, max: 30 } },
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
       audio: { deviceId: micDeviceId ? { exact: micDeviceId } : undefined, noiseSuppression: document.getElementById('nsOn')?.checked !== false, echoCancellation: document.getElementById('ecOn')?.checked !== false, autoGainControl: true }
     });
     localStream = stream;
@@ -541,7 +543,7 @@ fetch('/api/ice').then(r => r.json()).then(r => { if (r.iceServers) ICE = { iceS
 function connectDirector() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   signalWs = new WebSocket(proto + '//' + location.host + '/signal');
-  signalWs.onopen = () => signalWs.send(JSON.stringify({ type: 'hello', role: 'director', channel: (document.getElementById('streamChannel')||{}).value || 'live', onAir: window.__onAir === true }));
+  signalWs.onopen = () => { const ch=(document.getElementById('streamChannel')||{}).value || 'live'; signalWs.send(JSON.stringify({ type: 'hello', role: 'director', channel: ch, onAir: window.__onAir === true })); signalWs.send(JSON.stringify({type:'set-channel',channel:ch})); signalWs.send(JSON.stringify({type:'set-onair',onAir:window.__onAir===true})); };
   signalWs.onmessage = async e => {
     const m = JSON.parse(e.data);
     if (m.type === 'camera-joined') {
@@ -792,22 +794,22 @@ function loadFromLibrary(name) {
 
 // AUTO TRACK: locked wide camera -> virtual broadcast camera (digital pan/zoom)
 let trackMode='wide', trackX=.5, trackTargetX=.5, trackZoomCur=1, lastTrackSample=0, prevTrackFrame=null;
-const trackCanvas=document.createElement('canvas'); trackCanvas.width=160; trackCanvas.height=90;
+const trackCanvas=document.createElement('canvas'); trackCanvas.width=96; trackCanvas.height=54;
 const trackCtx=trackCanvas.getContext('2d',{willReadFrequently:true});
 function setTrackMode(m){trackMode=m;prevTrackFrame=null;document.querySelectorAll('.trackBtn').forEach(b=>b.classList.toggle('on',b.dataset.track===m));
  if(m==='left')trackTargetX=.28; if(m==='right')trackTargetX=.72; if(m==='wide')trackTargetX=.5;
  const el=$('trackStatus'); if(el)el.textContent=m==='auto'?'AUTO TRACK ON — following the action. Tap WIDE anytime to return to full court.':m==='wide'?'WIDE — full court.':'Manual '+m.toUpperCase()+' court view. Tap AUTO TRACK to follow play.';}
 function sampleTrack(v,ts){
- if(trackMode!=='auto'||commercialId||!v.videoWidth||ts-lastTrackSample<150)return; lastTrackSample=ts;
+ if(trackMode!=='auto'||commercialId||!v.videoWidth||ts-lastTrackSample<250)return; lastTrackSample=ts;
  try{
-  trackCtx.drawImage(v,0,0,160,90);
-  const d=trackCtx.getImageData(0,0,160,90).data;
+  trackCtx.drawImage(v,0,0,96,54);
+  const d=trackCtx.getImageData(0,0,96,54).data;
   if(prevTrackFrame){
    let sum=0,wx=0;
    // Court band only: ignore crowd/top and ticker/bottom. Weight center rows most.
    for(let y=18;y<78;y++)for(let x=2;x<158;x++){
-    const i=(y*160+x)*4, diff=Math.abs(d[i]-prevTrackFrame[i])+Math.abs(d[i+1]-prevTrackFrame[i+1])+Math.abs(d[i+2]-prevTrackFrame[i+2]);
-    if(diff>55){const w=(diff-55)*(1-Math.abs(y-48)/60);sum+=w;wx+=w*(x/160);}
+    const i=(y*96+x)*4, diff=Math.abs(d[i]-prevTrackFrame[i])+Math.abs(d[i+1]-prevTrackFrame[i+1])+Math.abs(d[i+2]-prevTrackFrame[i+2]);
+    if(diff>55){const w=(diff-55)*(1-Math.abs(y-29)/36);sum+=w;wx+=w*(x/96);}
    }
    if(sum>2500){
     const actionX=wx/sum;
@@ -1036,9 +1038,12 @@ function endLive(silent) {
 }
 
 document.getElementById('streamChannel').addEventListener('change', e => {
+  try{localStorage.setItem('bbn_stream_channel',e.target.value);}catch(_){}
   if (signalWs && signalWs.readyState === 1)
     signalWs.send(JSON.stringify({ type: 'set-channel', channel: e.target.value }));
+  else if (typeof connectDirector==='function') connectDirector();
 });
+try{const savedCh=localStorage.getItem('bbn_stream_channel'); if(savedCh)document.getElementById('streamChannel').value=savedCh;}catch(_){}
 
 // studio tabs — one clean screen at a time
 function showTab(name){
@@ -1197,8 +1202,8 @@ function toggleOnAir(){
   window.__onAir = !window.__onAir;
   if (!window.__onAir && commercialId) endCommercial(); // off air = back to main camera, sound restored
   if (window.__onAir) { sendControlState(); startBbaIngest(); } else stopBbaIngest();
-  if (signalWs && signalWs.readyState === 1)
-    signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir }));
+  if (signalWs && signalWs.readyState === 1){ signalWs.send(JSON.stringify({type:'set-channel',channel:document.getElementById('streamChannel').value})); signalWs.send(JSON.stringify({ type: 'set-onair', onAir: window.__onAir })); }
+  else if (typeof connectDirector==='function') connectDirector();
   const b = document.getElementById('onAirBtn'), st = document.getElementById('onAirStatus');
   const ch = channelLabel(document.getElementById('streamChannel').value);
   b.textContent = window.__onAir ? '■ TAKE OFF AIR' : '● GO LIVE ON BBN TV';
