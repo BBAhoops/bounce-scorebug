@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20261231-ch5-bbn-ppv13">
+<meta name="bbn-version" content="20270101-runit-continuous2">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -12,7 +12,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20261231-ch5-bbn-ppv13';
+  var VERSION='20270101-runit-continuous2';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -1510,6 +1510,13 @@ body.runItLoopOn{background:#000}
       var pr=localVid.play(); if(pr&&pr.catch)pr.catch(function(){});
     });
     localVid.addEventListener('ended',function(){
+      /* Jan 1: only advance at the real final buzzer. A premature ended
+         (seek/range hiccup) resumes the same game where it cut. */
+      if(localVid.duration&&localVid.currentTime<localVid.duration-10){
+        try{localVid.currentTime=Math.max(0,localVid.currentTime-2);}catch(_){}
+        var pr=localVid.play(); if(pr&&pr.catch)pr.catch(function(){});
+        return;
+      }
       if(!onAir())location.href='/channel?ch=runit&game='+((idx+1)%4);
     });
     box.appendChild(localVid);
