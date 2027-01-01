@@ -1445,6 +1445,7 @@ body.runItLoopOn{background:#000}
               'af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ','af3GDmz89UQ',
               'K-EHfUGqq80','K-EHfUGqq80','K-EHfUGqq80'];
   var OFFSETS=[0,3540,7140,10740,11040,7740,360,4020,420,4560,8280,11760,0,3180,6480];
+  var ENDS=[3540,7140,10740,0,0,11040,4020,7740,4560,8280,11760,0,3180,6480,0]; /* slate time where next game tips; 0=play to video end */
   /* Dec 28: Dec 27 games pulled off YouTube to BBN server media
      (embed disabled by owner; Jordan permission since Season One).
      Slots 0-3 play local files, each starting at its own tip.
@@ -1458,7 +1459,7 @@ body.runItLoopOn{background:#000}
   var idx=(g>=0&&g<15)?g:curSlot;
   var inLiveWindow=Date.now()>=LIVE_START&&Date.now()<LIVE_END;
   var liveEdge=false; /* Dec 27 local files: no live-edge embed */
-  var elapsed=(idx===curSlot)?Math.floor((Date.now()%3600000)/1000):0;
+  var elapsed=0; /* Jan 1 Trevill: games start at jump ball, play to the end — no clock-hour sync */
   /* RESUME (Dec 27 bug): guide switch/click/expand must NOT restart
      the game. Synced spot = tip offset + elapsed in the slot hour.
      Persisted playback position (sessionStorage, per game) wins when
@@ -1476,11 +1477,7 @@ body.runItLoopOn{background:#000}
   var saved=readSaved();
   if(liveEdge){startAt=OFFSETS[idx];resumed=false;}
   else if(tParam>0){startAt=tParam;resumed=true;}
-  else if(saved&&saved.pos>0&&(Date.now()-saved.ts)<3*3600000
-          &&!(idx===curSlot&&saved.slotHour!==Math.floor(Date.now()/3600000))){
-    var age=saved.playing?Math.min(3600,Math.floor((Date.now()-saved.ts)/1000)):0;
-    startAt=normPos(Math.floor(saved.pos))+age;resumed=true;
-  }
+  /* Jan 1: selecting a game starts at its tip; only explicit t resumes */
   window.__runItStart=startAt;window.__runItSyncedStart=syncedStart;
   window.__runItGame=idx;window.__runItLiveEdge=liveEdge;window.__runItLiveId='zhcwcsRpgV4';window.__runItPos=startAt;window.__runItResumed=resumed;
   var box=document.getElementById('runItLoop'),v=document.getElementById('runItVideo');
@@ -1564,9 +1561,9 @@ body.runItLoopOn{background:#000}
     var d; try{d=JSON.parse(e.data);}catch(_){return;}
     var info=d&&d.info; if(!info)return;
     if(typeof info.currentTime==='number'&&info.currentTime>0){apiPos=info.currentTime;savePos();}
-    if(typeof info.playerState==='number'){playing=(info.playerState===1);window.__runItPlaying=playing;savePos();}
+    if(typeof info.playerState==='number'){playing=(info.playerState===1);window.__runItPlaying=playing;savePos(); if(info.playerState===0&&!onAir())location.href='/channel?ch=runit&game='+((idx+1)%15);}
   });
-  setInterval(savePos,2000);
+  setInterval(function(){savePos(); if(!isLocal(idx)&&ENDS[idx]>0&&curPos()>=ENDS[idx]-2&&!onAir())location.href='/channel?ch=runit&game='+((idx+1)%15);},2000);
   window.addEventListener('pagehide',function(){lastSave=0;savePos();});
   document.addEventListener('visibilitychange',function(){if(document.hidden){lastSave=0;savePos();}});
   /* Clicking the game already playing (guide rows/strip) closes the
@@ -1580,10 +1577,7 @@ body.runItLoopOn{background:#000}
       var panel=document.getElementById('guidePanel');
       if(panel)panel.style.display='none';
       var gb=document.getElementById('guideBtn'); if(gb)gb.style.display='block';
-    }else if(!u.searchParams.get('t')){
-      var sv=readSaved(ag);
-      if(sv&&sv.pos>0){u.searchParams.set('t',Math.floor(sv.pos)+(sv.playing?Math.min(3600,Math.floor((Date.now()-sv.ts)/1000)):0));a.href=u.pathname+u.search;}
-    }
+    } /* different game starts at its tip */
   },true);
   function onAir(){return window.__bbaOnAir||document.body.classList.contains('bbaOnAir');}
   var wasOnAir=false;
@@ -1594,8 +1588,7 @@ body.runItLoopOn{background:#000}
       if(wasOnAir){wasOnAir=false;playing=true;cmd('playVideo');} }
   }
   sync(); setInterval(sync,700);
-  if(idx===curSlot&&!(inLiveWindow&&idx===3)){var msLeft=3600000-(Date.now()%3600000);
-    setTimeout(function(){if(!onAir())location.href='/channel?ch=runit&game='+(Date.now()<LIVE_START+7*24*3600000?(idx+1)%4:(idx+1)%15);},msLeft+500);}
+  /* Jan 1: no hour flip — game plays complete; next game only on ended */
   /* TAP FOR SOUND controls the game (no restart): unmute via player API */
   var b=document.getElementById('runItSound'),muted=true;
   if(b){ b.textContent='TAP FOR SOUND';
