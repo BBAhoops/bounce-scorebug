@@ -257,7 +257,7 @@ function runItSlotRows(){
   let startMs=base.getTime();
   return [0,1,2,3,4].map(i=>{
     const gi=(off+i)%count, g=RUNIT_SLOTS[gi], t=new Date(startMs); startMs+=DUR[gi]*1000;
-    return '<a class="row'+(i===0?' red':'')+'" href="/channel?ch=runit&game='+gi+'" style="display:block;color:inherit;text-decoration:none"><div class="name">'+g[0]+'</div><div class="meta">'+
+    return '<a class="row'+(i===0?' red':'')+'" href="'+(i===0?'/channel?ch=runit':'/channel?ch=runit&game='+gi)+'" style="display:block;color:inherit;text-decoration:none"><div class="name">'+g[0]+'</div><div class="meta">'+
       (i===0?'NOW · ':'')+fmt(t)+' · '+g[1]+'</div></a>';
   }).join('');
 }
@@ -1473,7 +1473,7 @@ body.runItLoopOn{background:#000}
   var idx=(g>=0&&g<15)?g:curSlot;
   var inLiveWindow=Date.now()>=LIVE_START&&Date.now()<LIVE_END;
   var liveEdge=false; /* Dec 27 local files: no live-edge embed */
-  var elapsed=(g>=0&&g<15)?0:TL.off; /* clicked game starts at jump ball; channel entry joins live timeline */
+  var elapsed=((g>=0&&g<15&&g!==TL.idx))?0:TL.off; /* clicked game starts at jump ball; channel entry joins live timeline */
   /* RESUME (Dec 27 bug): guide switch/click/expand must NOT restart
      the game. Synced spot = tip offset + elapsed in the slot hour.
      Persisted playback position (sessionStorage, per game) wins when
