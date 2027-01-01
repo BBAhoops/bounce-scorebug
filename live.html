@@ -52,6 +52,34 @@
   <canvas id="stage" width="1280" height="720"></canvas>
 <button id="camStartBtn" onclick="startCamera()" style="width:100%;margin-top:10px;background:#C00020;color:#fff;padding:16px;border:0;border-radius:12px;font-weight:800;letter-spacing:1px;font-size:17px">📷 START CAMERA</button>
 <div id="camStatus" style="color:#c9c9d1;font-size:15px;margin-top:8px">Tap START CAMERA and allow camera + microphone.</div>
+<div style="background:#101014;border:1px solid #C6A227;border-radius:12px;padding:12px;margin-top:10px">
+<div style="color:#C6A227;font-weight:900;letter-spacing:1px;margin-bottom:8px">AUTO TRACK — BROADCAST CAMERA TEST</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+<button class="trackBtn" data-track="wide" onclick="setTrackMode('wide')">WIDE</button>
+<button class="trackBtn" data-track="auto" onclick="setTrackMode('auto')">● AUTO TRACK</button>
+<button class="trackBtn" data-track="left" onclick="setTrackMode('left')">◀ LEFT</button>
+<button class="trackBtn" data-track="right" onclick="setTrackMode('right')">RIGHT ▶</button>
+</div>
+<label style="display:block;color:#d8d8de;font-weight:800;margin-top:12px">ZOOM <span id="trackZoomVal">1.7×</span>
+<input id="trackZoom" type="range" min="1" max="2.4" step="0.1" value="1.7" style="width:100%"></label>
+<div id="trackStatus" class="hint">Lock the camera wide on the full court. AUTO TRACK follows the action left/right and zooms in. WIDE returns to full court instantly.</div>
+</div>
+<style>.trackBtn{background:#1b1b20;color:#fff;border:1px solid #3a3a42;border-radius:10px;padding:13px 4px;font-weight:900}.trackBtn.on{background:#C6A227;color:#000;border-color:#C6A227}</style>
+
+<div style="background:#101014;border:1px solid #2a2a30;border-radius:12px;padding:12px;margin-top:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="color:#fff;font-weight:900;letter-spacing:1px">LIVE STATS TEST</div><button id="statsOverlayBtn" onclick="toggleStatsOverlay()" style="width:auto;padding:9px 14px;background:#C6A227;color:#000">STATS ON PICTURE: ON</button></div>
+<div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-top:10px">
+<select id="statSide" style="margin:0"><option value="away">AWAY</option><option value="home">HOME</option></select>
+<input id="statJersey" inputmode="numeric" placeholder="# jersey" style="margin:0">
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+<button class="statBtn" onclick="addStat('fg2')">+2</button><button class="statBtn" onclick="addStat('fg3')">+3</button><button class="statBtn" onclick="addStat('ft')">FT +1</button><button class="statBtn" onclick="addStat('miss')">MISS</button>
+<button class="statBtn" onclick="addStat('reb')">REB</button><button class="statBtn" onclick="addStat('ast')">AST</button><button class="statBtn" onclick="addStat('stl')">STL</button><button class="statBtn" onclick="addStat('blk')">BLK</button>
+<button class="statBtn" onclick="addStat('to')">TO</button><button class="statBtn" onclick="addStat('foul')">FOUL</button><button class="statBtn" onclick="undoStat()">UNDO</button><button class="statBtn" onclick="resetStats()">RESET</button>
+</div>
+<div id="liveStatsBox" class="hint" style="color:#e8e8ee;font-size:15px">No stats yet. Pick team + jersey, tap the play. Points also update the score.</div>
+</div>
+<style>.statBtn{background:#1b1b20;color:#fff;border:1px solid #3a3a42;border-radius:10px;padding:13px 4px;font-weight:900}.statBtn:active{background:#C6A227;color:#000}</style>
 <div id="tabbar" style="display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;position:sticky;top:0;background:#0b0b0d;z-index:20">
 <button data-tab="game" class="tabBtn">GAME</button>
 <button data-tab="cameras" class="tabBtn">CAMERAS</button>
@@ -275,7 +303,7 @@ follow();
 async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
+      video: { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30, max: 30 } },
       audio: { deviceId: micDeviceId ? { exact: micDeviceId } : undefined, noiseSuppression: document.getElementById('nsOn')?.checked !== false, echoCancellation: document.getElementById('ecOn')?.checked !== false, autoGainControl: true }
     });
     localStream = stream;
@@ -761,6 +789,79 @@ function loadFromLibrary(name) {
   showTab('content');
 }
 
+
+// AUTO TRACK: locked wide camera -> virtual broadcast camera (digital pan/zoom)
+let trackMode='wide', trackX=.5, trackTargetX=.5, trackZoomCur=1, lastTrackSample=0, prevTrackFrame=null;
+const trackCanvas=document.createElement('canvas'); trackCanvas.width=160; trackCanvas.height=90;
+const trackCtx=trackCanvas.getContext('2d',{willReadFrequently:true});
+function setTrackMode(m){trackMode=m;prevTrackFrame=null;document.querySelectorAll('.trackBtn').forEach(b=>b.classList.toggle('on',b.dataset.track===m));
+ if(m==='left')trackTargetX=.28; if(m==='right')trackTargetX=.72; if(m==='wide')trackTargetX=.5;
+ const el=$('trackStatus'); if(el)el.textContent=m==='auto'?'AUTO TRACK ON — following the action. Tap WIDE anytime to return to full court.':m==='wide'?'WIDE — full court.':'Manual '+m.toUpperCase()+' court view. Tap AUTO TRACK to follow play.';}
+function sampleTrack(v,ts){
+ if(trackMode!=='auto'||commercialId||!v.videoWidth||ts-lastTrackSample<150)return; lastTrackSample=ts;
+ try{
+  trackCtx.drawImage(v,0,0,160,90);
+  const d=trackCtx.getImageData(0,0,160,90).data;
+  if(prevTrackFrame){
+   let sum=0,wx=0;
+   // Court band only: ignore crowd/top and ticker/bottom. Weight center rows most.
+   for(let y=18;y<78;y++)for(let x=2;x<158;x++){
+    const i=(y*160+x)*4, diff=Math.abs(d[i]-prevTrackFrame[i])+Math.abs(d[i+1]-prevTrackFrame[i+1])+Math.abs(d[i+2]-prevTrackFrame[i+2]);
+    if(diff>55){const w=(diff-55)*(1-Math.abs(y-48)/60);sum+=w;wx+=w*(x/160);}
+   }
+   if(sum>2500){
+    const actionX=wx/sum;
+    // Dead zone + gentle target: broadcast pan, never whip on a pass/shot.
+    if(Math.abs(actionX-trackTargetX)>.035)trackTargetX+=(actionX-trackTargetX)*.38;
+    trackTargetX=Math.max(.16,Math.min(.84,trackTargetX));
+   }
+  }
+  prevTrackFrame=new Uint8ClampedArray(d);
+ }catch(_){}
+}
+document.addEventListener('DOMContentLoaded',()=>{setTrackMode('wide');const z=$('trackZoom');if(z)z.addEventListener('input',()=>{$('trackZoomVal').textContent=Number(z.value).toFixed(1)+'×';});});
+
+
+// LIVE STATS TEST: one-tap team/player stats, leaders burned into picture.
+let statsOverlay=true, statHistory=[];
+let liveStats=JSON.parse(localStorage.getItem('bbn_live_stats')||'null')||{away:{},home:{}};
+function saveStats(){localStorage.setItem('bbn_live_stats',JSON.stringify(liveStats));renderStats();}
+function playerStats(side,j){if(!liveStats[side][j])liveStats[side][j]={pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,reb:0,ast:0,stl:0,blk:0,to:0,foul:0};return liveStats[side][j];}
+function addStat(kind){
+ const side=$('statSide').value, j=($('statJersey').value||'TEAM').trim()||'TEAM', p=playerStats(side,j);
+ const pts=kind==='fg2'?2:kind==='fg3'?3:kind==='ft'?1:0;
+ statHistory.push({stats:JSON.stringify(liveStats),side,pts,scored:!!(pts&&gameId)}); if(statHistory.length>80)statHistory.shift();
+ if(kind==='fg2'){p.pts+=2;p.fgm++;p.fga++;}
+ if(kind==='fg3'){p.pts+=3;p.fgm++;p.fga++;p.tpm++;p.tpa++;}
+ if(kind==='ft'){p.pts+=1;p.ftm++;}
+ if(pts&&gameId)score(side,pts);
+ if(kind==='miss'){p.fga++;}
+ if(['reb','ast','stl','blk','to','foul'].includes(kind))p[kind]++;
+ saveStats();
+}
+function undoStat(){const prev=statHistory.pop();if(prev){liveStats=JSON.parse(prev.stats||prev);if(prev.scored&&prev.pts&&gameId)score(prev.side,-prev.pts);saveStats();}}
+function resetStats(){if(confirm('Reset live stats test?')){liveStats={away:{},home:{}};statHistory=[];saveStats();}}
+function toggleStatsOverlay(){statsOverlay=!statsOverlay;$('statsOverlayBtn').textContent='STATS ON PICTURE: '+(statsOverlay?'ON':'OFF');}
+function teamTotals(side){const t={pts:0,fgm:0,fga:0,tpm:0,reb:0,ast:0};Object.values(liveStats[side]).forEach(p=>{for(const k in t)t[k]+=p[k]||0;});return t;}
+function leaders(side){return Object.entries(liveStats[side]).sort((a,b)=>b[1].pts-a[1].pts).slice(0,3);}
+function renderStats(){
+ const box=$('liveStatsBox');if(!box)return;
+ const line=side=>{const t=teamTotals(side),name=S?S[side].abbr:side.toUpperCase(),fg=t.fga?Math.round(t.fgm/t.fga*100):0;
+  const lead=leaders(side).map(([j,p])=>`#${j} ${p.pts} PTS ${p.reb} REB ${p.ast} AST`).join(' · ');
+  return `<b>${name}</b> ${t.pts} PTS · FG ${t.fgm}/${t.fga} (${fg}%) · 3PT ${t.tpm} · REB ${t.reb} · AST ${t.ast}${lead?'<br>'+lead:''}`;};
+ box.innerHTML=line('away')+'<br>'+line('home');
+}
+function drawLiveStats(){
+ if(!statsOverlay||commercialId)return;
+ const a=teamTotals('away'),h=teamTotals('home');if(!a.pts&&!h.pts&&!a.reb&&!h.reb)return;
+ ctx.save();ctx.fillStyle='rgba(8,8,10,.88)';ctx.fillRect(300,18,680,54);ctx.fillStyle='#C6A227';ctx.fillRect(300,18,680,4);
+ ctx.fillStyle='#fff';ctx.font='800 24px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ const an=S?S.away.abbr:'AWAY',hn=S?S.home.abbr:'HOME';
+ ctx.fillText(`${an} FG ${a.fgm}/${a.fga}  REB ${a.reb}  AST ${a.ast}   |   ${hn} FG ${h.fgm}/${h.fga}  REB ${h.reb}  AST ${h.ast}`,640,48);
+ ctx.restore();
+}
+document.addEventListener('DOMContentLoaded',renderStats);
+
 let lastDraw = 0;
 function draw(ts) {
   requestAnimationFrame(draw);
@@ -770,11 +871,19 @@ function draw(ts) {
   ctx.setTransform(canvas.width/1280,0,0,canvas.height/720,0,0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1280, 720);
   if (v.videoWidth) {
-    const scale = Math.max(1280 / v.videoWidth, 720 / v.videoHeight);
-    const w = v.videoWidth * scale, h = v.videoHeight * scale;
-    ctx.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
+    sampleTrack(v,ts||0);
+    const zoomEl=$('trackZoom'), zoomWanted=(trackMode==='wide'||commercialId)?1:Number(zoomEl?zoomEl.value:1.7);
+    trackZoomCur+=(zoomWanted-trackZoomCur)*.045;
+    trackX+=(trackTargetX-trackX)*.035; // smooth broadcast pan
+    const srcAspect=v.videoWidth/v.videoHeight, outAspect=16/9;
+    let cropW,cropH;
+    if(srcAspect>outAspect){cropH=v.videoHeight;cropW=cropH*outAspect;}else{cropW=v.videoWidth;cropH=cropW/outAspect;}
+    cropW/=trackZoomCur;cropH/=trackZoomCur;
+    let sx=trackX*v.videoWidth-cropW/2, sy=(v.videoHeight-cropH)/2;
+    sx=Math.max(0,Math.min(v.videoWidth-cropW,sx)); sy=Math.max(0,Math.min(v.videoHeight-cropH,sy));
+    ctx.drawImage(v,sx,sy,cropW,cropH,0,0,1280,720);
   }
-  if (overlayOn && !commercialId) drawBug(); // no score bug over a commercial
+  if (overlayOn && !commercialId) drawBug(); drawLiveStats(); // no score bug over a commercial
 }
 draw();
 
