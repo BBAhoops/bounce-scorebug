@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bbn-version" content="20270101-runit-continuous2">
+<meta name="bbn-version" content="20270101-runit-continuous3">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -13,7 +13,7 @@
    becomes visible again, and every 5 minutes. If the server has a newer
    version, reload once with a cache-busting v param, preserving ch/game. */
 (function(){
-  var VERSION='20270101-runit-continuous2';
+  var VERSION='20270101-runit-continuous3';
   window.__bbnVersion=VERSION;
   var checking=false;
   function reloadFresh(){
@@ -146,21 +146,28 @@ document.getElementById('ticker').textContent=TICKS.idle+TICKS.idle;
   const now=new Date(); now.setMinutes(0,0,0);
   const slots=[0,1,2,3,4].map(i=>new Date(now.getTime()+i*3600000));
   const fmt=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const DUR=[3540,3600,3600,3712,3600,4020,3660,3720,4140,3720,3480,3600,3180,3300,3600];
+  const anchor=Date.UTC(2026,11,28,0,0,0), rcount=(Date.now()<anchor+7*24*3600000)?4:15;
+  let rtotal=0; for(let i=0;i<rcount;i++)rtotal+=DUR[i];
+  let rt=((Math.floor((Date.now()-anchor)/1000)%rtotal)+rtotal)%rtotal, roff=0, relapsed=0;
+  for(let j=0;j<rcount;j++){if(rt<DUR[j]){roff=j;relapsed=rt;break;}rt-=DUR[j];}
+  const rstart=Date.now()-relapsed*1000;
   const rows=[
     {num:'CH 1 · ● LIVE',name:'BBN TV LIVE',href:'/channel',progs:[['LIVE PROGRAMMING','Games · Standings · Power Four'],['BOUNCE PREP — WEEK 1','Opening night · 5 games'],['THE POWER FOUR','Preseason rankings'],['STANDINGS','Pacific · Mountain'],['TV GUIDE','What is on BBN TV']]},
     {num:'CH 2',name:'BOUNCE PREP',href:'/channel?ch=prep',progs:[['BOUNCE PREP','12 programs · two divisions'],['WEEK 1','Mack Attack at Arizone · 7:00 PM'],['WEEK 1','Hillcrest at Perazen · 7:30 PM'],['THE POWER FOUR','Utah Prep · Hillcrest · IMPACT · Perazen'],['THE PLAYOFFS','Quarterfinals to Finals']]},
     {num:'CH 3',name:'THE ASSOCIATION · BBA TV',href:'/channel?ch=assoc',progs:[['THE ASSOCIATION','Six founding teams'],['HOW THE BBA WORKS','10-game season · 5 home / 5 away'],['WEST','Empire · Sabers · Kings'],['EAST','Outlaws · Current · Pride'],['SEASON ONE','Every team makes the playoffs']]},
-    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(now.getTime())),progs:[['FULL GAME · OLD VEGAS VS SE7EN','Dec 27 FULL GAME 4PM · RUN IT Sunday'],['FULL GAME · NHM VS RUN IT','Dec 27 FULL GAME 5PM · RUN IT Sunday'],['FULL GAME · GET BUSY VS J.O.E','Dec 27 FULL GAME 6PM · RUN IT Sunday'],['FULL GAME · BUCKET LIST VS HUSTLE 3S','Dec 27 FULL GAME 7PM · RUN IT Sunday'],['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 75','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']]}
+    {num:'CH 4',name:'RUN IT',href:'/channel?ch=runit',offset:roff,progs:[['FULL GAME · OLD VEGAS VS SE7EN','Dec 27 FULL GAME 4PM · RUN IT Sunday'],['FULL GAME · NHM VS RUN IT','Dec 27 FULL GAME 5PM · RUN IT Sunday'],['FULL GAME · GET BUSY VS J.O.E','Dec 27 FULL GAME 6PM · RUN IT Sunday'],['FULL GAME · BUCKET LIST VS HUSTLE 3S','Dec 27 FULL GAME 7PM · RUN IT Sunday'],['FULL GAME · OLD VEGAS 86, GET BUSY 75','Dec 20 FULL GAME + highlights + Grant Dressler 27 pts interview'],['FULL GAME · J.O.E 71, BUCKET LIST 61','Dec 20 FULL GAME + highlights + @nahjpappi 35 pts interview'],['FULL GAME · RUN IT 77, SE7EN 72','Dec 20 FULL GAME + highlights + @jloyd10 26 pts interview'],['FULL GAME · HUSTLE 3S 81, PLAYHOUSE 75','Dec 20 FULL GAME + highlights + @jaydenbeloti_ 20 pts 10 reb interview'],['FULL GAME · PLAYHOUSE 69, J.O.E 67','Dec 13 FULL GAME + highlights + Demario Butler 20 pts interview'],['FULL GAME · GET BUSY 88, RUN IT 73','Dec 13 FULL GAME + highlights + @datboii_.jai 31 pts interview'],['FULL GAME · NHM 58, BUCKET LIST 50','Dec 13 FULL GAME + highlights + @stayfreshlg 20 pts interview · NHM 5-0'],['FULL GAME · OLD VEGAS 82, HUSTLE 3S 75','Dec 13 FULL GAME + highlights + @talld0m 39 pts interview'],['FULL GAME · J.O.E 76, SE7EN 52','Dec 6 FULL GAME + highlights + @nahjpappi 19 pts interview'],['FULL GAME · HUSTLE 3S 61, RUN IT 59','Dec 6 FULL GAME + highlights + Jordan Pellum 15 pts interview'],['FULL GAME · NHM 74, GET BUSY 68','Dec 6 FULL GAME + highlights + @pappygawd 19 pts interview']]}
   ];
   let h='<table><tr><th>CHANNEL</th>'+slots.map((s,i)=>'<th>'+(i===0?'NOW · ':'')+fmt(s)+'</th>').join('')+'</tr>';
   rows.forEach(r=>{
     h+='<tr><td class="ch"><a href="'+r.href+'" data-name="'+r.num+' · '+r.name+'"><div class="num">'+r.num+'</div><div class="name">'+r.name+'</div></a></td>';
     slots.forEach((start,i)=>{const gi=(r.name==='RUN IT'&&(now.getTime()>=Date.UTC(2026,11,28,0,0,0)&&now.getTime()<Date.UTC(2026,11,28,0,0,0)+7*24*3600000))?(i<4?((r.offset||0)+i)%4:4+((i-4)%11)):(i+(r.offset||0))%r.progs.length;const p=r.progs[gi];
       const phref=(r.name==='RUN IT'&&i>0)?r.href+'&game='+gi:r.href;
-      const end=new Date(start.getTime()+3600000);
+      let end=new Date(start.getTime()+3600000), dispStart=start;
+      if(r.name==='RUN IT'){let ms=rstart; for(let k=0;k<i;k++)ms+=DUR[(roff+k)%rcount]*1000; dispStart=new Date(ms); end=new Date(ms+DUR[gi]*1000);}
       const badge=i===0?'<span style="background:#C00020;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:20px">NOW</span>':'<span style="color:#9a9aa2;font-size:11px;font-weight:700;letter-spacing:1px">UPCOMING</span>';
       const left=i===0?'<div class="pm">'+Math.max(1,60-new Date().getMinutes())+' min left</div>':'';
-      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+phref+'" data-name="'+r.num+' · '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' · '+p[1]+'"><div class="pm">'+fmt(start)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
+      h+='<td class="prog'+(i===0?' now':'')+'"><a href="'+phref+'" data-name="'+r.num+' · '+r.name+'" data-prog="'+p[0]+'" data-meta="'+r.name+' · '+p[1]+'"><div class="pm">'+fmt(dispStart)+' - '+fmt(end)+' '+badge+'</div><div class="pt">'+p[0]+'</div><div class="pm">'+p[1]+'</div>'+left+'</a></td>';
     });
     h+='</tr>';
   });
@@ -913,17 +920,7 @@ body.guideOnly #mirrorBtn,body.tvSimplify #mirrorBtn{display:none!important}
       return isNaN(g)?((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(Date.now())):g;
     }catch(_){return null;}
   }
-  function withResume(href){
-    var g=gameOf(href); if(g==null)return href;
-    var _ls=Date.UTC(2026,11,28,0,0,0); if(Date.now()>=_ls&&Date.now()<_ls+4.5*3600000&&g<4&&g>=((function(n){var s=Date.UTC(2026,11,28,0,0,0);if(n>=s&&n<s+4.5*3600000)return Math.min(3,Math.floor((n-s)/3600000));if(n>=s&&n<s+7*24*3600000)return Math.floor((n-s)/3600000)%4;return ((Math.floor((n-s)/3600000)%15)+15)%15;})(Date.now())))return href; /* live edge, no resume t */
-    var pos=null,f=document.getElementById('previewFrame');
-    try{if(f&&f.contentWindow&&f.contentWindow.__runItGame===g)pos=f.contentWindow.__runItPos;}catch(_){}
-    if(pos==null){var sv=saved(g);
-      if(sv&&sv.pos>0)pos=Math.floor(sv.pos)+(sv.playing?Math.min(3600,Math.floor((Date.now()-sv.ts)/1000)):0);}
-    if(pos==null||pos<=0)return href;
-    var u=new URL(href,location.href);u.searchParams.set('t',Math.floor(pos));
-    return u.pathname+u.search;
-  }
+  function withResume(href){return href;}
   document.addEventListener('click',function(e){
     var a=e.target.closest?e.target.closest('a'):null;
     /* EXPAND: carry preview position into full channel */
